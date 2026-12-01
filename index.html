@@ -17,6 +17,12 @@
 html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--fg);font:14px var(--f-body);overflow:hidden}
 [hidden]{display:none!important}
+.fbbtn{pointer-events:auto;display:inline-flex;align-items:center;gap:6px;font:600 12px var(--f-body);padding:6px 10px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--fg);cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.fbbtn svg{width:15px;height:15px}
+#updBox{position:fixed;inset:0;z-index:2000;display:grid;place-items:center;background:rgba(10,14,15,.45);padding:16px}
+#updBox .upd{background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 12px 40px rgba(0,0,0,.3);max-width:420px;width:100%;padding:16px 18px;display:grid;gap:10px}
+#updBox h2{font:600 22px var(--f-display);margin:0}#updBox ul{margin:0;padding-left:18px;font-size:13px;line-height:1.45}
+
 #stage{position:fixed;inset:0}#stage canvas{display:block;width:100%;height:100%;touch-action:none}
 #labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
 .lab{position:absolute;transform:translate(-50%,-100%);white-space:nowrap;font:600 12px var(--f-display);letter-spacing:.06em;text-transform:uppercase;color:#111;
@@ -129,6 +135,7 @@ body.marking #stage canvas{cursor:crosshair}body.oversun #stage canvas{cursor:gr
       <select id="sSize" class="dt"><option value="600">0.6 × 0.6 km</option><option value="1000" selected>1 × 1 km</option><option value="1500">1.5 × 1.5 km</option><option value="2000">2 × 2 km</option></select></div>
     <div class="coords" id="sCentre">No centre chosen yet</div>
     <button class="b primary" id="sBuild" disabled>Build 3D model</button>
+    <button class="fbbtn" id="fbOpen2" type="button" style="justify-self:start"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg> Send feedback</button>
     <div class="grp" id="savedBox"><div class="gl">Your saved projects</div><div class="ovl" id="savedList"></div>
       <button class="b" id="openFile">Open a project file…</button><input type="file" id="projIn" accept=".json,application/json" hidden></div>
     <div class="note">Data: terrain from AWS Terrain Tiles, buildings and roads from OpenStreetMap, wind from Open-Meteo (ERA5). Everything is fetched live for the place you choose; nothing you upload leaves your browser.</div>
@@ -271,7 +278,16 @@ body.marking #stage canvas{cursor:crosshair}body.oversun #stage canvas{cursor:gr
 </div>
 <div id="modal" hidden><div class="mbox"><div class="row"><b id="mTitle" style="flex:1">Click point 1 on the image</b><button class="b" id="mCancel">Cancel</button></div><canvas id="mcanvas"></canvas></div></div>
 
+<div id="updBox" hidden role="dialog" aria-modal="true" aria-labelledby="updTitle"><div class="upd">
+  <div class="eyebrow">Site model builder</div><h2 id="updTitle">A new version is available</h2>
+  <ul id="updNotes"></ul>
+  <div class="note" id="updSaveNote">Save your work first: updating reloads the page.</div>
+  <div class="seg two" id="updSaveRow"><button class="b" id="updSave">Save project</button><button class="b" id="updFile">Save as file</button></div>
+  <div class="seg two"><button class="b primary" id="updNow">Update now</button><button class="b" id="updLater">Later</button></div>
+  <div class="note" id="updMsg"></div>
+</div></div>
 <div class="hud" id="hud" hidden>
+  <button class="fbbtn" id="fbOpen" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg> Feedback</button>
   <div class="hcard" id="readout">Hover the model for elevation</div>
   <div class="credit hcard">Terrain © AWS Terrain Tiles (SRTM/others) · Buildings, roads © OpenStreetMap contributors · Wind © Open-Meteo / ERA5 · Aerial © Esri, Maxar, Earthstar</div>
 </div>
@@ -1159,6 +1175,31 @@ $('exGo').onclick=async()=>{if(!S)return;const btn=$('exGo'),msg=t=>{$('exMsg').
     msg('Done: '+files.length+' files, '+fmt(zip.size/1048576,1)+' MB. Read coordinate-info.txt for the base point and import steps.');}
   catch(e){msg('Export failed: '+e.message);console.error(e);}
   finally{btn.disabled=false;}};
+
+
+/* =====================  FEEDBACK (private Tally form KpleP7; answers only in the owner's Tally account)  ===================== */
+const TALLY_FORM='KpleP7';
+function fbFields(){return {app_version:APP_VERSION,site:S?S.name+' ('+S.lat.toFixed(4)+', '+S.lon.toFixed(4)+')':'start screen',page:/\/preview\//.test(location.pathname)?'preview':'main'};}
+async function fbOpen(){const hf=fbFields();
+  try{if(!window.Tally)await new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://tally.so/widgets/embed.js';sc.onload=ok;sc.onerror=no;document.head.appendChild(sc);});
+    Tally.openPopup(TALLY_FORM,{layout:'modal',width:520,autoClose:2500,hiddenFields:hf});}
+  catch(e){window.open('https://tally.so/r/'+TALLY_FORM+'?'+new URLSearchParams(hf),'_blank','noopener');}}
+$('fbOpen').onclick=fbOpen;$('fbOpen2').onclick=fbOpen;
+
+/* =====================  UPDATE NOTICE  ===================== */
+// every published version carries its number here and in version.json next to the page; when they differ, offer the update
+const APP_VERSION='2026.12.01.2';let updSeen=null,updLaterUntil=0;
+async function checkUpdate(){if(!/^https?:/.test(location.protocol))return;if(!S&&$('picker').hidden){setTimeout(checkUpdate,15000);return;}
+  try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=await r.json();
+    if(!v.version||v.version<=APP_VERSION||(updSeen===v.version&&Date.now()<updLaterUntil))return;
+    updSeen=v.version;$('updNotes').innerHTML=(v.notes||[]).map(n=>'<li>'+esc(n)+'</li>').join('')||'<li>Improvements and fixes.</li>';
+    const has=!!S;$('updSaveRow').hidden=!has;$('updSaveNote').textContent=has?'Save your work first: updating reloads the page, and anything not saved is lost.':'Updating reloads the page.';$('updMsg').textContent='';
+    $('updBox').hidden=false;$('updNow').dataset.v=v.version;}catch(e){}}
+$('updSave').onclick=async()=>{await $('projSave').onclick();$('updMsg').textContent=$('projMsg').textContent;};
+$('updFile').onclick=()=>{$('projFile').onclick();$('updMsg').textContent='Saved as a file.';};
+$('updNow').onclick=()=>{location.replace(location.pathname+'?v='+encodeURIComponent($('updNow').dataset.v||Date.now())+location.hash);};
+$('updLater').onclick=()=>{$('updBox').hidden=true;updLaterUntil=Date.now()+30*60000;};
+setTimeout(checkUpdate,8000);setInterval(checkUpdate,10*60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate();});
 
 /* =====================  SAVED VIEWS  ===================== */
 let views=[];
