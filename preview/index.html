@@ -17,6 +17,20 @@
 html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--fg);font:14px var(--f-body);overflow:hidden}
 [hidden]{display:none!important}
+/* collapsible menu sections */
+.grp>.gl.tog{cursor:pointer;user-select:none;padding:2px 0;border-radius:4px}
+.grp>.gl.tog:hover{color:var(--accent)}
+.gtog{margin-left:auto;flex:none;width:26px;height:26px;border:1px solid var(--line);border-radius:6px;background:var(--chip);color:var(--fg);display:grid;place-items:center;cursor:pointer;padding:0}
+.gtog svg{width:14px;height:14px;transition:transform .18s ease}
+.grp.closed .gtog svg{transform:rotate(-90deg)}
+.gtog:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.gbody{display:grid;gap:6px}
+.grp.closed>.gbody{display:none}
+#panel .pb>.grp+.grp{border-top:1px solid var(--line);padding-top:10px}
+.menu-all{display:flex;gap:6px;justify-content:flex-end;margin:-2px 0 2px}
+.menu-all button{font:11px var(--f-mono);background:none;border:0;color:var(--muted);cursor:pointer;padding:2px 4px;text-decoration:underline;text-underline-offset:2px}
+@media (prefers-reduced-motion: reduce){.gtog svg{transition:none}}
+
 .zoomctl{pointer-events:auto;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--panel);box-shadow:0 2px 8px rgba(0,0,0,.12)}
 .zoomctl button{width:40px;height:40px;border:0;background:none;color:var(--fg);font:600 22px/1 var(--f-body);cursor:pointer;display:grid;place-items:center}
 .zoomctl button+button{border-top:1px solid var(--line)}.zoomctl button:hover{background:var(--chip)}.zoomctl button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
@@ -80,6 +94,8 @@ input[type=checkbox]{accent-color:var(--accent)}
 .card{position:fixed;background:var(--panel);border:1px solid var(--line);border-radius:6px;box-shadow:0 8px 28px rgba(0,0,0,.18);z-index:6;overflow:auto}
 #secCard{left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom,0px));width:min(1000px,calc(100% - 24px));max-height:46vh}
 #arCard{top:calc(12px + env(safe-area-inset-top,0px));right:max(12px,env(safe-area-inset-right,0px));width:min(360px,calc(100% - 24px));max-height:62vh}
+#dxCard{top:calc(12px + env(safe-area-inset-top,0px));right:max(12px,env(safe-area-inset-right,0px));width:min(400px,calc(100% - 24px));max-height:86vh}
+.dxl{display:grid;gap:3px;max-height:220px;overflow:auto;padding:4px 0}.dxl label{display:flex;align-items:center;gap:6px;font-size:12px;min-width:0}.dxl i{width:12px;height:12px;border-radius:2px;border:1px solid rgba(0,0,0,.2);flex:none}.dxl span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #exCard{top:calc(12px + env(safe-area-inset-top,0px));right:max(12px,env(safe-area-inset-right,0px));width:min(420px,calc(100% - 24px));max-height:86vh}
 .exgrid{display:grid;grid-template-columns:1fr 1fr;gap:3px 8px}.exrow{display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:center;font-size:12px}.exbp{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.exbp label{display:grid;grid-template-columns:auto 1fr;gap:4px;align-items:center;font:11px var(--f-mono)}
 #aiCard{top:calc(12px + env(safe-area-inset-top,0px));right:max(12px,env(safe-area-inset-right,0px));width:min(440px,calc(100% - 24px));max-height:80vh}
@@ -176,10 +192,11 @@ body.marking #stage canvas{cursor:crosshair}body.oversun #stage canvas{cursor:gr
         <label><input type="checkbox" id="tSoil"> Soil types</label>
       </div><div class="note" id="soilInfo" hidden></div></div>
 
-    <div class="grp"><div class="gl">Your plans, schemes &amp; sections<span class="qm" tabindex="0" role="button" aria-label="What is this?">?<span class="tip" role="tooltip">Upload an image or PDF. A plan or scheme lies on the ground: line it up with "Align 2 points" (two points on the image, then the same two on the model) or the sliders. A section stands up along a line you draw.</span></span></div>
+    <div class="grp"><div class="gl">Your plans, schemes &amp; sections<span class="qm" tabindex="0" role="button" aria-label="What is this?">?<span class="tip" role="tooltip">Upload an image or PDF. A plan or scheme lies on the ground: line it up with "Align 2 points" (two points on the image, then the same two on the model) or the sliders. A section stands up along a line you draw. A DXF file drawn in real coordinates is placed exactly where it belongs: choose its coordinate system and units, and each of its layers can be turned on and off.</span></span></div>
       <div class="seg three"><button class="b" id="addPlan">+ Plan</button><button class="b" id="addScheme">+ Scheme</button><button class="b" id="addSection">+ Section</button></div>
       <input type="file" id="fileIn" accept="image/*,.pdf" hidden>
-      <div class="note">Images (PNG/JPG) or PDF. A plan or scheme lies on the ground; align it with 2 points or the sliders. A section stands up along a line you draw.</div>
+      <button class="b" id="addDxf">+ DXF drawing (placed by its coordinates)</button><input type="file" id="dxfIn" accept=".dxf" hidden>
+      <div class="note">Images (PNG/JPG) or PDF: line them up with 2 points or the sliders. A section stands up along a line you draw. A DXF drawn in real coordinates (e.g. Israel ITM) lands in its exact place by itself. From AutoCAD: Save As → DXF.</div>
       <div class="ovl" id="ovList"></div></div>
 
     <div class="grp"><div class="gl">AI helper (any AI: ChatGPT, Gemini, Claude…)<span class="qm" tabindex="0" role="button" aria-label="What is this?">?<span class="tip" role="tooltip">Works with any AI chat. Copy the prompt (and the image), paste them into your AI, then paste its answer back here. The app draws the areas, paths and buildings it describes on the model.</span></span></div>
@@ -256,6 +273,17 @@ body.marking #stage canvas{cursor:crosshair}body.oversun #stage canvas{cursor:gr
     <label class="exrow">Units <select id="exUnits" class="dt"><option value="1">metres</option><option value="1000">millimetres</option><option value="3.280839895">feet</option></select></label>
     <button class="b primary" id="exGo">Export (.zip)</button>
     <div class="note" id="exMsg">Heights are real (no vertical exaggeration). The zip includes coordinate-info.txt with the base point and how to place the model.</div>
+  </div>
+</div>
+<div class="card" id="dxCard" hidden>
+  <div class="sech"><b>Place a DXF drawing</b><span style="margin-left:auto"></span><button class="b" id="dxClose" aria-label="Close">✕</button></div>
+  <div class="cardb">
+    <div class="note" id="dxInfo"></div>
+    <label class="exrow">Drawing units <select id="dxUnits" class="dt"><option value="1">meters</option><option value="0.001">millimeters</option><option value="0.01">centimeters</option><option value="0.3048">feet</option><option value="0.0254">inches</option></select></label>
+    <label class="exrow">Coordinate system <select id="dxCrs" class="dt"></select></label>
+    <div class="row" id="dxEpsgRow" hidden><input id="dxEpsg" class="dt" placeholder="EPSG code, e.g. 2039" inputmode="numeric"><button class="b" id="dxEpsgGo">Look up</button></div>
+    <div class="note" id="dxFit"></div>
+    <div class="seg two"><button class="b primary" id="dxPlace">Place on the model</button><button class="b" id="dxCancel">Cancel</button></div>
   </div>
 </div>
 <div class="card" id="aiCard" hidden>
@@ -466,8 +494,8 @@ function startModel(){
   if(S.aer){const ag=new THREE.BufferGeometry();ag.setAttribute('position',tg.attributes.position);ag.setIndex(tg.index);ag.setAttribute('uv',new THREE.BufferAttribute(uva,2));
     const t=new THREE.CanvasTexture(S.aer.cv);t.anisotropy=8;aerMesh=new THREE.Mesh(ag,new THREE.MeshLambertMaterial({map:t,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1}));
     aerMesh.receiveShadow=true;aerMesh.visible=$('tAer').checked;scene.add(aerMesh);}else aerMesh=null;
-  // drape canvas: 1 px per ~1 m over the site
-  drape=document.createElement('canvas');drape.width=drape.height=Math.min(2048,Math.round(W));dctx=drape.getContext('2d');dtex=new THREE.CanvasTexture(drape);dtex.anisotropy=8;
+  // drape canvas over the site
+  drape=document.createElement('canvas');drape.width=drape.height=Math.min(4096,renderer.capabilities.maxTextureSize||4096,Math.round(W*3));/* ~3 px per metre, sharp enough for CAD lines */dctx=drape.getContext('2d');dtex=new THREE.CanvasTexture(drape);dtex.anisotropy=8;
   const dg=new THREE.BufferGeometry();dg.setAttribute('position',tg.attributes.position);dg.setIndex(tg.index);dg.setAttribute('uv',tg.attributes.uv);
   dmesh=new THREE.Mesh(dg,new THREE.MeshLambertMaterial({map:dtex,transparent:true,depthWrite:false}));dmesh.renderOrder=2;dmesh.receiveShadow=false;scene.add(dmesh);
   sunPath=new THREE.Group();scene.add(sunPath);secGroup=new THREE.Group();scene.add(secGroup);arGroup=new THREE.Group();scene.add(arGroup);
@@ -589,6 +617,7 @@ function resetButtons(){$('secBtn').textContent='Draw a section';$('arBtn').text
 function renderOverlays(){if(!S||!dctx)return;const D=drape.width,k=D/S.W;dctx.setTransform(1,0,0,1,0,0);dctx.clearRect(0,0,D,D);
   const toPx=(x,y)=>[(x+S.W/2)*k,(S.W/2-y)*k];
   drawSoil(toPx,k);
+  drawDxf(toPx,k);
   for(const o of overlays){if(!o.on||o.kind==='section')continue;const tf=o.tf;dctx.save();dctx.globalAlpha=o.opacity;
     const [px,py]=toPx(tf.cx,tf.cy);dctx.translate(px,py);dctx.rotate(-tf.rot);dctx.scale(tf.mpp*k,tf.mpp*k);dctx.drawImage(o.cv,-o.cv.width/2,-o.cv.height/2);dctx.restore();}
   for(const L of aiLayers){if(!L.on)continue;for(const f of L.f){if(f.type==='building'||f.P.length<1)continue;dctx.beginPath();
@@ -1192,7 +1221,7 @@ $('fbOpen').onclick=fbOpen;$('fbOpen2').onclick=fbOpen;
 
 /* =====================  UPDATE NOTICE  ===================== */
 // every published version carries its number here and in version.json next to the page; when they differ, offer the update
-const APP_VERSION='2026.12.01.3';let updSeen=null,updLaterUntil=0;
+const APP_VERSION='2026.12.01.4';let updSeen=null,updLaterUntil=0;
 async function checkUpdate(){if(!/^https?:/.test(location.protocol))return;if(!S&&$('picker').hidden){setTimeout(checkUpdate,15000);return;}
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=await r.json();
     if(!v.version||v.version<=APP_VERSION||(updSeen===v.version&&Date.now()<updLaterUntil))return;
@@ -1211,6 +1240,178 @@ function zoomTo(z){if(!S)return;z=Math.min(controls.maxZoom,Math.max(controls.mi
   (function step(){const t=red?1:Math.min((performance.now()-st)/250,1);cam.zoom=z0+(z-z0)*(1-Math.pow(1-t,3));cam.updateProjectionMatrix();if(t<1)requestAnimationFrame(step);})();}
 $('zIn').onclick=()=>zoomTo(cam.zoom*1.4);$('zOut').onclick=()=>zoomTo(cam.zoom/1.4);
 $('zFit').onclick=()=>{if(S)setView(az);};
+
+
+/* =====================  MENU: each section opens and closes  ===================== */
+(function(){
+  let open={};try{open=JSON.parse(localStorage.getItem('smb_open')||'{}')||{};}catch(e){}
+  const save=()=>{try{localStorage.setItem('smb_open',JSON.stringify(open));}catch(e){}};
+  const chev='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+  const groups=[...document.querySelectorAll('#panel .pb > .grp')];
+  groups.forEach((g,i)=>{const gl=g.querySelector(':scope > .gl');if(!gl)return;
+    const key=(gl.firstChild&&gl.firstChild.textContent||'').trim()||('g'+i);
+    const body=document.createElement('div');body.className='gbody';body.id='gb'+i;
+    while(gl.nextSibling)body.appendChild(gl.nextSibling);g.appendChild(body);
+    const btn=document.createElement('button');btn.type='button';btn.className='gtog';btn.innerHTML=chev;btn.setAttribute('aria-controls',body.id);gl.appendChild(btn);gl.classList.add('tog');
+    const set=(on,remember)=>{g.classList.toggle('closed',!on);btn.setAttribute('aria-expanded',String(on));btn.setAttribute('aria-label',(on?'Close ':'Open ')+key);if(remember){open[key]=on;save();}};
+    set(!!open[key],false);
+    gl.addEventListener('click',e=>{if(e.target.closest('.qm'))return;set(g.classList.contains('closed'),true);});
+    g._open=()=>set(true,true);});
+  // "open all / close all"
+  const bar=document.createElement('div');bar.className='menu-all';bar.innerHTML='<button type="button" id="openAll">Open all</button><button type="button" id="closeAll">Close all</button>';
+  const pb=document.querySelector('#panel .pb');if(pb)pb.insertBefore(bar,pb.firstChild);
+  const all=on=>{for(const g of groups){const gl=g.querySelector(':scope > .gl');if(!gl)continue;const key=(gl.firstChild&&gl.firstChild.textContent||'').trim();g.classList.toggle('closed',!on);const b=gl.querySelector('.gtog');if(b)b.setAttribute('aria-expanded',String(on));open[key]=on;}save();};
+  $('openAll').onclick=()=>all(true);$('closeAll').onclick=()=>all(false);
+})();
+
+/* =====================  DXF READER (ASCII DXF; no outside code)  ===================== */
+// Returns {units, layers:{name:{color}}, ents:[{t:'pl',pts:[[x,y]..],closed,layer,color} | {t:'tx',x,y,h,rot,s,layer,color}], skipped:{type:n}, ext}
+function dxfRead(text){
+  if(/^AutoCAD Binary DXF/.test(text))throw new Error('This is a binary DXF. In AutoCAD use Save As → DXF and pick an ASCII DXF format.');
+  const L=text.split(/\r?\n/),pairs=[];for(let i=0;i+1<L.length;i+=2)pairs.push([parseInt(L[i].trim(),10),L[i+1].replace(/\s+$/,'')]);
+  if(!pairs.length||isNaN(pairs[0][0]))throw new Error('This file does not look like a DXF drawing.');
+  const out={units:0,layers:{},blocks:{},ents:[],skipped:{},ext:null};
+  let i=0;const next=()=>pairs[i++],peek=()=>pairs[i];
+  // read one entity's group codes (until the next 0)
+  const readEnt=()=>{const [c,type]=next();const g=[];while(i<pairs.length&&pairs[i][0]!==0)g.push(next());return {type,g};};
+  const val=(g,c,d)=>{const p=g.find(q=>q[0]===c);return p?p[1]:d;};
+  const num=(g,c,d=0)=>{const v=val(g,c,null);return v==null?d:parseFloat(v);};
+  const all=(g,c)=>g.filter(q=>q[0]===c).map(q=>parseFloat(q[1]));
+  while(i<pairs.length){const [c,v]=next();if(c!==0||v!=='SECTION')continue;const [,name]=next();
+    if(name==='HEADER'){while(i<pairs.length&&!(pairs[i][0]===0&&pairs[i][1]==='ENDSEC')){const [c2,v2]=next();
+        if(c2===9&&v2==='$INSUNITS'){out.units=parseInt(next()[1],10);} }
+      next();}
+    else if(name==='TABLES'){while(i<pairs.length&&!(pairs[i][0]===0&&pairs[i][1]==='ENDSEC')){const e=readEnt();
+        if(e.type==='LAYER'){const n=val(e.g,2,'0');const col=num(e.g,62,7),tc=val(e.g,420,null);out.layers[n]={color:tc!=null?'#'+(parseInt(tc,10)>>>0&0xFFFFFF).toString(16).padStart(6,'0'):aciHex(Math.abs(col)),off:col<0};}}
+      next();}
+    else if(name==='BLOCKS'){let cur=null;while(i<pairs.length&&!(pairs[i][0]===0&&pairs[i][1]==='ENDSEC')){const e=readEnt();
+        if(e.type==='BLOCK'){cur={name:val(e.g,2,''),bx:num(e.g,10),by:num(e.g,20),ents:[]};}
+        else if(e.type==='ENDBLK'){if(cur)out.blocks[cur.name]=cur;cur=null;}
+        else if(cur)cur.ents.push(e);}
+      next();}
+    else if(name==='ENTITIES'){const list=[];while(i<pairs.length&&!(pairs[i][0]===0&&pairs[i][1]==='ENDSEC'))list.push(readEnt());next();out.raw=list;}
+    else{while(i<pairs.length&&!(pairs[i][0]===0&&pairs[i][1]==='ENDSEC'))next();next();}}
+  if(!out.raw)throw new Error('No drawing entities found in this DXF.');
+  // turn raw entities into polylines and texts, expanding blocks
+  const layerCol=l=>(out.layers[l]&&out.layers[l].color)||'#333333';
+  const colOf=(g,layer,inh)=>{const tc=val(g,420,null);if(tc!=null)return '#'+(parseInt(tc,10)>>>0&0xFFFFFF).toString(16).padStart(6,'0');
+    const a=num(g,62,256);if(a===256)return layerCol(layer);if(a===0)return inh||layerCol(layer);return aciHex(Math.abs(a));};
+  const arcPts=(cx,cy,r,a0,a1)=>{let d=a1-a0;while(d<=0)d+=360;const n=Math.max(8,Math.ceil(d/7.5)),p=[];for(let k=0;k<=n;k++){const a=(a0+d*k/n)*Math.PI/180;p.push([cx+r*Math.cos(a),cy+r*Math.sin(a)]);}return p;};
+  // a bulge is tan(sweep/4); positive = counter-clockwise from a to b
+  const bulgePts=(a,b,bu)=>{if(!bu)return [b];const th=4*Math.atan(bu),dx=b[0]-a[0],dy=b[1]-a[1],ch=Math.hypot(dx,dy);if(ch<1e-9)return [b];
+    const off=(ch/2)*(1-bu*bu)/(2*bu),cx=(a[0]+b[0])/2-dy/ch*off,cy=(a[1]+b[1])/2+dx/ch*off,R=ch*(1+bu*bu)/(4*Math.abs(bu));
+    const s=Math.atan2(a[1]-cy,a[0]-cx),n=Math.max(4,Math.ceil(Math.abs(th)/(Math.PI/24))),p=[];for(let k=1;k<=n;k++){const t=s+th*k/n;p.push([cx+R*Math.cos(t),cy+R*Math.sin(t)]);}
+    p[p.length-1]=b;return p;};
+  const emit=(list,M,inhLayer,inhCol,depth)=>{
+    const T=([x,y])=>[M[0]*x+M[1]*y+M[2],M[3]*x+M[4]*y+M[5]];
+    for(let k=0;k<list.length;k++){const e=list[k],g=e.g;let layer=val(g,8,'0');if(layer==='0'&&inhLayer)layer=inhLayer;
+      const color=colOf(g,layer,inhCol),pl=(pts,closed)=>{if(pts.length>1)out.ents.push({t:'pl',pts:pts.map(T),closed:!!closed,layer,color});};
+      switch(e.type){
+        case 'LINE':pl([[num(g,10),num(g,20)],[num(g,11),num(g,21)]]);break;
+        case 'LWPOLYLINE':{const xs=all(g,10),ys=all(g,20),closed=(num(g,70)&1)===1;const bul=[];let vi=-1;for(const [c2,v2] of g){if(c2===10)vi++;else if(c2===42&&vi>=0)bul[vi]=parseFloat(v2);}
+          const P=[[xs[0],ys[0]]];for(let j=1;j<xs.length;j++)P.push(...bulgePts([xs[j-1],ys[j-1]],[xs[j],ys[j]],bul[j-1]));
+          if(closed&&xs.length>2&&bul[xs.length-1])P.push(...bulgePts([xs[xs.length-1],ys[ys.length-1]],[xs[0],ys[0]],bul[xs.length-1]));
+          pl(P,closed);break;}
+        case 'POLYLINE':{const closed=(num(g,70)&1)===1,P=[];while(k+1<list.length&&list[k+1].type==='VERTEX'){k++;const vg=list[k].g;P.push([num(vg,10),num(vg,20)]);}
+          if(k+1<list.length&&list[k+1].type==='SEQEND')k++;pl(P,closed);break;}
+        case 'CIRCLE':pl(arcPts(num(g,10),num(g,20),num(g,40),0,360),true);break;
+        case 'ARC':pl(arcPts(num(g,10),num(g,20),num(g,40),num(g,50),num(g,51)));break;
+        case 'ELLIPSE':{const cx=num(g,10),cy=num(g,20),mx=num(g,11),my=num(g,21),ra=num(g,40,1),s0=num(g,41,0),s1=num(g,42,2*Math.PI);let d=s1-s0;while(d<=0)d+=2*Math.PI;
+          const n=Math.max(12,Math.ceil(d/(Math.PI/24))),P=[];for(let j=0;j<=n;j++){const t=s0+d*j/n;P.push([cx+mx*Math.cos(t)-my*ra*Math.sin(t),cy+my*Math.cos(t)+mx*ra*Math.sin(t)]);}pl(P);break;}
+        case 'SPLINE':{const xs=all(g,10),ys=all(g,20);const fx=all(g,11),fy=all(g,21);const P=(fx.length>1?fx.map((x,j)=>[x,fy[j]]):xs.map((x,j)=>[x,ys[j]]));pl(P,(num(g,70)&1)===1);break;}
+        case 'SOLID':case 'TRACE':case '3DFACE':{const P=[[num(g,10),num(g,20)],[num(g,11),num(g,21)],[num(g,13,num(g,12)),num(g,23,num(g,22))],[num(g,12),num(g,22)]];pl(P,true);break;}
+        case 'POINT':break;
+        case 'TEXT':case 'MTEXT':{let s=g.filter(q=>q[0]===3).map(q=>q[1]).join('')+val(g,1,'');s=s.replace(/\\P/g,' ').replace(/\\[A-Za-z][^;]*;/g,'').replace(/[{}]/g,'').replace(/%%[cC]/g,'Ø').replace(/%%[dD]/g,'°').trim();
+          if(!s)break;const p=T([num(g,10),num(g,20)]),sc=Math.hypot(M[0],M[3]),rot=(e.type==='MTEXT'&&val(g,11,null)!=null)?Math.atan2(num(g,21),num(g,11)):num(g,50)*Math.PI/180;
+          out.ents.push({t:'tx',x:p[0],y:p[1],h:num(g,40,1)*sc,rot:rot+Math.atan2(M[3],M[0]),s:s.slice(0,120),layer,color});break;}
+        case 'INSERT':{const b=out.blocks[val(g,2,'')];if(!b||depth>6)break;const ix=num(g,10),iy=num(g,20),sx=num(g,41,1),sy=num(g,42,1),r=num(g,50)*Math.PI/180,
+            nc=Math.max(1,num(g,70,1)),nr=Math.max(1,num(g,71,1)),dc=num(g,44),dr=num(g,45);
+          for(let ci=0;ci<nc;ci++)for(let ri=0;ri<nr;ri++){const ox=ix+(ci*dc*Math.cos(r)-ri*dr*Math.sin(r)),oy=iy+(ci*dc*Math.sin(r)+ri*dr*Math.cos(r));
+            const c=Math.cos(r),s=Math.sin(r),B=[sx*c,-sy*s,ox-(sx*c*b.bx-sy*s*b.by),sx*s,sy*c,oy-(sx*s*b.bx+sy*c*b.by)];
+            const MM=[M[0]*B[0]+M[1]*B[3],M[0]*B[1]+M[1]*B[4],M[0]*B[2]+M[1]*B[5]+M[2],M[3]*B[0]+M[4]*B[3],M[3]*B[1]+M[4]*B[4],M[3]*B[2]+M[4]*B[5]+M[5]];
+            emit(b.ents,MM,layer,color,depth+1);}
+          break;}
+        default:out.skipped[e.type]=(out.skipped[e.type]||0)+1;}}};
+  emit(out.raw,[1,0,0,0,1,0],null,null,0);delete out.raw;delete out.blocks;
+  let x0=1e300,y0=1e300,x1=-1e300,y1=-1e300;for(const e of out.ents){const P=e.t==='pl'?e.pts:[[e.x,e.y]];for(const [x,y] of P){if(x<x0)x0=x;if(y<y0)y0=y;if(x>x1)x1=x;if(y>y1)y1=y;}}
+  out.ext=out.ents.length?[x0,y0,x1,y1]:null;
+  for(const e of out.ents)if(!out.layers[e.layer])out.layers[e.layer]={color:e.color};
+  return out;}
+// AutoCAD colour index -> hex (7 = black/white, drawn dark on the light ground)
+function aciHex(a){const base={1:'#ff0000',2:'#ffff00',3:'#00ff00',4:'#00ffff',5:'#0000ff',6:'#ff00ff',7:'#222222',8:'#808080',9:'#c0c0c0'};
+  if(base[a])return base[a];if(a>=250)return ['#333333','#505050','#696969','#828282','#bebebe','#ffffff'][a-250];
+  if(a<10||a>249)return '#333333';const h=Math.floor((a-10)/10)*15,k=(a-10)%10,v=[1,1,.8,.8,.6,.6,.5,.5,.3,.3][k],sat=k%2?.5:1;
+  const f=(n,kk=(n+h/60)%6)=>v-v*sat*Math.max(Math.min(kk,4-kk,1),0);return '#'+[f(5),f(3),f(1)].map(x=>Math.round(x*255).toString(16).padStart(2,'0')).join('');}
+
+/* =====================  DXF ON THE MODEL  ===================== */
+const dxfDocs=[];let dxPending=null;
+const UNIT={1:0.0254,2:0.3048,4:0.001,5:0.01,6:1};   // $INSUNITS -> meters
+$('addDxf').onclick=()=>{if(!S)return;$('dxfIn').value='';$('dxfIn').click();};
+$('dxfIn').onchange=async()=>{const f=$('dxfIn').files[0];if(!f)return;
+  try{const txt=await f.text();const d=dxfRead(txt);if(!d.ents.length)throw new Error('The drawing has no lines or texts the app can show.');
+    dxPending={name:f.name.replace(/\.dxf$/i,''),d};dxOpen();}
+  catch(e){alertBox('Could not read this DXF: '+e.message);}};
+function alertBox(msg){$('dxCard').hidden=false;$('dxInfo').textContent=msg;$('dxFit').textContent='';$('dxPlace').disabled=true;}
+function dxGuess(d){const [x0,y0,x1,y1]=d.ext,cx=(x0+x1)/2,cy=(y0+y1)/2;
+  // units: the header, else by the size of the numbers
+  let u=UNIT[d.units]||0;const big=Math.max(Math.abs(cx),Math.abs(cy));
+  if(!u)u=big>5e7?0.001:1;
+  const mx=cx*u,my=cy*u;let crs='local';
+  if(mx>100000&&mx<300000&&my>350000&&my<1400000&&inIsrael(S.lat,S.lon))crs='itm';
+  else if(mx>160000&&mx<840000&&Math.abs(my)>100000)crs='utm';
+  return {u,crs};}
+function dxOpen(){const {d,name}=dxPending;exFillCrs();
+  $('dxCrs').innerHTML=$('exCrs').innerHTML;const g=dxGuess(d);$('dxUnits').value=String(g.u);
+  $('dxCrs').value=[...$('dxCrs').options].some(o=>o.value===g.crs)?g.crs:'local';$('dxEpsgRow').hidden=$('dxCrs').value!=='epsg';
+  const lay=Object.keys(d.layers).length,types=Object.entries(d.skipped).map(([k,n])=>k+' ×'+n).join(', ');
+  $('dxInfo').textContent='“'+name+'”: '+d.ents.length.toLocaleString()+' lines and texts on '+lay+' layer'+(lay>1?'s':'')+'.'+(types?' Not shown: '+types+'.':'')+' Units and coordinate system were guessed from the file; check them below.';
+  $('dxPlace').disabled=false;$('dxCard').hidden=false;$('exCard').hidden=true;$('aiCard').hidden=true;dxCheck();}
+async function dxTransform(){const c=exCrsList.find(o=>o.id===$('dxCrs').value);if(!c||c.id==='epsg')throw new Error('Choose a coordinate system (or look up its EPSG code).');
+  const u=+$('dxUnits').value,um=c.um||1,conv=await exConv(c);
+  return (X,Y)=>{const xc=X*u/um,yc=Y*u/um;if(!conv)return [xc,yc];const [lo,la]=conv.inverse([xc,yc]);return S.ll2xy(la,lo);};}
+async function dxCheck(){if(!dxPending)return;const box=$('dxFit');box.textContent='Checking where the drawing lands…';
+  try{const T=await dxTransform(),h=S.W/2;let n=0,inn=0;const pts=[];
+    for(const e of dxPending.d.ents){const P=e.t==='pl'?e.pts:[[e.x,e.y]];for(let j=0;j<P.length;j+=Math.max(1,Math.floor(P.length/4))){pts.push(P[j]);}}
+    const step=Math.max(1,Math.floor(pts.length/3000));let sx=0,sy=0;
+    for(let j=0;j<pts.length;j+=step){const [x,y]=T(pts[j][0],pts[j][1]);n++;sx+=x;sy+=y;if(Math.abs(x)<=h&&Math.abs(y)<=h)inn++;}
+    const f=inn/Math.max(1,n),cx=sx/n,cy=sy/n,dist=Math.hypot(cx,cy);
+    if(f>.6){box.innerHTML='<b style="color:var(--ok)">✓ '+Math.round(f*100)+'% of the drawing is inside your site.</b>';}
+    else if(f>0){box.innerHTML='<b style="color:var(--accent)">Only '+Math.round(f*100)+'% of the drawing is inside your site.</b> The rest reaches past its edge, which is fine if the drawing is bigger than the site.';}
+    else box.innerHTML='<b style="color:var(--err)">The drawing lands '+(dist>2000?fmt(dist/1000,1)+' km':fmt(dist)+' m')+' from your site.</b> Check the units and the coordinate system. If the drawing was not made in real coordinates (it sits around 0,0), upload it as a PDF plan and line it up with 2 points instead.';}
+  catch(e){box.textContent=e.message;}}
+$('dxUnits').onchange=dxCheck;
+$('dxCrs').onchange=()=>{$('dxEpsgRow').hidden=$('dxCrs').value!=='epsg';if($('dxCrs').value!=='epsg')dxCheck();else $('dxFit').textContent='Type the EPSG code of the drawing’s coordinate system and press Look up.';};
+$('dxEpsgGo').onclick=async()=>{$('exEpsg').value=$('dxEpsg').value;await $('exEpsgGo').onclick();$('dxCrs').innerHTML=$('exCrs').innerHTML;
+  if(exCustom){$('dxCrs').value=exCustom.id;$('dxEpsgRow').hidden=true;dxCheck();}else $('dxFit').textContent=$('exCrsInfo').textContent;};
+$('dxClose').onclick=$('dxCancel').onclick=()=>{$('dxCard').hidden=true;dxPending=null;};
+$('dxPlace').onclick=async()=>{if(!dxPending)return;$('dxPlace').disabled=true;
+  try{const T=await dxTransform(),r2=v=>Math.round(v*100)/100,d=dxPending.d;
+    const ents=d.ents.map(e=>e.t==='pl'?{t:'pl',pts:e.pts.map(q=>T(q[0],q[1]).map(r2)),closed:e.closed,layer:e.layer,color:e.color}
+      :(()=>{const [x,y]=T(e.x,e.y),[x2,y2]=T(e.x+Math.cos(e.rot),e.y+Math.sin(e.rot));return {t:'tx',x:r2(x),y:r2(y),h:e.h*(+$('dxUnits').value),rot:Math.atan2(y2-y,x2-x),s:e.s,layer:e.layer,color:e.color};})());
+    const layers={};for(const [n,l] of Object.entries(d.layers))if(ents.some(e=>e.layer===n))layers[n]={on:!l.off,color:l.color};
+    dxfDocs.push({name:dxPending.name,on:true,opacity:.95,text:true,crs:$('dxCrs').selectedOptions[0].text,units:$('dxUnits').selectedOptions[0].text,layers,ents});
+    dxPending=null;$('dxCard').hidden=true;renderOvList();renderOverlays();}
+  catch(e){$('dxFit').textContent='Could not place it: '+e.message;}
+  finally{$('dxPlace').disabled=false;}};
+function drawDxf(toPx,k){for(const D of dxfDocs){if(!D.on)continue;dctx.save();dctx.globalAlpha=D.opacity;dctx.lineJoin='round';dctx.lineCap='round';
+  dctx.lineWidth=Math.max(1.2,k*.35);
+  for(const e of D.ents){const L=D.layers[e.layer];if(L&&!L.on)continue;const col=(e.color&&e.color!=='#ffffff')?e.color:'#222';
+    if(e.t==='pl'){dctx.beginPath();e.pts.forEach((q,j)=>{const [x,y]=toPx(q[0],q[1]);j?dctx.lineTo(x,y):dctx.moveTo(x,y);});if(e.closed)dctx.closePath();dctx.strokeStyle=col;dctx.stroke();}
+    else if(D.text){const px=e.h*k;if(px<5)continue;const [x,y]=toPx(e.x,e.y);dctx.save();dctx.translate(x,y);dctx.rotate(-e.rot);dctx.font=Math.round(px)+'px Barlow, sans-serif';dctx.fillStyle=col;dctx.textBaseline='alphabetic';dctx.fillText(e.s,0,0);dctx.restore();}}
+  dctx.restore();}}
+function renderDxfList(){const box=$('ovList');if(!box)return;
+  dxfDocs.forEach((D,i)=>{const d=document.createElement('div');d.className='ovi';
+    const names=Object.keys(D.layers).sort();
+    d.innerHTML='<div class="row"><input type="checkbox" data-a="on" '+(D.on?'checked':'')+' aria-label="Show drawing"><b title="'+esc(D.name)+'">'+esc(D.name)+'</b><span class="chip">dxf</span><button class="b" data-a="del" aria-label="Remove drawing">✕</button></div>'
+      +'<div class="note">'+esc(D.crs)+' · '+esc(D.units)+'</div>'
+      +'<div class="row"><span class="gl">opacity</span><input type="range" min="0.1" max="1" step="0.05" value="'+D.opacity+'" data-a="op"></div>'
+      +'<label class="archk"><input type="checkbox" data-a="tx" '+(D.text?'checked':'')+'> Show texts</label>'
+      +'<details><summary class="note" style="cursor:pointer">Layers ('+names.length+')</summary><div class="dxl">'+names.map(n=>'<label><input type="checkbox" data-l="'+esc(n)+'" '+(D.layers[n].on?'checked':'')+'><i style="background:'+esc(D.layers[n].color||'#333')+'"></i><span title="'+esc(n)+'">'+esc(n)+'</span></label>').join('')+'</div></details>';
+    d.addEventListener('input',e=>{if(e.target.dataset.a==='op'){D.opacity=+e.target.value;renderOverlays();}});
+    d.addEventListener('change',e=>{const t=e.target;if(t.dataset.a==='on')D.on=t.checked;else if(t.dataset.a==='tx')D.text=t.checked;else if(t.dataset.l!=null&&D.layers[t.dataset.l])D.layers[t.dataset.l].on=t.checked;renderOverlays();});
+    d.querySelector('[data-a=del]').onclick=()=>{dxfDocs.splice(i,1);renderOvList();renderOverlays();};
+    box.appendChild(d);});}
+{const _rol=renderOvList;renderOvList=function(){_rol();renderDxfList();};}
 
 /* =====================  SAVED VIEWS  ===================== */
 let views=[];
@@ -1252,7 +1453,7 @@ function serialize(){const skip=new Set(['ll2xy','xy2ll','aer']);const site={};f
   return {app:'site-model-builder',v:1,id:projId,name:$('projName').value.trim()||S.name,saved:new Date().toISOString(),site,
     aer:S.aer?{url:S.aer.cv.toDataURL('image/jpeg',.82),px0:S.aer.px0,py0:S.aer.py0,z:S.aer.z}:null,
     overlays:overlays.map(o=>({name:o.name,kind:o.kind,on:o.on,opacity:o.opacity,tf:o.tf,line:o.line||null,hgt:o.hgt||null,img:o.cv.toDataURL(o.cv.width*o.cv.height>4e6?'image/jpeg':'image/png',.85)})),
-    ai:aiLayers,area:arDone?arPts:null,section:secB?[secA,secB]:null,views,
+    ai:aiLayers,dxf:dxfDocs,area:arDone?arPts:null,section:secB?[secA,secB]:null,views,
     ui:{EX,az,date:$('swDate').value,time:$('swTime').value,ids:['tCont','tBld','tRoad','tAer','tLab','tElev','tSoil','tSun','tWind','tPath'].reduce((o,id)=>(o[id]=$(id).checked,o),{})}};}
 $('projSave').onclick=async()=>{if(!S)return;if(!projId)projId='p'+Date.now();const d=serialize();
   try{await idbDo('readwrite',st=>st.put(d));$('projMsg').textContent='Saved in this browser at '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})+'.';listSaved();}
@@ -1276,12 +1477,12 @@ async function openProject(d){
   startModel();$('projName').value=d.name||'';$('projMsg').textContent='Opened "'+(d.name||'project')+'" (saved '+new Date(d.saved).toLocaleString()+').';
   for(const o of d.overlays||[]){const im=await loadImg(o.img),cv=document.createElement('canvas');cv.width=im.width;cv.height=im.height;cv.getContext('2d').drawImage(im,0,0);
     overlays.push({id:ovSeq++,name:o.name,kind:o.kind,cv,on:o.on,opacity:o.opacity,tf:o.tf,line:o.line,hgt:o.hgt});}
-  aiLayers.push(...(d.ai||[]));views=(d.views||[]).slice();renderViews();
+  aiLayers.push(...(d.ai||[]));dxfDocs.length=0;dxfDocs.push(...(d.dxf||[]));renderOvList();views=(d.views||[]).slice();renderViews();
   if(d.area){arPts=d.area;arDone=true;}if(d.section){[secA,secB]=d.section;}
   renderOvList();renderAiLayers();buildWorld();makeLabels();renderOverlays();arDraw();if(arDone)arReport();secDraw();
   if(ui.az!=null)setView(ui.az,false);syncSW();if($('tSoil').checked)loadSoil();}
 listSaved();
-function resetTools(){soilRun++;views=[];if($('viewList'))renderViews();secA=secB=null;arPts=[];arDone=false;swDay=null;overlays.length=0;aiLayers.length=0;renderOvList();renderAiLayers();setTool(null);resetButtons();['secCard','arCard'].forEach(i=>$(i).hidden=true);hourTags.forEach(o=>o.el.remove());hourTags.length=0;}
+function resetTools(){soilRun++;if(typeof dxfDocs!=='undefined')dxfDocs.length=0;views=[];if($('viewList'))renderViews();secA=secB=null;arPts=[];arDone=false;swDay=null;overlays.length=0;aiLayers.length=0;renderOvList();renderAiLayers();setTool(null);resetButtons();['secCard','arCard'].forEach(i=>$(i).hidden=true);hourTags.forEach(o=>o.el.remove());hourTags.length=0;}
 </script>
 </body>
 </html>
