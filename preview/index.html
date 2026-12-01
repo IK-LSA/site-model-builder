@@ -71,6 +71,8 @@ input[type=checkbox]{accent-color:var(--accent)}
 .card{position:fixed;background:var(--panel);border:1px solid var(--line);border-radius:6px;box-shadow:0 8px 28px rgba(0,0,0,.18);z-index:6;overflow:auto}
 #secCard{left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom,0px));width:min(1000px,calc(100% - 24px));max-height:46vh}
 #arCard{top:calc(12px + env(safe-area-inset-top,0px));right:max(12px,env(safe-area-inset-right,0px));width:min(360px,calc(100% - 24px));max-height:62vh}
+#exCard{top:calc(12px + env(safe-area-inset-top,0px));right:max(12px,env(safe-area-inset-right,0px));width:min(420px,calc(100% - 24px));max-height:86vh}
+.exgrid{display:grid;grid-template-columns:1fr 1fr;gap:3px 8px}.exrow{display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:center;font-size:12px}.exbp{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.exbp label{display:grid;grid-template-columns:auto 1fr;gap:4px;align-items:center;font:11px var(--f-mono)}
 #aiCard{top:calc(12px + env(safe-area-inset-top,0px));right:max(12px,env(safe-area-inset-right,0px));width:min(440px,calc(100% - 24px));max-height:80vh}
 .sech{display:flex;align-items:center;gap:8px;padding:6px 10px;border-bottom:1px solid var(--line);font:12px var(--f-mono);color:var(--muted);position:sticky;top:0;background:var(--panel)}
 .sech b{font:700 17px var(--f-display);color:var(--fg)}.sech button.b{padding:3px 8px}
@@ -146,6 +148,8 @@ body.marking #stage canvas{cursor:crosshair}body.oversun #stage canvas{cursor:gr
       <div class="seg three"><button class="b primary" id="projSave">Save</button><button class="b" id="projFile">Save as file</button><button class="b" id="newSite">New project</button></div>
       <div class="note" id="projMsg">Not saved yet.</div>
       <div class="seg two"><button class="b" id="resetView">Reset view</button><button class="b" id="shotBtn">Screenshot</button></div></div>
+    <div class="grp"><div class="gl">Export<span class="qm" tabindex="0" role="button" aria-label="What is this?">?<span class="tip" role="tooltip">Save the model as files for Rhino, SketchUp, Revit, AutoCAD / Civil 3D, ArcGIS / QGIS, Blender or a 3D printer, placed in the coordinate system you choose so it sits on your other drawings.</span></span></div>
+      <button class="b" id="exOpen">Export the model…</button></div>
     <div class="grp"><div class="gl">Saved views<span class="qm" tabindex="0" role="button" aria-label="What is this?">?<span class="tip" role="tooltip">Turn and zoom the model to a view you like, then press "Save this view". Click a saved view to jump straight back to it. Views are kept with the project.</span></span></div>
       <button class="b" id="viewSave">Save this view</button><div class="ovl" id="viewList"></div></div>
     <div class="grp"><div class="gl">View from<span class="qm" tabindex="0" role="button" aria-label="What is this?">?<span class="tip" role="tooltip">Look at the model from one of four corners. Drag to turn it, right-drag to move it, scroll to zoom.</span></span></div>
@@ -211,6 +215,38 @@ body.marking #stage canvas{cursor:crosshair}body.oversun #stage canvas{cursor:gr
     <div id="slLegend"></div>
   </div>
   <div class="cardb" id="arBody"></div>
+</div>
+<div class="card" id="exCard" hidden>
+  <div class="sech"><b>Export</b><span style="margin-left:auto"></span><button class="b" id="exClose" aria-label="Close export">✕</button></div>
+  <div class="cardb">
+    <div class="arh">1 · For which program?</div>
+    <select id="exProg" class="dt">
+      <option value="rhino">Rhino</option><option value="sketchup">SketchUp</option><option value="revit">Revit</option><option value="civil">AutoCAD / Civil 3D</option>
+      <option value="gis">ArcGIS Pro / QGIS</option><option value="blender">Blender, 3ds Max, Unreal, web (glTF)</option><option value="print">3D printing</option><option value="custom">I'll choose the files myself</option></select>
+    <div class="note" id="exTip"></div>
+    <div class="arh">2 · Files</div>
+    <div class="exgrid">
+      <label class="archk"><input type="checkbox" id="exOBJ"> OBJ + texture</label><label class="archk"><input type="checkbox" id="exDAE"> DAE (Collada) + texture</label>
+      <label class="archk"><input type="checkbox" id="exDXF"> DXF (3D faces, layers)</label><label class="archk"><input type="checkbox" id="exGLB"> GLB (glTF)</label>
+      <label class="archk"><input type="checkbox" id="exSTL"> STL (solid)</label><label class="archk"><input type="checkbox" id="exXYZ"> Terrain points .csv</label>
+      <label class="archk"><input type="checkbox" id="exASC"> Terrain grid .asc (DEM)</label><label class="archk"><input type="checkbox" id="exGEO"> GeoJSON (GIS)</label></div>
+    <div class="arh">3 · What to include</div>
+    <div class="exgrid">
+      <label class="archk"><input type="checkbox" id="exTer" checked> Terrain</label><label class="archk"><input type="checkbox" id="exBlock"> Terrain block sides</label>
+      <label class="archk"><input type="checkbox" id="exBld" checked> Buildings</label><label class="archk"><input type="checkbox" id="exRoad" checked> Roads</label>
+      <label class="archk"><input type="checkbox" id="exWater" checked> Water</label><label class="archk"><input type="checkbox" id="exCont" checked> Contour lines</label></div>
+    <label class="exrow">Terrain texture <select id="exTex" class="dt"><option value="aer">Aerial photo</option><option value="drape">What is on the ground now (plans, soil, drawn layers)</option><option value="none">None</option></select></label>
+    <div class="arh">4 · Coordinate system</div>
+    <select id="exCrs" class="dt"></select>
+    <div class="row" id="exEpsgRow" hidden><input id="exEpsg" class="dt" placeholder="EPSG code, e.g. 2039 or 32636" inputmode="numeric"><button class="b" id="exEpsgGo">Look up</button></div>
+    <div class="note" id="exCrsInfo"></div>
+    <label class="archk"><input type="radio" name="exOrg" value="real" id="exReal"> Real coordinates</label>
+    <label class="archk"><input type="radio" name="exOrg" value="base" id="exBase" checked> Move to a base point (keeps Revit, SketchUp and Rhino precise)</label>
+    <div class="exbp" id="exBaseRow"><label>X <input id="exBX" class="dt" inputmode="decimal"></label><label>Y <input id="exBY" class="dt" inputmode="decimal"></label><label>Z <input id="exBZ" class="dt" inputmode="decimal" value="0"></label></div>
+    <label class="exrow">Units <select id="exUnits" class="dt"><option value="1">metres</option><option value="1000">millimetres</option><option value="3.280839895">feet</option></select></label>
+    <button class="b primary" id="exGo">Export (.zip)</button>
+    <div class="note" id="exMsg">Heights are real (no vertical exaggeration). The zip includes coordinate-info.txt with the base point and how to place the model.</div>
+  </div>
 </div>
 <div class="card" id="aiCard" hidden>
   <div class="sech"><b>AI helper</b><span style="margin-left:auto"></span><button class="b" id="aiClose" aria-label="Close AI helper">✕</button></div>
@@ -456,7 +492,7 @@ function buildWorld(){
   const bm=ba.mesh(new THREE.MeshLambertMaterial({vertexColors:true}));bm.name='bld';bm.castShadow=bm.receiveShadow=true;bm.visible=$('tBld').checked;world.add(bm);
   // AI buildings
   const aa=new Acc();for(const L of aiLayers)if(L.on)for(const f of L.f)if(f.type==='building'&&f.P.length>2){const c=C(f.color||'#c98b5a'),g=bTop(f.P,f.height||9);prism(aa,f.P,g.z0,g.z1,c,c.clone().offsetHSL(0,0,.07));}
-  if(aa.p.length){const am=aa.mesh(new THREE.MeshLambertMaterial({vertexColors:true}));am.castShadow=am.receiveShadow=true;world.add(am);}
+  if(aa.p.length){const am=aa.mesh(new THREE.MeshLambertMaterial({vertexColors:true}));am.name='aibld';am.castShadow=am.receiveShadow=true;world.add(am);}
   // roads: raised strips that follow the ground
   const ra=new Acc(),RW={main:7,street:5,path:2.2},RC={main:C('#d9d6ce'),street:C('#e2dfd8'),path:C('#cbb592')};
   for(const r of S.roads){const w=RW[r.c]/2,col=RC[r.c],side=col.clone().offsetHSL(0,0,-.14),pts=[];
@@ -469,7 +505,7 @@ function buildWorld(){
   const rm=ra.mesh(new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}));rm.name='road';rm.receiveShadow=true;rm.visible=$('tRoad').checked;world.add(rm);
   // water
   const wa=new Acc(),wc=C('#5f9fb3');for(const w of S.water)if(!w.line&&w.p.length>3){const z=Math.min(...w.p.map(q=>gz(q[0],q[1])))+.3;prism(wa,w.p,z-1,z,wc,wc);}
-  if(wa.p.length)world.add(wa.mesh(new THREE.MeshLambertMaterial({vertexColors:true})));
+  if(wa.p.length){const wm=wa.mesh(new THREE.MeshLambertMaterial({vertexColors:true}));wm.name='water';world.add(wm);}
   // section stand-ups (uploaded sections on their cut lines)
   for(const o of overlays)if(o.kind==='section'&&o.on&&o.line){const [A,B]=o.line,L=Math.hypot(B[0]-A[0],B[1]-A[1]),hgt=o.hgt||L*o.cv.height/o.cv.width;
     const zb=Math.min(gz(A[0],A[1]),gz(B[0],B[1]))+(o.lift||0),geo=new THREE.PlaneGeometry(L,hgt*EX),t=new THREE.CanvasTexture(o.cv);
@@ -930,6 +966,199 @@ function arReport(){const P=arPts,A=polyArea(P);let per=0,span=0;for(let i=0;i<P
 $('arCopy').onclick=async()=>{try{await navigator.clipboard.writeText(arSummary);$('arCopy').textContent='Copied';}catch(e){$('arCopy').textContent='Copy blocked';}setTimeout(()=>$('arCopy').textContent='Copy',1400);};
 $('arSave').onclick=()=>saveBlob('area-'+Math.round(polyArea(arPts))+'m2.txt',new Blob([arSummary],{type:'text/plain'}));
 
+
+
+/* =====================  EXPORT: OBJ · DAE · DXF · GLB · STL · CSV · ASC · GeoJSON, in a chosen coordinate system  ===================== */
+const EXP={
+  rhino:{f:['OBJ','DXF'],org:'base',u:'1',tip:'Rhino: File › Import the .obj (with the photo texture) or the .dxf (separate layers). In the OBJ options leave "Map OBJ Y to Rhino Z" unticked.'},
+  sketchup:{f:['DAE','STL'],org:'base',u:'1',tip:'SketchUp: File › Import › the .dae (comes in with the texture and the right units). The free web version can import the .stl.'},
+  revit:{f:['DXF','XYZ'],org:'base',u:'1000',tip:'Revit: Insert › Link CAD › the .dxf, Import units: millimeter, Positioning: Auto – Origin to Internal Origin. Ground: Massing & Site › Toposolid › Create from Import › Specify Points File › the .csv (millimeters). Then move the Survey Point to the base point in coordinate-info.txt.'},
+  civil:{f:['DXF','XYZ','ASC'],org:'real',u:'1',tip:'AutoCAD / Civil 3D: open or insert the .dxf (real coordinates, meters). Surface: Definition › DEM Files › Add the .asc, or Point Files › the .csv with format "ENZ (comma delimited)". Assign the same coordinate system in Civil 3D.'},
+  gis:{f:['ASC','GEO','OBJ'],org:'real',u:'1',tip:'ArcGIS Pro / QGIS: add the .asc as an elevation surface (its .prj sets the coordinate system). GeoJSON footprints carry height, base and roof elevations: extrude by "height_m". In ArcGIS Pro, "Import 3D Files" reads the .obj together with its .prj.'},
+  blender:{f:['GLB'],org:'base',u:'1',tip:'Blender and most 3D programs: File › Import › glTF 2.0 (.glb). The texture is inside the file.'},
+  print:{f:['STL'],org:'base',u:'1000',blk:true,tip:'3D printing: the .stl in millimeters at 1:1, closed with the terrain block. Scale it in your slicer, e.g. 1:2000 = 0.05%.'},
+  custom:{tip:'Tick the files you want.'}};
+const EXF=['OBJ','DAE','DXF','GLB','STL','XYZ','ASC','GEO'];
+const ITM='+proj=tmerc +lat_0=31.7343936111111 +lon_0=35.2045169444444 +k=1.0000067 +x_0=219529.584 +y_0=626907.39 +ellps=GRS80 +towgs84=23.772,17.49,17.859,-0.3132,-1.85274,1.67299,-5.4262 +units=m +no_defs';
+let exCrsList=[],exCustom=null;const exLibs={};
+const exLoad=url=>exLibs[url]||(exLibs[url]=new Promise((ok,no)=>{const sc=document.createElement('script');sc.src=url;sc.onload=ok;sc.onerror=()=>{delete exLibs[url];no(new Error('could not load '+url.split('/').pop()));};document.head.appendChild(sc);}));
+const exProj=()=>exLoad('https://cdnjs.cloudflare.com/ajax/libs/proj4js/2.11.0/proj4.js');
+function exFillCrs(){const z=Math.floor((S.lon+180)/6)+1,south=S.lat<0,ep=(south?32700:32600)+z;
+  exCrsList=[{id:'local',name:'Local meters (site centre = 0, 0)'},{id:'utm',name:'UTM zone '+z+(south?'S':'N')+' · WGS 84 (EPSG:'+ep+')',epsg:ep,proj:'+proj=utm +zone='+z+(south?' +south':'')+' +datum=WGS84 +units=m +no_defs',um:1}];
+  if(inIsrael(S.lat,S.lon))exCrsList.splice(1,0,{id:'itm',name:'Israel TM Grid – ITM (EPSG:2039)',epsg:2039,proj:ITM,um:1});
+  if(exCustom)exCrsList.push(exCustom);exCrsList.push({id:'epsg',name:'Other – type an EPSG code…'});
+  const keep=$('exCrs').value;$('exCrs').innerHTML=exCrsList.map(c=>'<option value="'+c.id+'">'+esc(c.name)+'</option>').join('');
+  $('exCrs').value=exCrsList.some(c=>c.id===keep)?keep:(exCrsList.find(c=>c.id==='itm')||exCrsList[2]||exCrsList[1]).id;}
+const exCrs=()=>exCrsList.find(c=>c.id===$('exCrs').value);
+async function exConv(c){if(!c||c.id==='local')return null;await exProj();return proj4('WGS84',c.proj);}
+// site (x, y) in local metres -> coordinates of the chosen system (its own units)
+function exToCrs(conv){return (x,y)=>{if(!conv)return [x,y];const [la,lo]=S.xy2ll(x,y);return conv.forward([lo,la]);};}
+async function exCrsChanged(){const c=exCrs();$('exEpsgRow').hidden=c.id!=='epsg';if(c.id==='epsg'){$('exCrsInfo').textContent='Type the EPSG code of your project’s coordinate system and press Look up.';return;}
+  try{const f=exToCrs(await exConv(c)),[X,Y]=f(0,0),[X2,Y2]=f(0,100),nAng=Math.atan2(X2-X,Y2-Y)/rad,r=v=>Math.round(v/100)*100;
+    $('exBX').value=c.id==='local'?0:r(X);$('exBY').value=c.id==='local'?0:r(Y);
+    const ft=c.um&&c.um!==1;$('exUnits').disabled=!!ft;if(ft)$('exUnits').value='3.280839895';
+    $('exCrsInfo').innerHTML='Site centre: <b>'+fmt(X,2)+', '+fmt(Y,2)+'</b>'+(c.id==='local'?'':' · true north is '+fmt(Math.abs(nAng),2)+'° '+(nAng>=0?'east':'west')+' of grid north')+(ft?' · this system is in feet, so everything is exported in feet':'')+'. Base point = the point that becomes 0, 0, 0.';}
+  catch(e){$('exCrsInfo').textContent='Could not set up this coordinate system: '+e.message;}}
+$('exEpsgGo').onclick=async()=>{const code=($('exEpsg').value.match(/\d{4,6}/)||[])[0];if(!code){$('exCrsInfo').textContent='Type a number like 2039.';return;}
+  $('exCrsInfo').textContent='Looking up EPSG:'+code+'…';
+  try{const [pj,nm]=await Promise.all([fetch('https://epsg.io/'+code+'.proj4').then(r=>{if(!r.ok)throw new Error('EPSG:'+code+' not found');return r.text();}),fetch('https://epsg.io/'+code+'.esriwkt').then(r=>r.ok?r.text():'').catch(()=>'')]);
+    if(!/\+proj=/.test(pj))throw new Error('EPSG:'+code+' not found');if(/\+proj=longlat/.test(pj))throw new Error('EPSG:'+code+' is in degrees. Choose a projected system (meters or feet).');
+    const u=(pj.match(/\+units=(\S+)/)||[])[1]||'m',um=u==='us-ft'?1200/3937:u==='ft'?.3048:1,name=(nm.match(/^PROJCS\["([^"]+)/)||[])[1]||('EPSG:'+code);
+    exCustom={id:'e'+code,name:name.replace(/_/g,' ')+' (EPSG:'+code+')',epsg:+code,proj:pj.trim(),um,wkt:nm};exFillCrs();$('exCrs').value=exCustom.id;exCrsChanged();}
+  catch(e){$('exCrsInfo').textContent=e.message;}};
+$('exCrs').onchange=exCrsChanged;
+function exPreset(){const P=EXP[$('exProg').value];$('exTip').textContent=P.tip;if(!P.f)return;
+  for(const f of EXF)$('ex'+f).checked=P.f.includes(f);$(P.org==='real'?'exReal':'exBase').checked=true;if(!$('exUnits').disabled)$('exUnits').value=P.u;$('exBlock').checked=!!P.blk;}
+$('exProg').onchange=exPreset;
+$('exOpen').onclick=()=>{if(!S)return;$('exCard').hidden=false;$('aiCard').hidden=true;$('arCard').hidden=true;exFillCrs();exPreset();exCrsChanged();if(!S.aer)$('exTex').value='drape';};
+$('exClose').onclick=()=>$('exCard').hidden=true;
+
+/* --- collect the model at true height (exaggeration 1) --- */
+function exCollect(inc){const ex0=EX,out=[];if(EX!==1){EX=1;applyEx();}
+  try{const h=S.W/2;
+    if(inc.ter)out.push({name:'Terrain',layer:'TERRAIN',pos:Float32Array.from(tpos),idx:Uint32Array.from(tg.index.array),uv:Float32Array.from(tg.attributes.uv.array),col:[.86,.84,.79],tex:true});
+    if(inc.block&&skirt){const a=skirt.geometry.attributes.position.array;let b=1e9;for(let i=2;i<a.length;i+=3)b=Math.min(b,a[i]);
+      out.push({name:'Terrain block',layer:'TERRAIN_BLOCK',pos:Float32Array.from([...a,-h,-h,b,h,h,b,h,-h,b,-h,-h,b,-h,h,b,h,h,b]),col:[.45,.36,.27]});}
+    const M={bld:['Buildings','BUILDINGS',inc.bld,[.9,.89,.86]],aibld:['Drawn buildings','BUILDINGS_DRAWN',inc.bld,null],road:['Roads','ROADS',inc.road,[.84,.83,.8]],water:['Water','WATER',inc.water,[.37,.62,.7]]};
+    for(const m of world.children){const d=M[m.name];if(!d||!d[2]||!m.geometry.attributes.position)continue;const ca=m.geometry.attributes.color;
+      out.push({name:d[0],layer:d[1],pos:Float32Array.from(m.geometry.attributes.position.array),col:d[3]||(ca?[ca.array[0],ca.array[1],ca.array[2]]:[.8,.6,.4])});}
+    // footprints with real base / roof levels (for GIS and CAD footprints)
+    const fp=[];if(inc.bld){for(const b of S.bld){const g=bTop(b.p,bHeight(b));fp.push({p:b.p,base:g.lo,roof:g.top,h:bHeight(b),kind:b.k,name:b.name});}
+      for(const L of aiLayers)if(L.on)for(const f of L.f)if(f.type==='building'&&f.P.length>2){const g=bTop(f.P,f.height||9);fp.push({p:f.P,base:g.lo,roof:g.top,h:f.height||9,kind:'drawn',name:f.name||''});}}
+    return {meshes:out,fp};}
+  finally{if(ex0!==1){EX=ex0;applyEx();}}}
+function exRoadLines(){const h=S.W/2-.5,out=[];for(const r of S.roads){let run=[];const push=()=>{if(run.length>1)out.push({c:r.c,pts:run});run=[];};
+    for(let i=0;i<r.p.length-1;i++){const a=r.p[i],b=r.p[i+1],n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/4));
+      for(let s=0;s<n;s++){const x=a[0]+(b[0]-a[0])*s/n,y=a[1]+(b[1]-a[1])*s/n;if(Math.abs(x)>h||Math.abs(y)>h){push();continue;}run.push([x,y,Math.max(elev(x,y),-1)]);}}
+    const l=r.p[r.p.length-1];if(Math.abs(l[0])<=h&&Math.abs(l[1])<=h)run.push([l[0],l[1],Math.max(elev(l[0],l[1]),-1)]);push();}
+  return out;}
+function exContours(){const {E,NX,NY,step,W}=S;let lo=1e9,hi=-1e9;for(const v of E){lo=Math.min(lo,v);hi=Math.max(hi,v);}
+  const iv=hi-lo>150?5:hi-lo>40?2:1,mj=iv*5,lv=new Map();
+  for(let j=0;j<NY-1;j++)for(let i=0;i<NX-1;i++){const k=j*NX+i,v0=E[k],v1=E[k+1],v2=E[k+NX+1],v3=E[k+NX],l=Math.min(v0,v1,v2,v3),hh=Math.max(v0,v1,v2,v3);
+    for(let L=Math.max(iv,Math.ceil(l/iv)*iv);L<=hh;L+=iv){const x0=-W/2+i*step,y0=-W/2+j*step,pts=[];
+      const ep=(va,vb,ax,ay,bx,by)=>{if((va<L)!==(vb<L)){const t=(L-va)/(vb-va);pts.push([ax+(bx-ax)*t,ay+(by-ay)*t]);}};
+      ep(v0,v1,x0,y0,x0+step,y0);ep(v1,v2,x0+step,y0,x0+step,y0+step);ep(v2,v3,x0+step,y0+step,x0,y0+step);ep(v3,v0,x0,y0+step,x0,y0);
+      if(!lv.has(L))lv.set(L,[]);for(let q=0;q+1<pts.length;q+=2)lv.get(L).push([pts[q],pts[q+1]]);}}
+  // join the little pieces into long polylines
+  const out=[],key=p=>p[0].toFixed(2)+','+p[1].toFixed(2);
+  for(const [L,segs] of lv){const at=new Map(),used=new Uint8Array(segs.length);segs.forEach((s,i)=>{for(const e of s){const k=key(e);if(!at.has(k))at.set(k,[]);at.get(k).push(i);}});
+    const next=p=>{for(const i of at.get(key(p))||[])if(!used[i]){used[i]=1;const s=segs[i];return key(s[0])===key(p)?s[1]:s[0];}return null;};
+    for(let i=0;i<segs.length;i++){if(used[i])continue;used[i]=1;const line=[segs[i][0],segs[i][1]];let q;while((q=next(line[line.length-1])))line.push(q);while((q=next(line[0])))line.unshift(q);
+      out.push({lv:L,major:Math.round(L/mj)*mj===L,pts:line});}}
+  return out;}
+function exTexture(kind){if(kind==='none')return null;const N=2048,cv=document.createElement('canvas');cv.width=cv.height=N;const g=cv.getContext('2d');g.fillStyle='#f2f0ea';g.fillRect(0,0,N,N);
+  const aer=()=>{const M=S.aer,sx=lon2x(S.lon0,M.z)-M.px0,sy=lat2y(S.lat1,M.z)-M.py0,ex=lon2x(S.lon1,M.z)-M.px0,ey=lat2y(S.lat0,M.z)-M.py0;g.drawImage(M.cv,sx,sy,ex-sx,ey-sy,0,0,N,N);};
+  if(kind==='aer'){if(!S.aer)return null;aer();}else{if(S.aer&&$('tAer').checked)aer();renderOverlays();g.drawImage(drape,0,0,N,N);}
+  return cv;}
+
+/* --- writers --- */
+const exNum=v=>(Math.round(v*1000)/1000).toString();
+function exOBJ(meshes,T,tex){const L=['# Site Model Builder export','mtllib model.mtl'],M=['# materials'];let vi=1,ti=1;
+  meshes.forEach((m,mi)=>{const P=m.pos,n=P.length/3,useT=tex&&m.tex;M.push('newmtl m'+mi+'_'+m.layer,'Kd '+m.col.map(c=>c.toFixed(3)).join(' '),'Ka 0 0 0','d 1');if(useT)M.push('map_Kd terrain.jpg');
+    L.push('o '+m.name.replace(/\s+/g,'_'),'usemtl m'+mi+'_'+m.layer);
+    for(let i=0;i<n;i++){const q=T(P[i*3],P[i*3+1],P[i*3+2]);L.push('v '+exNum(q[0])+' '+exNum(q[1])+' '+exNum(q[2]));}
+    if(useT)for(let i=0;i<n;i++)L.push('vt '+m.uv[i*2].toFixed(5)+' '+m.uv[i*2+1].toFixed(5));
+    const I=m.idx||null,nt=I?I.length/3:n/3,f=k=>useT?(vi+k)+'/'+(ti+k):String(vi+k);
+    for(let t=0;t<nt;t++){const a=I?I[t*3]:t*3,b=I?I[t*3+1]:t*3+1,c=I?I[t*3+2]:t*3+2;L.push('f '+f(a)+' '+f(b)+' '+f(c));}
+    vi+=n;if(useT)ti+=n;});
+  return {obj:L.join('\n'),mtl:M.join('\n')};}
+function exDXF(meshes,T,lines,fpl){const ACI={TERRAIN:52,TERRAIN_BLOCK:33,BUILDINGS:9,BUILDINGS_DRAWN:30,ROADS:8,WATER:150,CONTOURS_MINOR:42,CONTOURS_MAJOR:32,ROAD_CENTRELINES:1,BUILDING_FOOTPRINTS:7};
+  const used=new Set([...meshes.map(m=>m.layer),...lines.map(l=>l.layer),...(fpl.length?['BUILDING_FOOTPRINTS']:[])]),o=[];const w=(...a)=>{for(const x of a)o.push(x);};
+  w('0','SECTION','2','HEADER','9','$ACADVER','1','AC1009','0','ENDSEC','0','SECTION','2','TABLES','0','TABLE','2','LTYPE','70','1','0','LTYPE','2','CONTINUOUS','70','0','3','Solid line','72','65','73','0','40','0.0','0','ENDTAB','0','TABLE','2','LAYER','70',String(used.size));
+  for(const l of used)w('0','LAYER','2',l,'70','0','62',String(ACI[l]||7),'6','CONTINUOUS');w('0','ENDTAB','0','ENDSEC','0','SECTION','2','ENTITIES');
+  const v=(c,q)=>w(String(10+c),exNum(q[0]),String(20+c),exNum(q[1]),String(30+c),exNum(q[2]));
+  for(const m of meshes){const P=m.pos,n=P.length/3,TP=new Array(n);for(let i=0;i<n;i++)TP[i]=T(P[i*3],P[i*3+1],P[i*3+2]);
+    const I=m.idx,nt=I?I.length/3:n/3;for(let t=0;t<nt;t++){const a=TP[I?I[t*3]:t*3],b=TP[I?I[t*3+1]:t*3+1],c=TP[I?I[t*3+2]:t*3+2];w('0','3DFACE','8',m.layer);v(0,a);v(1,b);v(2,c);v(3,c);}}
+  const poly=(layer,pts,closed)=>{w('0','POLYLINE','8',layer,'66','1','10','0','20','0','30','0','70',String(8+(closed?1:0)));for(const q of pts){w('0','VERTEX','8',layer);v(0,q);w('70','32');}w('0','SEQEND','8',layer);};
+  for(const l of lines)poly(l.layer,l.pts.map(q=>T(q[0],q[1],q[2])),false);
+  for(const f of fpl)poly('BUILDING_FOOTPRINTS',f.p.map(q=>T(q[0],q[1],f.base)),true);
+  w('0','ENDSEC','0','EOF');return o.join('\n');}
+function exSTL(meshes,T){let nt=0;for(const m of meshes)nt+=m.idx?m.idx.length/3:m.pos.length/9;const buf=new ArrayBuffer(84+nt*50),dv=new DataView(buf);
+  const head='Site Model Builder STL';for(let i=0;i<head.length;i++)dv.setUint8(i,head.charCodeAt(i));dv.setUint32(80,nt,true);let o=84;
+  for(const m of meshes){const P=m.pos,I=m.idx,n=I?I.length/3:P.length/9,V=k=>T(P[k*3],P[k*3+1],P[k*3+2]);
+    for(let t=0;t<n;t++){const a=V(I?I[t*3]:t*3),b=V(I?I[t*3+1]:t*3+1),c=V(I?I[t*3+2]:t*3+2);const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],wx=c[0]-a[0],wy=c[1]-a[1],wz=c[2]-a[2];
+      let nx=uy*wz-uz*wy,ny=uz*wx-ux*wz,nz=ux*wy-uy*wx;const l=Math.hypot(nx,ny,nz)||1;for(const x of [nx/l,ny/l,nz/l,...a,...b,...c]){dv.setFloat32(o,x,true);o+=4;}o+=2;}}
+  return new Uint8Array(buf);}
+// a three.js group in Y-up (glTF / Collada convention), always around the base point
+function exGroup(meshes,T,tex,Mat){const grp=new THREE.Group();grp.name='Site model';let tt=null;if(tex){tt=new THREE.CanvasTexture(tex);}
+  for(const m of meshes){const P=m.pos,n=P.length/3,a=new Float32Array(n*3);for(let i=0;i<n;i++){const q=T(P[i*3],P[i*3+1],P[i*3+2]);a[i*3]=q[0];a[i*3+1]=q[2];a[i*3+2]=-q[1];}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(a,3));if(m.idx)g.setIndex(new THREE.BufferAttribute(m.idx,1));
+    const useT=tt&&m.tex;if(useT)g.setAttribute('uv',new THREE.BufferAttribute(m.uv,2));g.computeVertexNormals();
+    const mat=new Mat({color:useT?0xffffff:new THREE.Color(m.col[0],m.col[1],m.col[2]),side:THREE.DoubleSide});if(useT)mat.map=tt;mat.name=m.layer;
+    const mesh=new THREE.Mesh(g,mat);mesh.name=m.name;grp.add(mesh);}
+  return grp;}
+function exASC(conv,c){const f=exToCrs(conv),h=S.W/2,cs=[f(-h,-h),f(h,-h),f(h,h),f(-h,h)],um=c.um||1,cell=S.step/um;
+  const x0=Math.min(...cs.map(q=>q[0])),x1=Math.max(...cs.map(q=>q[0])),y0=Math.min(...cs.map(q=>q[1])),y1=Math.max(...cs.map(q=>q[1]));
+  const nc=Math.floor((x1-x0)/cell),nr=Math.floor((y1-y0)/cell),L=['ncols '+nc,'nrows '+nr,'xllcorner '+x0.toFixed(3),'yllcorner '+y0.toFixed(3),'cellsize '+cell.toFixed(4),'NODATA_value -9999'];
+  for(let r=0;r<nr;r++){const row=[],Y=y0+(nr-r-.5)*cell;for(let k=0;k<nc;k++){const X=x0+(k+.5)*cell;let x,y;if(conv){const [lo,la]=conv.inverse([X,Y]);[x,y]=S.ll2xy(la,lo);}else{x=X;y=Y;}
+      row.push(Math.abs(x)<=h&&Math.abs(y)<=h?(Math.max(elev(x,y),-1)/um).toFixed(2):'-9999');}L.push(row.join(' '));}
+  return L.join('\n');}
+function exGeoJSON(fp,roads,conts,inc){const ll=(x,y,z)=>{const [la,lo]=S.xy2ll(x,y);const q=[+lo.toFixed(7),+la.toFixed(7)];if(z!=null)q.push(+z.toFixed(2));return q;},F=[];
+  for(const b of fp){const ring=ccw(b.p).map(q=>ll(q[0],q[1]));ring.push(ring[0]);F.push({type:'Feature',properties:{layer:'building',kind:b.kind||'',name:b.name||'',height_m:+b.h.toFixed(1),base_elev_m:+b.base.toFixed(2),roof_elev_m:+b.roof.toFixed(2)},geometry:{type:'Polygon',coordinates:[ring]}});}
+  if(inc.road)for(const r of roads)F.push({type:'Feature',properties:{layer:'road',class:r.c},geometry:{type:'LineString',coordinates:r.pts.map(q=>ll(q[0],q[1],q[2]))}});
+  if(inc.water)for(const w of S.water)if(!w.line&&w.p.length>3){const ring=ccw(w.p).map(q=>ll(q[0],q[1]));ring.push(ring[0]);F.push({type:'Feature',properties:{layer:'water'},geometry:{type:'Polygon',coordinates:[ring]}});}
+  if(inc.cont)for(const c of conts)F.push({type:'Feature',properties:{layer:'contour',elev_m:c.lv,major:c.major},geometry:{type:'LineString',coordinates:c.pts.map(q=>ll(q[0],q[1],c.lv))}});
+  return JSON.stringify({type:'FeatureCollection',name:S.name,features:F});}
+// minimal zip (stored, no compression)
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
+function crc32(d){let c=0xFFFFFFFF;for(let i=0;i<d.length;i++)c=CRC[(c^d[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0;}
+async function deflate(d){if(typeof CompressionStream!=='function')return null;try{return new Uint8Array(await new Response(new Blob([d]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer());}catch(e){return null;}}
+async function makeZip(files){const enc=new TextEncoder(),parts=[],cen=[];let off=0;const dt=new Date(),dtime=(dt.getHours()<<11)|(dt.getMinutes()<<5)|(dt.getSeconds()>>1),ddate=((dt.getFullYear()-1980)<<9)|((dt.getMonth()+1)<<5)|dt.getDate();
+  for(const f of files){const name=enc.encode(f.name),raw=typeof f.data==='string'?enc.encode(f.data):f.data,crc=crc32(raw),z=/\.(jpg|png|glb)$/i.test(f.name)?null:await deflate(raw),data=z&&z.length<raw.length?z:raw,meth=data===raw?0:8,h=new DataView(new ArrayBuffer(30));
+    h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(8,meth,true);h.setUint16(10,dtime,true);h.setUint16(12,ddate,true);h.setUint32(14,crc,true);h.setUint32(18,data.length,true);h.setUint32(22,raw.length,true);h.setUint16(26,name.length,true);
+    parts.push(h.buffer,name,data);const c=new DataView(new ArrayBuffer(46));c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint16(10,meth,true);c.setUint16(12,dtime,true);c.setUint16(14,ddate,true);
+    c.setUint32(16,crc,true);c.setUint32(20,data.length,true);c.setUint32(24,raw.length,true);c.setUint16(28,name.length,true);c.setUint32(42,off,true);cen.push(c.buffer,name);off+=30+name.length+data.length;}
+  const cl=cen.reduce((s,b)=>s+(b.byteLength||b.length),0),e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cl,true);e.setUint32(16,off,true);
+  return new Blob([...parts,...cen,e.buffer],{type:'application/zip'});}
+
+$('exGo').onclick=async()=>{if(!S)return;const btn=$('exGo'),msg=t=>{$('exMsg').textContent=t;},tick=()=>new Promise(r=>setTimeout(r,30));
+  const fm={};for(const f of EXF)fm[f]=$('ex'+f).checked;if(!EXF.some(f=>fm[f])){msg('Tick at least one file type.');return;}
+  const c=exCrs();if(!c||c.id==='epsg'){msg('Choose a coordinate system first (look up the EPSG code).');return;}
+  const inc={ter:$('exTer').checked,block:$('exBlock').checked||fm.STL&&$('exTer').checked&&EXP[$('exProg').value].blk,bld:$('exBld').checked,road:$('exRoad').checked,water:$('exWater').checked,cont:$('exCont').checked};
+  btn.disabled=true;
+  try{msg('Setting up the coordinate system…');await tick();const conv=await exConv(c),toC=exToCrs(conv),um=c.um||1,ft=um!==1,u=ft?1:+$('exUnits').value,uz=ft?1/um:u;
+    const bx=parseFloat($('exBX').value)||0,by=parseFloat($('exBY').value)||0,bz=parseFloat($('exBZ').value)||0,real=$('exReal').checked;
+    // CAD transform (real or base point) and the always-shifted one for mesh formats
+    const Tb=(x,y,z)=>{const q=toC(x,y);return [(q[0]-bx)*u,(q[1]-by)*u,(z-bz)*uz];},Tc=real?(x,y,z)=>{const q=toC(x,y);return [q[0]*u,q[1]*u,z*uz];}:Tb;
+    msg('Collecting the model…');await tick();const {meshes,fp}=exCollect(inc);const files=[],base=(S.name||'site').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-')||'site';
+    const tex=(fm.OBJ||fm.DAE||fm.GLB)&&inc.ter?exTexture($('exTex').value):null;
+    let wkt=c.wkt||'';if(!wkt&&c.epsg){try{const r=await fetch('https://epsg.io/'+c.epsg+'.esriwkt');if(r.ok)wkt=await r.text();}catch(e){}}
+    const roads=(fm.DXF||fm.GEO)&&inc.road?exRoadLines():[],conts=(fm.DXF||fm.GEO)&&inc.cont?exContours():[];
+    if(tex){const b=await new Promise(r=>tex.toBlob(r,'image/jpeg',.88));files.push({name:'terrain.jpg',data:new Uint8Array(await b.arrayBuffer())});}
+    if(fm.OBJ){msg('Writing OBJ…');await tick();const r=exOBJ(meshes,Tc,tex);files.push({name:base+'.obj',data:r.obj},{name:'model.mtl',data:r.mtl});if(real&&wkt)files.push({name:base+'.prj',data:wkt});}
+    if(fm.DXF){msg('Writing DXF…');await tick();const lines=[...conts.map(k=>({layer:k.major?'CONTOURS_MAJOR':'CONTOURS_MINOR',pts:k.pts.map(q=>[q[0],q[1],k.lv])})),...roads.map(r=>({layer:'ROAD_CENTRELINES',pts:r.pts}))];
+      files.push({name:base+'.dxf',data:exDXF(meshes,Tc,lines,fp)});}
+    if(fm.STL){msg('Writing STL…');await tick();files.push({name:base+'.stl',data:exSTL(meshes,Tb)});}
+    if(fm.XYZ){msg('Writing terrain points…');await tick();const L=[];for(let k=0;k<S.NX*S.NY;k++){const q=Tc(-S.W/2+(k%S.NX)*S.step,-S.W/2+Math.floor(k/S.NX)*S.step,Math.max(S.E[k],-1));L.push(exNum(q[0])+','+exNum(q[1])+','+exNum(q[2]));}files.push({name:base+'-terrain-points.csv',data:L.join('\n')});}
+    if(fm.ASC){msg('Writing terrain grid…');await tick();files.push({name:base+'-terrain.asc',data:exASC(conv,c)});if(wkt)files.push({name:base+'-terrain.prj',data:wkt});}
+    if(fm.GEO){msg('Writing GeoJSON…');await tick();files.push({name:base+'.geojson',data:exGeoJSON(fp,roads,conts,inc)});}
+    if(fm.GLB){msg('Writing GLB…');await exLoad('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/exporters/GLTFExporter.js');
+      const grp=exGroup(meshes,Tb,tex,THREE.MeshStandardMaterial);grp.traverse(o=>{if(o.material){o.material.roughness=1;o.material.metalness=0;}});
+      const ab=await new Promise(r=>new THREE.GLTFExporter().parse(grp,r,{binary:true}));files.push({name:base+'.glb',data:new Uint8Array(ab)});}
+    if(fm.DAE){msg('Writing DAE…');await exLoad('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/exporters/ColladaExporter.js');
+      const grp=exGroup(meshes,Tb,tex,THREE.MeshLambertMaterial),U={1:['meter',1],1000:['millimeter',.001]}[u]||['foot',.3048];
+      const r=new THREE.ColladaExporter().parse(grp,null,{textureDirectory:'textures',unitName:U[0],unitMeterRatio:U[1]});files.push({name:base+'.dae',data:r.data.replace('<up_axis>','<unit name="'+U[0]+'" meter="'+U[1]+'"/><up_axis>')});
+      for(const t of r.textures||[])files.push({name:t.directory+t.name+'.'+t.ext,data:t.data});}
+    // coordinate info
+    const [cx,cy]=toC(0,0),[nx,ny]=toC(0,100),nAng=Math.atan2(nx-cx,ny-cy)/rad,U=ft?'feet':{1:'meters',1000:'millimeters'}[u]||'feet';
+    const info=['Site Model Builder export — '+S.name,'Exported '+new Date().toLocaleString(),'',
+      'SITE','  Centre (WGS 84): '+S.lat.toFixed(6)+', '+S.lon.toFixed(6),'  Size: '+S.W+' × '+S.W+' m, terrain grid every '+S.step+' m','',
+      'COORDINATE SYSTEM','  '+c.name+(c.proj?'\n  proj4: '+c.proj:''),'  Site centre in this system: '+cx.toFixed(3)+', '+cy.toFixed(3),
+      c.id==='local'?'  Local: X = east, Y = north, 0,0 = site centre.':'  True north is '+Math.abs(nAng).toFixed(3)+'° '+(nAng>=0?'east (clockwise)':'west (counter-clockwise)')+' of grid north (Y axis).','',
+      'UNITS: '+U+' (X, Y and Z). Elevations are real heights above sea level, no vertical exaggeration.','',
+      'ORIGIN',real?'  OBJ, DXF and CSV are in REAL coordinates of this system.':'  OBJ, DXF and CSV are moved to the BASE POINT below (0,0,0 in the files = the base point).',
+      '  Base point: X = '+bx+'  Y = '+by+'  Z = '+bz+'  (in '+(ft?'feet':'meters')+' of this system)',
+      '  GLB, DAE and STL are always around the base point (they cannot store large coordinates precisely).','  The .asc grid and the GeoJSON are always real geographic positions.','',
+      'TO PLACE IT IN YOUR PROGRAM',...Object.values(EXP).filter(p=>p.f).map(p=>'  • '+p.tip),
+      '  Revit / SketchUp / Rhino with a base point: set the project base / survey point (or a named UCS) to the base point above, rotated so true north matches.','',
+      'FILES',...files.map(f=>'  '+f.name),'',
+      'DATA & ACCURACY','  Terrain: AWS Terrain Tiles (Mapzen / SRTM and national data). Good for site massing, not a survey.','  Buildings, roads, water: © OpenStreetMap contributors (ODbL). Unknown heights are estimated from size.',
+      S.aer?'  Aerial photo texture: Esri World Imagery (Esri, Maxar, Earthstar Geographics and the GIS user community).':'',S.soil&&S.soil.src==='il'?'  Soil: Israel soil map (soil taxonomy), ArcGIS Online.':''].filter(l=>l!==null).join('\r\n');
+    files.unshift({name:'coordinate-info.txt',data:info});
+    msg('Packing the zip…');await tick();const zip=await makeZip(files);saveBlob(base+'-export-'+(c.epsg?'EPSG'+c.epsg:'local')+'.zip',zip);
+    msg('Done: '+files.length+' files, '+fmt(zip.size/1048576,1)+' MB. Read coordinate-info.txt for the base point and import steps.');}
+  catch(e){msg('Export failed: '+e.message);console.error(e);}
+  finally{btn.disabled=false;}};
 
 /* =====================  SAVED VIEWS  ===================== */
 let views=[];
