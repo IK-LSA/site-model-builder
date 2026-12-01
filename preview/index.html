@@ -1,0 +1,930 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Site Model Builder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+/* Layout: full-screen 3D site model; a floating tool panel on the left; place picker as a full-screen map first */
+:root{
+  --bg:#f3f2ed; --panel:rgba(252,252,250,.95); --fg:#1b2726; --muted:#5a6866; --line:#c6cfcc; --accent:#b8470f; --chip:#eef2ef; --ok:#2f7d4a; --err:#b3261e;
+  --f-display:"Barlow Condensed","Arial Narrow",sans-serif; --f-body:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif; --f-mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#141a1b;--panel:rgba(23,30,31,.94);--fg:#e2e9e7;--muted:#93a29f;--line:#2f3b3c;--accent:#f0874a;--chip:#1e2728;color-scheme:dark}}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--fg);font:14px var(--f-body);overflow:hidden}
+[hidden]{display:none!important}
+#stage{position:fixed;inset:0}#stage canvas{display:block;width:100%;height:100%;touch-action:none}
+#labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.lab{position:absolute;transform:translate(-50%,-100%);white-space:nowrap;font:600 12px var(--f-display);letter-spacing:.06em;text-transform:uppercase;color:#111;
+  text-shadow:1.5px 0 0 #fff,-1.5px 0 0 #fff,0 1.5px 0 #fff,0 -1.5px 0 #fff}
+.lab.ai{color:#7a1f12;font-size:13px}
+.clab{position:absolute;transform:translate(-50%,-50%);font:500 10.5px var(--f-mono);color:#6b3d14;text-shadow:1px 0 0 #fff,-1px 0 0 #fff,0 1px 0 #fff,0 -1px 0 #fff;pointer-events:none;white-space:nowrap}
+.srow{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:4px;padding:5px 6px;font-size:12.5px}
+.srow b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.srow .note{white-space:nowrap}
+.soilkey{display:flex;flex-wrap:wrap;gap:3px 10px;margin-top:4px}.soilkey i{display:inline-block;width:12px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px;border:1px solid rgba(0,0,0,.15)}
+.hourtag{position:absolute;transform:translate(-50%,-140%);font:500 11px var(--f-mono);color:#9a5d00;text-shadow:1px 0 0 #fff,-1px 0 0 #fff,0 1px 0 #fff,0 -1px 0 #fff;pointer-events:none}
+.sectag{position:absolute;transform:translate(-50%,-100%);font:700 18px var(--f-display);color:#d0342c;text-shadow:1.5px 0 0 #fff,-1.5px 0 0 #fff;pointer-events:none}
+/* panel */
+.panel{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));left:max(12px,env(safe-area-inset-left,0px));width:min(320px,calc(100% - 24px));
+  max-height:calc(100% - 24px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));overflow:auto;background:var(--panel);border:1px solid var(--line);
+  border-radius:6px;box-shadow:0 6px 24px rgba(0,0,0,.1);backdrop-filter:blur(6px);z-index:5;resize:both;min-width:240px}
+.panel.min .pb{display:none}.panel.min{height:auto!important;resize:none}
+.ph{display:flex;justify-content:space-between;gap:8px;padding:12px 14px 10px;border-bottom:1px solid var(--line);cursor:grab;user-select:none;touch-action:none}
+.eyebrow{font:10.5px var(--f-mono);letter-spacing:.08em;color:var(--muted);text-transform:uppercase}
+h1{margin:2px 0 0;font:700 24px/1.05 var(--f-display);text-wrap:balance}
+.coords{font:11px var(--f-mono);color:var(--muted);margin-top:4px}
+.pb{padding:10px 14px 14px;display:grid;gap:14px}
+.grp{display:grid;gap:6px}
+/* category titles: clearly larger than the controls under them, with a ? that explains the group */
+.gl{font:600 16px var(--f-display);letter-spacing:.06em;text-transform:uppercase;color:var(--fg);display:flex;align-items:center;gap:6px;position:relative}
+.pick .gl{font:10.5px var(--f-mono);letter-spacing:.08em;color:var(--muted)}
+.qm{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:50%;border:1.5px solid var(--muted);color:var(--muted);font:600 11px var(--f-body);cursor:help;flex:none;position:static;text-transform:none;letter-spacing:0}
+.qm:hover,.qm:focus-visible{border-color:var(--fg);color:var(--fg);outline:none}
+.qm .tip{position:absolute;left:0;top:calc(100% + 5px);width:100%;max-width:300px;box-sizing:border-box;padding:7px 9px;background:var(--fg);color:var(--bg);border-radius:4px;
+  font:400 12px/1.4 var(--f-body);text-align:left;box-shadow:0 4px 14px rgba(0,0,0,.2);z-index:20;opacity:0;visibility:hidden;pointer-events:none;
+  transition:opacity .12s ease 0s,visibility 0s linear .12s}
+.qm:hover .tip,.qm:focus .tip{opacity:1;visibility:visible;transition:opacity .15s ease .5s,visibility 0s linear .5s}   /* appears after half a second */
+@media (prefers-reduced-motion:reduce){.qm .tip{transition:none}.qm:hover .tip,.qm:focus .tip{transition:visibility 0s linear .5s}}
+.seg{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}.seg.two{grid-template-columns:1fr 1fr}.seg.three{grid-template-columns:repeat(3,1fr)}
+button.b{font:600 13px var(--f-body);padding:6px 6px;border:1px solid var(--line);background:var(--chip);color:var(--fg);border-radius:4px;cursor:pointer}
+button.b[aria-pressed="true"],button.b.primary{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+button.b:disabled{opacity:.45;cursor:default}
+button.b:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.row{display:flex;align-items:center;gap:8px}.row input[type=range]{flex:1;accent-color:var(--accent)}
+.val{font:12px var(--f-mono);min-width:3.2em;text-align:right}
+.toggles{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px}
+.toggles label{display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer}
+input[type=checkbox]{accent-color:var(--accent)}
+.note{font-size:12px;color:var(--muted);line-height:1.45}
+.dt,textarea.dt,select.dt{font:12px var(--f-mono);border:1px solid var(--line);border-radius:4px;background:var(--chip);color:var(--fg);padding:5px 6px;min-width:0;width:100%;box-sizing:border-box}
+.ovl{display:grid;gap:4px}
+.ovi{border:1px solid var(--line);border-radius:4px;padding:6px;display:grid;gap:4px;font-size:12.5px}
+.ovi .row b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ovi button{padding:2px 6px;font-size:12px}
+.chip{font:10px var(--f-mono);text-transform:uppercase;letter-spacing:.06em;border:1px solid var(--line);border-radius:3px;padding:1px 4px;color:var(--muted)}
+/* cards */
+.card{position:fixed;background:var(--panel);border:1px solid var(--line);border-radius:6px;box-shadow:0 8px 28px rgba(0,0,0,.18);z-index:6;overflow:auto}
+#secCard{left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom,0px));width:min(1000px,calc(100% - 24px));max-height:46vh}
+#arCard{top:calc(12px + env(safe-area-inset-top,0px));right:max(12px,env(safe-area-inset-right,0px));width:min(360px,calc(100% - 24px));max-height:62vh}
+#aiCard{top:calc(12px + env(safe-area-inset-top,0px));right:max(12px,env(safe-area-inset-right,0px));width:min(440px,calc(100% - 24px));max-height:80vh}
+.sech{display:flex;align-items:center;gap:8px;padding:6px 10px;border-bottom:1px solid var(--line);font:12px var(--f-mono);color:var(--muted);position:sticky;top:0;background:var(--panel)}
+.sech b{font:700 17px var(--f-display);color:var(--fg)}.sech button.b{padding:3px 8px}
+.cardb{padding:8px 10px 10px;display:grid;gap:6px}
+.artab{width:100%;border-collapse:collapse;font-size:12px}
+.artab th{text-align:left;font-weight:600;color:var(--muted);padding:3px 8px 3px 0;vertical-align:top;white-space:nowrap}
+.artab td{padding:3px 0;font-variant-numeric:tabular-nums}.artab tr+tr th,.artab tr+tr td{border-top:1px solid var(--line)}
+.arh{font:10.5px var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-top:6px}
+.arlinks{display:flex;flex-wrap:wrap;gap:6px}
+.arlinks a{font-size:12px;font-weight:600;color:var(--fg);text-decoration:none;border:1px solid var(--line);background:var(--chip);border-radius:4px;padding:4px 8px}
+.arctl{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--line)}
+.arctl #slLegend{grid-column:1/-1}
+.arsl{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--muted)}.arsl input{flex:1;accent-color:var(--accent)}.arsl span{font-family:var(--f-mono);color:var(--fg)}
+.archk{display:flex;align-items:center;gap:4px;font-size:12px;cursor:pointer}
+.zleg{display:flex;flex-wrap:wrap;gap:3px 10px;font-size:11.5px}.zleg i{display:inline-block;width:12px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.rosekey{font:10px var(--f-mono);color:var(--muted);text-align:center;line-height:1.6}.rosekey span{display:inline-block;width:10px;height:10px;border-radius:2px;margin:0 3px 0 6px;vertical-align:-1px}
+.hud{position:fixed;right:max(12px,env(safe-area-inset-right,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none;z-index:4}
+.hcard{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px 9px;font:11.5px var(--f-mono)}
+.credit{font:10.5px var(--f-body);color:var(--muted);max-width:360px;text-align:right}
+body.marking #stage canvas{cursor:crosshair}body.oversun #stage canvas{cursor:grab}body.dragsun #stage canvas,body.dragov #stage canvas{cursor:grabbing}
+/* picker */
+#picker{position:fixed;inset:0;z-index:20;background:var(--bg)}
+#map{position:absolute;inset:0}
+.pick{position:absolute;z-index:1000;top:calc(12px + env(safe-area-inset-top,0px));left:max(12px,env(safe-area-inset-left,0px));width:min(380px,calc(100% - 24px));
+  background:var(--panel);border:1px solid var(--line);border-radius:6px;box-shadow:0 6px 24px rgba(0,0,0,.18);padding:14px;display:grid;gap:10px}
+.pick h1{font-size:30px}
+.results{display:grid;gap:2px;max-height:34vh;overflow:auto}
+.results button{text-align:left;border:0;background:none;color:var(--fg);padding:6px 4px;border-radius:4px;cursor:pointer;font:13px var(--f-body)}
+.results button:hover{background:var(--chip)}
+#loader{position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:color-mix(in srgb,var(--bg) 85%,transparent)}
+.ld{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:16px 18px;min-width:min(340px,90vw);display:grid;gap:6px;font-size:13px}
+.ld .st{display:flex;gap:8px;align-items:center}.ld .st i{width:14px;text-align:center;font-style:normal}
+.st.ok i{color:var(--ok)}.st.err i{color:var(--err)}
+/* modal for picking points on an image */
+#modal{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.6);display:grid;place-items:center}
+.mbox{background:var(--panel);border-radius:6px;padding:10px;max-width:94vw;max-height:92vh;display:grid;gap:8px}
+#mcanvas{max-width:90vw;max-height:72vh;cursor:crosshair;background:#fff}
+@media (max-width:560px){h1{font-size:21px}.credit{display:none}}
+</style>
+</head>
+<body>
+<div id="stage"></div><div id="labels"></div>
+
+<!-- STEP 1: choose a place -->
+<section id="picker">
+  <div id="map"></div>
+  <div class="pick">
+    <div><div class="eyebrow">Site model builder</div><h1>Choose your site</h1></div>
+    <div class="note">Search a place or click the map to set the centre of your site. The square shows what will be modelled.</div>
+    <form id="sForm" class="row"><input id="sq" class="dt" placeholder="Search: town, street, landmark…" autocomplete="off"><button class="b" type="submit">Search</button></form>
+    <div class="results" id="sRes"></div>
+    <div class="row"><span class="gl" style="white-space:nowrap">Site size</span>
+      <select id="sSize" class="dt"><option value="600">0.6 × 0.6 km</option><option value="1000" selected>1 × 1 km</option><option value="1500">1.5 × 1.5 km</option><option value="2000">2 × 2 km</option></select></div>
+    <div class="coords" id="sCentre">No centre chosen yet</div>
+    <button class="b primary" id="sBuild" disabled>Build 3D model</button>
+    <div class="grp" id="savedBox"><div class="gl">Your saved projects</div><div class="ovl" id="savedList"></div>
+      <button class="b" id="openFile">Open a project file…</button><input type="file" id="projIn" accept=".json,application/json" hidden></div>
+    <div class="note">Data: terrain from AWS Terrain Tiles, buildings and roads from OpenStreetMap, wind from Open-Meteo (ERA5). Everything is fetched live for the place you choose; nothing you upload leaves your browser.</div>
+  </div>
+</section>
+<div id="loader" hidden><div class="ld" id="ldList"></div></div>
+
+<!-- STEP 2: model + tools -->
+<aside class="panel" id="panel" hidden>
+  <div class="ph" id="ph">
+    <div><div class="eyebrow">Site model</div><h1 id="siteName">Site</h1><div class="coords" id="siteCoords"></div></div>
+    <button class="b" id="collapse" aria-label="Collapse panel" style="height:28px;width:28px;padding:0">–</button>
+  </div>
+  <div class="pb">
+    <div class="grp"><div class="gl">Project<span class="qm" tabindex="0" role="button" aria-label="What is this?">?<span class="tip" role="tooltip">Save everything you did here (site, plans, AI layers, sections, areas, sun settings) in this browser, or as a file you can open on another computer or send to a teammate.</span></span></div>
+      <input id="projName" class="dt" placeholder="Project name">
+      <div class="seg three"><button class="b primary" id="projSave">Save</button><button class="b" id="projFile">Save as file</button><button class="b" id="newSite">Other site</button></div>
+      <div class="note" id="projMsg">Not saved yet.</div>
+      <button class="b" id="resetView">Reset view</button></div>
+    <div class="grp"><div class="gl">View from<span class="qm" tabindex="0" role="button" aria-label="What is this?">?<span class="tip" role="tooltip">Look at the model from one of four corners. Drag to turn it, right-drag to move it, scroll to zoom.</span></span></div>
+      <div class="seg" id="views"><button class="b" data-az="225">SW</button><button class="b" data-az="315">SE</button><button class="b" data-az="45">NE</button><button class="b" data-az="135">NW</button></div></div>
+    <div class="grp"><div class="gl">Vertical exaggeration<span class="qm" tabindex="0" role="button" aria-label="What is this?">?<span class="tip" role="tooltip">Stretches the hills upward so slopes are easier to read. Buildings keep their real height.</span></span></div><div class="row"><input type="range" id="ex" min="1" max="4" step="0.25" value="1.5"><span class="val" id="exv">1.5×</span></div></div>
+    <div class="grp"><div class="gl">Layers<span class="qm" tabindex="0" role="button" aria-label="What is this?">?<span class="tip" role="tooltip">Turn parts of the model on and off: contour lines, buildings, roads, an aerial photo, labels and elevation colours.</span></span></div>
+      <div class="toggles">
+        <label><input type="checkbox" id="tCont" checked> Contours</label>
+        <label><input type="checkbox" id="tBld" checked> Buildings</label>
+        <label><input type="checkbox" id="tRoad" checked> Roads</label>
+        <label><input type="checkbox" id="tAer"> Aerial photo</label>
+        <label><input type="checkbox" id="tLab" checked> Labels</label>
+        <label><input type="checkbox" id="tElev"> Elevation colours</label>
+        <label><input type="checkbox" id="tSoil"> Soil types</label>
+      </div><div class="note" id="soilInfo" hidden></div></div>
+
+    <div class="grp"><div class="gl">Your plans, schemes &amp; sections<span class="qm" tabindex="0" role="button" aria-label="What is this?">?<span class="tip" role="tooltip">Upload an image or PDF. A plan or scheme lies on the ground: line it up with "Align 2 points" (two points on the image, then the same two on the model) or the sliders. A section stands up along a line you draw.</span></span></div>
+      <div class="seg three"><button class="b" id="addPlan">+ Plan</button><button class="b" id="addScheme">+ Scheme</button><button class="b" id="addSection">+ Section</button></div>
+      <input type="file" id="fileIn" accept="image/*,.pdf" hidden>
+      <div class="note">Images (PNG/JPG) or PDF. A plan or scheme lies on the ground; align it with 2 points or the sliders. A section stands up along a line you draw.</div>
+      <div class="ovl" id="ovList"></div></div>
+
+    <div class="grp"><div class="gl">AI helper (any AI: ChatGPT, Gemini, Claude…)<span class="qm" tabindex="0" role="button" aria-label="What is this?">?<span class="tip" role="tooltip">Works with any AI chat. Copy the prompt (and the image), paste them into your AI, then paste its answer back here. The app draws the areas, paths and buildings it describes on the model.</span></span></div>
+      <button class="b" id="aiOpen">Open AI helper</button>
+      <div class="note">Copy a ready-made prompt, paste it with your image into your own AI, then paste its answer back. The app draws the result on the model.</div></div>
+
+    <div class="grp"><div class="gl">Sun &amp; wind<span class="qm" tabindex="0" role="button" aria-label="What is this?">?<span class="tip" role="tooltip">Real shadows and the sun path for any date and time, night with the moon, and typical wind with sheltered zones behind buildings. Drag the sun along its arc to change the time.</span></span></div>
+      <div class="toggles"><label><input type="checkbox" id="tSun"> Sun &amp; shadows</label><label><input type="checkbox" id="tWind"> Wind</label><label><input type="checkbox" id="tPath" checked> Sun path arc</label></div>
+      <div id="swBox" hidden style="display:grid;gap:6px">
+        <div class="row"><input type="date" id="swDate" class="dt" value="2026-06-21"><button class="b" id="swPlay">&#9654; Play</button></div>
+        <div class="seg" id="swQuick"><button class="b" data-d="03-20">20 Mar</button><button class="b" data-d="06-21">21 Jun</button><button class="b" data-d="09-22">22 Sep</button><button class="b" data-d="12-21">21 Dec</button></div>
+        <div class="row"><input type="range" id="swTime" min="0" max="24" step="0.25" value="10"><span class="val" id="swTimeV">10:00</span></div>
+        <div class="note" id="swSunInfo"></div>
+        <div id="swWindBox" hidden style="display:grid;gap:6px">
+          <select id="swDir" class="dt"><option value="auto">Wind: typical for this date &amp; time</option><option value="0">Test: from N</option><option value="45">Test: from NE</option><option value="90">Test: from E</option><option value="135">Test: from SE</option><option value="180">Test: from S</option><option value="225">Test: from SW</option><option value="270">Test: from W</option><option value="315">Test: from NW</option></select>
+          <div id="swRose"></div><div class="note" id="swWindInfo"></div></div>
+      </div></div>
+
+    <div class="grp"><div class="gl">Section<span class="qm" tabindex="0" role="button" aria-label="What is this?">?<span class="tip" role="tooltip">Click a start point A and an end point A′ to cut a section through the ground and buildings. Save it as PNG or SVG.</span></span></div>
+      <div class="seg two"><button class="b" id="secBtn">Draw a section</button><button class="b" id="secClear">Clear</button></div>
+      <div class="note">Click a start point A, then an end point A′.</div></div>
+
+    <div class="grp"><div class="gl">Area<span class="qm" tabindex="0" role="button" aria-label="What is this?">?<span class="tip" role="tooltip">Draw an area to get its size, perimeter, slope (arrows and colour zones), buildings and roads inside, what OpenStreetMap maps there, and links to Google Maps.</span></span></div>
+      <button class="b" id="arBtn">Draw an area</button>
+      <div class="seg two"><button class="b" id="arFinish" disabled>Finish</button><button class="b" id="arClear">Clear</button></div>
+      <div class="note">Click points around the area; click the first point again (or double-click) to close it.</div></div>
+  </div>
+</aside>
+
+<div class="card" id="secCard" hidden>
+  <div class="sech"><b>Section A–A′</b><span id="secInfo"></span><span style="margin-left:auto"></span>
+    <button class="b" data-v="1" aria-pressed="true">1×</button><button class="b" data-v="2">2×</button><button class="b" data-v="5">5×</button>
+    <button class="b" id="secPng">Save PNG</button><button class="b" id="secSvgBtn">Save SVG</button><button class="b" id="secClose" aria-label="Close section">✕</button></div>
+  <div id="secSvg"></div>
+</div>
+<div class="card" id="arCard" hidden>
+  <div class="sech"><b>Area</b><span style="margin-left:auto"></span><button class="b" id="arCopy">Copy</button><button class="b" id="arSave">Save .txt</button><button class="b" id="arClose" aria-label="Close area">✕</button></div>
+  <div class="arctl">
+    <label class="archk"><input type="checkbox" id="arSlope" checked> Slope arrows</label>
+    <label class="arsl">density <input type="range" id="arDen" min="1" max="5" value="3"><span id="arDenV">3</span></label>
+    <label class="archk"><input type="checkbox" id="arZones" checked> Slope colours</label>
+    <label class="arsl">colours <input type="range" id="arCls" min="2" max="8" value="4"><span id="arClsV">4</span></label>
+    <div id="slLegend"></div>
+  </div>
+  <div class="cardb" id="arBody"></div>
+</div>
+<div class="card" id="aiCard" hidden>
+  <div class="sech"><b>AI helper</b><span style="margin-left:auto"></span><button class="b" id="aiClose" aria-label="Close AI helper">✕</button></div>
+  <div class="cardb">
+    <div class="arh">1 · What should the AI do?</div>
+    <select id="aiTask" class="dt">
+      <option value="map">Read my plan/scheme and map its areas, paths and buildings</option>
+      <option value="legend">Read the legend and turn each colour into a layer</option>
+      <option value="ask">Answer a question about my site</option>
+    </select>
+    <select id="aiOv" class="dt"></select>
+    <textarea id="aiQ" class="dt" rows="2" placeholder="Optional: add your own instructions or question"></textarea>
+    <div class="arh">2 · Copy the prompt, paste it into your AI with the image</div>
+    <div class="seg two"><button class="b primary" id="aiCopy">Copy prompt</button><button class="b" id="aiImg">Copy image</button></div>
+    <textarea id="aiPrompt" class="dt" rows="6" readonly></textarea>
+    <div class="arh">3 · Paste the AI’s answer here</div>
+    <textarea id="aiAns" class="dt" rows="6" placeholder='Paste the whole answer. The app looks for the JSON block inside it.'></textarea>
+    <div class="seg two"><button class="b primary" id="aiApply">Apply to model</button><button class="b" id="aiClearLayers">Remove AI layers</button></div>
+    <div class="note" id="aiMsg"></div>
+    <div class="ovl" id="aiLayers"></div>
+  </div>
+</div>
+<div id="modal" hidden><div class="mbox"><div class="row"><b id="mTitle" style="flex:1">Click point 1 on the image</b><button class="b" id="mCancel">Cancel</button></div><canvas id="mcanvas"></canvas></div></div>
+
+<div class="hud" id="hud" hidden>
+  <div class="hcard" id="readout">Hover the model for elevation</div>
+  <div class="credit hcard">Terrain © AWS Terrain Tiles (SRTM/others) · Buildings, roads © OpenStreetMap contributors · Wind © Open-Meteo / ERA5 · Aerial © Esri, Maxar, Earthstar</div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const rad=Math.PI/180;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=(v,d=0)=>Number(v).toLocaleString('en-US',{maximumFractionDigits:d,minimumFractionDigits:d});
+const store={get(k){try{return JSON.parse(localStorage.getItem(k));}catch(e){return null;}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}};
+
+/* =====================  STEP 1 · PLACE PICKER  ===================== */
+let pick=store.get('smb_site')||null;
+const map=L.map('map',{zoomControl:true}).setView(pick?[pick.lat,pick.lon]:[32.08,34.78],pick?15:8);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(map);
+let pRect=null,pMarker=null;
+function drawPick(){if(!pick)return;const S=+$('sSize').value,KX=111320*Math.cos(pick.lat*rad),KY=110574;
+  const b=[[pick.lat-S/2/KY,pick.lon-S/2/KX],[pick.lat+S/2/KY,pick.lon+S/2/KX]];
+  if(pRect)pRect.setBounds(b);else pRect=L.rectangle(b,{color:'#b8470f',weight:2,fillOpacity:.08}).addTo(map);
+  if(pMarker)pMarker.setLatLng([pick.lat,pick.lon]);else pMarker=L.circleMarker([pick.lat,pick.lon],{radius:5,color:'#b8470f'}).addTo(map);
+  $('sCentre').textContent=(pick.name?pick.name+' · ':'')+pick.lat.toFixed(5)+'° N, '+pick.lon.toFixed(5)+'° E';$('sBuild').disabled=false;}
+map.on('click',e=>{pick={lat:e.latlng.lat,lon:e.latlng.lng,name:''};drawPick();});
+$('sSize').onchange=drawPick;
+if(pick)drawPick();
+let lastSearch=0;
+$('sForm').onsubmit=async e=>{e.preventDefault();const q=$('sq').value.trim();if(!q)return;
+  if(Date.now()-lastSearch<1100)return;lastSearch=Date.now();   // Nominatim: at most 1 request per second
+  $('sRes').innerHTML='<div class="note">Searching…</div>';
+  try{const r=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=6&q='+encodeURIComponent(q));const js=await r.json();
+    $('sRes').innerHTML='';if(!js.length){$('sRes').innerHTML='<div class="note">No places found. Try a different spelling or click the map.</div>';return;}
+    for(const p of js){const b=document.createElement('button');b.textContent=p.display_name;b.onclick=()=>{pick={lat:+p.lat,lon:+p.lon,name:p.display_name.split(',')[0]};map.setView([pick.lat,pick.lon],15);drawPick();$('sRes').innerHTML='';};$('sRes').appendChild(b);}}
+  catch(err){$('sRes').innerHTML='<div class="note">Search failed. Check your connection, or click the map instead.</div>';}};
+$('sBuild').onclick=()=>{pick.size=+$('sSize').value;store.set('smb_site',pick);projId=null;$('projName').value='';$('projMsg').textContent='Not saved yet.';buildSite(pick);};
+
+/* =====================  DATA LOADING  ===================== */
+const STEPS=[['dem','Terrain heights'],['osm','Buildings, roads and places (OpenStreetMap)'],['wind','Wind records and time zone'],['aer','Aerial photo']];
+function ldShow(){$('loader').hidden=false;$('ldList').innerHTML='<b>Building your site model…</b>'+STEPS.map(([k,t])=>'<div class="st" id="ld_'+k+'"><i>…</i>'+t+'</div>').join('');}
+function ldSet(k,ok,msg){const el=$('ld_'+k);if(!el)return;el.className='st '+(ok?'ok':'err');el.querySelector('i').textContent=ok?'✓':'!';if(msg)el.lastChild.textContent=' '+msg;}
+const lon2x=(lon,z)=>(lon+180)/360*256*2**z, lat2y=(lat,z)=>(1-Math.log(Math.tan(lat*rad)+1/Math.cos(lat*rad))/Math.PI)/2*256*2**z;
+function loadImg(url){return new Promise((res,rej)=>{const im=new Image();im.crossOrigin='anonymous';im.onload=()=>res(im);im.onerror=rej;im.src=url;});}
+async function mosaic(urlFn,z,lat0,lat1,lon0,lon1){   // returns {cv,px0,py0} covering the box in web-mercator pixels at zoom z
+  const tx0=Math.floor(lon2x(lon0,z)/256),tx1=Math.floor(lon2x(lon1,z)/256),ty0=Math.floor(lat2y(lat1,z)/256),ty1=Math.floor(lat2y(lat0,z)/256);
+  const cv=document.createElement('canvas');cv.width=(tx1-tx0+1)*256;cv.height=(ty1-ty0+1)*256;const g=cv.getContext('2d');const jobs=[];
+  for(let ty=ty0;ty<=ty1;ty++)for(let tx=tx0;tx<=tx1;tx++)jobs.push(loadImg(urlFn(z,tx,ty)).then(im=>g.drawImage(im,(tx-tx0)*256,(ty-ty0)*256)));
+  await Promise.all(jobs);return {cv,g,px0:tx0*256,py0:ty0*256,z};}
+const OVERPASS=['https://overpass-api.de/api/interpreter','https://maps.mail.ru/osm/tools/overpass/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://overpass.private.coffee/api/interpreter'];
+async function overpass(q){let lastErr;
+  for(const u of OVERPASS){try{const ac=new AbortController(),t=setTimeout(()=>ac.abort(),45000);
+      const r=await fetch(u,{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'},signal:ac.signal});clearTimeout(t);
+      if(!r.ok)throw new Error('HTTP '+r.status);return await r.json();}catch(e){lastErr=e;}}
+  throw lastErr;}
+
+let S=null;   // the loaded site
+async function buildSite(p){
+  $('picker').hidden=true;ldShow();
+  const size=p.size,KX=111320*Math.cos(p.lat*rad),KY=110574,half=size/2;
+  const lat0=p.lat-half/KY,lat1=p.lat+half/KY,lon0=p.lon-half/KX,lon1=p.lon+half/KX;
+  const site={lat:p.lat,lon:p.lon,name:p.name||'Your site',size,KX,KY,lat0,lat1,lon0,lon1};
+  const ll2xy=(lat,lon)=>[(lon-p.lon)*KX,(lat-p.lat)*KY];site.ll2xy=ll2xy;
+  site.xy2ll=(x,y)=>[p.lat+y/KY,p.lon+x/KX];
+  // 1 terrain: Terrarium tiles at z15 (z14 for the largest sites), resampled to a regular grid
+  try{const z=size>1600?14:15,M=await mosaic((z,x,y)=>'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/'+z+'/'+x+'/'+y+'.png',z,lat0,lat1,lon0,lon1);
+    const data=M.g.getImageData(0,0,M.cv.width,M.cv.height).data,Wm=M.cv.width;
+    const hAt=(px,py)=>{const i=(Math.round(py)*Wm+Math.round(px))*4;return data[i]*256+data[i+1]+data[i+2]/256-32768;};
+    const step=size<=1000?6:size<=1500?8:10,NX=Math.round(size/step)+1,NY=NX,E=new Float32Array(NX*NY);
+    for(let j=0;j<NY;j++)for(let i=0;i<NX;i++){const x=-half+i*step,y=-half+j*step,lat=p.lat+y/KY,lon=p.lon+x/KX;
+      const fx=lon2x(lon,z)-M.px0,fy=lat2y(lat,z)-M.py0,x0=Math.floor(fx),y0=Math.floor(fy),tx=fx-x0,ty=fy-y0;
+      E[j*NX+i]=hAt(x0,y0)*(1-tx)*(1-ty)+hAt(x0+1,y0)*tx*(1-ty)+hAt(x0,y0+1)*(1-tx)*ty+hAt(x0+1,y0+1)*tx*ty;}
+    Object.assign(site,{E,NX,NY,step,W:size,H:size});ldSet('dem',true);}
+  catch(e){ldSet('dem',false,'Terrain could not be loaded ('+e.message+'). Try again in a minute.');return;}
+  // 2 OpenStreetMap
+  const bb=lat0+','+lon0+','+lat1+','+lon1;
+  try{const js=await overpass('[out:json][timeout:60];(way["building"]('+bb+');relation["building"]('+bb+');way["highway"]('+bb+');way["natural"="water"]('+bb+');way["waterway"]('+bb+');'
+      +'nwr["amenity"]('+bb+');nwr["leisure"]('+bb+');nwr["landuse"]('+bb+');nwr["natural"]('+bb+');nwr["shop"]('+bb+');nwr["tourism"]('+bb+');nwr["place"]('+bb+'););out tags geom;');
+    parseOSM(js,site);ldSet('osm',true,'OpenStreetMap: '+site.bld.length+' buildings, '+site.roads.length+' roads');}
+  catch(e){site.bld=[];site.roads=[];site.water=[];site.osmf=[];site.labels=[];ldSet('osm',false,'OpenStreetMap servers are busy; the model has terrain only. Choose the site again later to add buildings.');}
+  // 3 wind + time zone (Open-Meteo, ERA5, 3 years)
+  try{const y=new Date().getFullYear()-1;
+    const r=await fetch('https://archive-api.open-meteo.com/v1/archive?latitude='+p.lat.toFixed(3)+'&longitude='+p.lon.toFixed(3)+'&start_date='+(y-2)+'-01-01&end_date='+y+'-12-31&hourly=wind_speed_10m,wind_direction_10m&timezone=auto&wind_speed_unit=ms');
+    const js=await r.json();site.tz=js.timezone;site.wind=windClimate(js.hourly);site.windSrc='Hourly wind '+(y-2)+'–'+y+', ERA5 reanalysis via Open-Meteo (grid point '+js.latitude.toFixed(2)+', '+js.longitude.toFixed(2)+')';ldSet('wind',true,'Wind records '+(y-2)+'–'+y+' · time zone '+site.tz);}
+  catch(e){site.tz=null;site.wind=null;ldSet('wind',false,'Wind records unavailable; sun times use an estimated time zone.');}
+  // 4 aerial photo (Esri World Imagery) as a texture
+  try{const z=size<=1000?17:16,M=await mosaic((z,x,y)=>'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/'+z+'/'+y+'/'+x,z,lat0,lat1,lon0,lon1);site.aer=M;ldSet('aer',true);}
+  catch(e){site.aer=null;ldSet('aer',false,'Aerial photo unavailable.');}
+  S=site;setTimeout(()=>{$('loader').hidden=true;},600);startModel();}
+
+/* trim a polygon to the site square (Sutherland-Hodgman) */
+function clipSq(p,h){let out=p;for(const [ax,s] of [[0,1],[0,-1],[1,1],[1,-1]]){const inp=out;out=[];if(!inp.length)break;
+  const f=q=>h-s*q[ax];for(let i=0;i<inp.length;i++){const a=inp[i],b=inp[(i+1)%inp.length],fa=f(a),fb=f(b);if(fa>=0)out.push(a);if((fa>=0)!==(fb>=0)){const t=fa/(fa-fb);out.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]);}}}return out;}
+function parseOSM(js,site){
+  const bld=[],roads=[],water=[],osmf=[],labels=[];
+  const poly=g=>g.map(q=>site.ll2xy(q.lat,q.lon));
+  const LBL={amenity:'',leisure:'',landuse:'',natural:'',shop:'',tourism:'',place:''};
+  for(const el of js.elements){const t=el.tags||{};
+    if(t.building&&(el.type==='way'||el.type==='relation')){const rings=el.type==='way'?[el.geometry]:(el.members||[]).filter(m=>m.role==='outer'&&m.geometry).map(m=>m.geometry);
+      for(const g of rings){if(!g||g.length<4)continue;const p=clipSq(poly(g).slice(0,-1),site.size/2-.5);if(p.length<3||polyArea(p)<4)continue;let h=parseFloat(t.height);if(!(h>0)){const lv=parseFloat(t['building:levels']);h=lv>0?lv*3.2:0;}
+        bld.push({p,h,k:t.building,name:t.name||''});}continue;}
+    if(t.highway&&el.type==='way'&&el.geometry){roads.push({p:poly(el.geometry),c:/motorway|trunk|primary|secondary/.test(t.highway)?'main':/footway|path|steps|track|cycleway|pedestrian/.test(t.highway)?'path':'street',name:t.name||''});continue;}
+    if((t.natural==='water'||t.waterway)&&el.type==='way'&&el.geometry){const P=poly(el.geometry);water.push({p:t.waterway?P:clipSq(P,site.size/2-.5),line:!!t.waterway});}
+    const key=Object.keys(LBL).find(k=>t[k]);if(!key)continue;
+    const lab=(t[key]+'').replace(/_/g,' ');const label=key==='place'?'Place: '+lab:lab.charAt(0).toUpperCase()+lab.slice(1);
+    if(el.type==='node'){osmf.push({t:label,n:t.name||'',g:'pt',p:[site.ll2xy(el.lat,el.lon)]});if(t.name&&(key==='place'||key==='amenity'||key==='tourism'))labels.push({t:t.name,x:site.ll2xy(el.lat,el.lon)[0],y:site.ll2xy(el.lat,el.lon)[1]});}
+    else if(el.geometry&&el.geometry.length>2){const P=poly(el.geometry);const closed=P.length>3&&Math.hypot(P[0][0]-P[P.length-1][0],P[0][1]-P[P.length-1][1])<.5;osmf.push({t:label,n:t.name||'',g:closed?'poly':'line',p:P});
+      if(t.name&&closed&&labels.length<40){const cx=P.reduce((s,q)=>s+q[0],0)/P.length,cy=P.reduce((s,q)=>s+q[1],0)/P.length;labels.push({t:t.name,x:cx,y:cy});}}}
+  Object.assign(site,{bld,roads,water,osmf,labels});}
+function windClimate(W){
+  const cl=[...Array(12)].map(()=>[...Array(8)].map(()=>({n:0,f:Array(16).fill(0),sp:Array(16).fill(0),sum:0})));
+  for(let i=0;i<W.time.length;i++){const v=W.wind_speed_10m[i],d=W.wind_direction_10m[i];if(v==null||d==null)continue;
+    const mo=+W.time[i].slice(5,7)-1,hb=Math.floor(+W.time[i].slice(11,13)/3),c=cl[mo][hb];c.n++;c.sum+=v;if(v<.5)continue;const k=Math.floor(((d+11.25)%360)/22.5);c.f[k]++;c.sp[k]+=v;}
+  return cl.map(row=>row.map(c=>{const n=Math.max(c.n,1);return {f:c.f.map(x=>x/n),s:c.sp.map((x,k)=>c.f[k]?x/c.f[k]:0),mean:c.sum/n};}));}
+
+/* =====================  STEP 2 · 3D MODEL  ===================== */
+let renderer,scene,cam,controls,sun,hemi,terrain,tg,tpos,tcol,aerMesh,world,contours,EX=1.5,booted=false;
+let drape,dctx,dtex,dmesh;   // one drape canvas for plans, schemes, AI areas and the measured area
+const C=h=>new THREE.Color(h);
+function elev(x,y){const {E,NX,NY,step,W}=S;let i=(x+W/2)/step,j=(y+W/2)/step;i=Math.min(Math.max(i,0),NX-1.001);j=Math.min(Math.max(j,0),NY-1.001);
+  const i0=i|0,j0=j|0,fi=i-i0,fj=j-j0,k=j0*NX+i0;return E[k]*(1-fi)*(1-fj)+E[k+1]*fi*(1-fj)+E[k+NX]*(1-fi)*fj+E[k+NX+1]*fi*fj;}
+const gz=(x,y)=>Math.max(elev(x,y),-1)*EX;
+function ptInPoly(x,y,p){let r=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const a=p[i],b=p[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])r=!r;}return r;}
+function polyArea(p){let s=0;for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length];s+=a[0]*b[1]-b[0]*a[1];}return Math.abs(s)/2;}
+function ccw(p){let s=0;for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length];s+=a[0]*b[1]-b[0]*a[1];}return s<0?p.slice().reverse():p;}
+class Acc{constructor(){this.p=[];this.c=[];this.n=[];}
+  tri(a,b,c2,col){const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c2[0]-a[0],vy=c2[1]-a[1],vz=c2[2]-a[2];let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;const l=Math.hypot(nx,ny,nz)||1;
+    for(const v of [a,b,c2]){this.p.push(v[0],v[1],v[2]);this.n.push(nx/l,ny/l,nz/l);this.c.push(col.r,col.g,col.b);}}
+  quad(a,b,c2,d,col){this.tri(a,b,c2,col);this.tri(a,c2,d,col);}
+  mesh(mat){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(this.p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(this.n,3));g.setAttribute('color',new THREE.Float32BufferAttribute(this.c,3));return new THREE.Mesh(g,mat);}}
+function prism(acc,poly,z0,z1,col,top){const p=ccw(poly);
+  for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length];acc.quad([a[0],a[1],z0],[b[0],b[1],z0],[b[0],b[1],z1],[a[0],a[1],z1],col);}
+  let tris;try{tris=THREE.ShapeUtils.triangulateShape(p.map(v=>new THREE.Vector2(v[0],v[1])),[]);}catch(e){return;}
+  for(const t of tris){const A=p[t[0]],B=p[t[1]],Cc=p[t[2]];const cr=(B[0]-A[0])*(Cc[1]-A[1])-(B[1]-A[1])*(Cc[0]-A[0]);
+    if(cr<0)acc.tri([A[0],A[1],z1],[Cc[0],Cc[1],z1],[B[0],B[1],z1],top||col);else acc.tri([A[0],A[1],z1],[B[0],B[1],z1],[Cc[0],Cc[1],z1],top||col);}}
+function axisOf(p){let best=null;for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length],ang=Math.atan2(b[1]-a[1],b[0]-a[0]),cs=Math.cos(ang),sn=Math.sin(ang);
+    let u0=1e9,u1=-1e9,v0=1e9,v1=-1e9;for(const q of p){const u=q[0]*cs+q[1]*sn,v=-q[0]*sn+q[1]*cs;u0=Math.min(u0,u);u1=Math.max(u1,u);v0=Math.min(v0,v);v1=Math.max(v1,v);}
+    const ar=(u1-u0)*(v1-v0);if(!best||ar<best.ar)best={ar,L:Math.max(u1-u0,v1-v0),Wd:Math.min(u1-u0,v1-v0)};}return best;}
+
+function boot(){
+  renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
+  const LOWGPU=matchMedia('(pointer: coarse)').matches||Math.min(innerWidth,innerHeight)<700;
+  renderer.setPixelRatio(Math.min(devicePixelRatio,LOWGPU?1.5:2));$('stage').appendChild(renderer.domElement);
+  scene=new THREE.Scene();cam=new THREE.OrthographicCamera(-1,1,1,-1,-30000,30000);cam.up.set(0,0,1);
+  controls=new THREE.OrbitControls(cam,renderer.domElement);controls.enableDamping=true;controls.dampingFactor=.12;controls.screenSpacePanning=true;controls.minZoom=.1;controls.maxZoom=60;controls.maxPolarAngle=Math.PI*.48;
+  hemi=new THREE.HemisphereLight(0xffffff,0x8a8f7a,.62);scene.add(hemi);
+  sun=new THREE.DirectionalLight(0xffffff,.78);sun.position.set(-1,1.4,1.6);scene.add(sun);scene.add(sun.target);
+  renderer.shadowMap.enabled=true;renderer.shadowMap.type=LOWGPU?THREE.PCFShadowMap:THREE.PCFSoftShadowMap;
+  const SM=Math.min(LOWGPU?2048:4096,renderer.capabilities.maxTextureSize||2048);sun.shadow.mapSize.set(SM,SM);sun.shadow.bias=-.0006;sun.shadow.normalBias=.6;
+  addEventListener('resize',resize);resize();
+  (function loop(now){controls.update();tick(now);renderer.render(scene,cam);placeLabels();requestAnimationFrame(loop);})();
+  booted=true;}
+function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h);cam.left=-w/2;cam.right=w/2;cam.top=h/2;cam.bottom=-h/2;cam.updateProjectionMatrix();}
+function clearScene(){for(const o of [...scene.children])if(!o.isLight&&o!==sun.target){scene.remove(o);o.traverse(c=>{c.geometry&&c.geometry.dispose();});}}
+
+function startModel(){
+  if(!booted)boot();clearScene();resetTools();
+  $('panel').hidden=false;$('hud').hidden=false;
+  $('siteName').textContent=S.name;$('siteCoords').textContent=S.lat.toFixed(5)+'° N · '+S.lon.toFixed(5)+'° E · '+fmt(S.size/1000,1)+' × '+fmt(S.size/1000,1)+' km';
+  const {NX,NY,step,W}=S;
+  tg=new THREE.BufferGeometry();tpos=new Float32Array(NX*NY*3);tcol=new Float32Array(NX*NY*3);
+  for(let j=0;j<NY;j++)for(let i=0;i<NX;i++){const k=j*NX+i;tpos[k*3]=-W/2+i*step;tpos[k*3+1]=-W/2+j*step;}
+  const idx=new Uint32Array((NX-1)*(NY-1)*6);let q=0;for(let j=0;j<NY-1;j++)for(let i=0;i<NX-1;i++){const a=j*NX+i,b=a+1,d=a+NX,e=d+1;idx.set([a,b,e,a,e,d],q);q+=6;}
+  tg.setAttribute('position',new THREE.BufferAttribute(tpos,3));tg.setAttribute('color',new THREE.BufferAttribute(tcol,3));tg.setIndex(new THREE.BufferAttribute(idx,1));
+  // uv over the site square (drapes) and over the aerial mosaic
+  const uv=new Float32Array(NX*NY*2),uva=new Float32Array(NX*NY*2);
+  for(let j=0;j<NY;j++)for(let i=0;i<NX;i++){const k=j*NX+i;uv[k*2]=i/(NX-1);uv[k*2+1]=j/(NY-1);
+    if(S.aer){const [lat,lon]=S.xy2ll(tpos[k*3],tpos[k*3+1]),M=S.aer;uva[k*2]=(lon2x(lon,M.z)-M.px0)/M.cv.width;uva[k*2+1]=1-(lat2y(lat,M.z)-M.py0)/M.cv.height;}}
+  tg.setAttribute('uv',new THREE.BufferAttribute(uv,2));
+  terrain=new THREE.Mesh(tg,new THREE.MeshLambertMaterial({vertexColors:true,polygonOffset:true,polygonOffsetFactor:2,polygonOffsetUnits:2}));terrain.receiveShadow=terrain.castShadow=true;scene.add(terrain);
+  if(S.aer){const ag=new THREE.BufferGeometry();ag.setAttribute('position',tg.attributes.position);ag.setIndex(tg.index);ag.setAttribute('uv',new THREE.BufferAttribute(uva,2));
+    const t=new THREE.CanvasTexture(S.aer.cv);t.anisotropy=8;aerMesh=new THREE.Mesh(ag,new THREE.MeshLambertMaterial({map:t,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1}));
+    aerMesh.receiveShadow=true;aerMesh.visible=$('tAer').checked;scene.add(aerMesh);}else aerMesh=null;
+  // drape canvas: 1 px per ~1 m over the site
+  drape=document.createElement('canvas');drape.width=drape.height=Math.min(2048,Math.round(W));dctx=drape.getContext('2d');dtex=new THREE.CanvasTexture(drape);dtex.anisotropy=8;
+  const dg=new THREE.BufferGeometry();dg.setAttribute('position',tg.attributes.position);dg.setIndex(tg.index);dg.setAttribute('uv',tg.attributes.uv);
+  dmesh=new THREE.Mesh(dg,new THREE.MeshLambertMaterial({map:dtex,transparent:true,depthWrite:false}));dmesh.renderOrder=2;dmesh.receiveShadow=false;scene.add(dmesh);
+  sunPath=new THREE.Group();scene.add(sunPath);secGroup=new THREE.Group();scene.add(secGroup);arGroup=new THREE.Group();scene.add(arGroup);
+  initSunObjects();initWind();
+  makeLabels();applyEx();renderOverlays();setView(225,false);syncSW();if($('tSoil').checked)setTimeout(loadSoil,0);}
+
+function colorTerrain(){const hyp=$('tElev').checked,{E}=S,c=new THREE.Color(),OFF=C('#f5f5f3');
+  let lo=1e9,hi=-1e9;for(const v of E){lo=Math.min(lo,v);hi=Math.max(hi,v);}const st=[C('#d8e6c8'),C('#a9c98f'),C('#c8b98a'),C('#e8dcc3')];
+  for(let k=0;k<E.length;k++){if(hyp){const t=(E[k]-lo)/Math.max(1,hi-lo)*3,i=Math.min(2,Math.floor(t));c.copy(st[i]).lerp(st[i+1],t-i);}else{c.copy(OFF);if(E[k]<=0.3)c.set('#cfe0e6');}
+    tcol[k*3]=c.r;tcol[k*3+1]=c.g;tcol[k*3+2]=c.b;}tg.attributes.color.needsUpdate=true;}
+function applyEx(){for(let k=0;k<S.NX*S.NY;k++)tpos[k*3+2]=Math.max(S.E[k],-1)*EX;tg.attributes.position.needsUpdate=true;tg.computeVertexNormals();tg.computeBoundingSphere();
+  for(const m of [dmesh,aerMesh])if(m){m.geometry.setAttribute('normal',tg.attributes.normal);m.geometry.computeBoundingSphere();}   // drapes share the terrain's normals
+  colorTerrain();buildContours();buildSkirt();buildWorld();renderOverlays();if(swDay)swDay=null;syncSW();secDraw();arDraw();}
+/* brown cut sides so the terrain reads as a model block */
+let skirt;
+function buildSkirt(){if(skirt){scene.remove(skirt);skirt.geometry.dispose();}const {E,NX,NY,step,W}=S,P=[];let lo=1e9;for(const v of E)lo=Math.min(lo,v);const base=Math.max(lo,-1)*EX-10;   // 10 m of block under the lowest point
+  const edge=pts=>{for(let n=0;n<pts.length-1;n++){const a=pts[n],b=pts[n+1];P.push(a[0],a[1],base,b[0],b[1],base,b[0],b[1],b[2],a[0],a[1],base,b[0],b[1],b[2],a[0],a[1],a[2]);}};
+  const z=k=>Math.max(E[k],-1)*EX,Sd=[],Nd=[],Ed=[],Wd=[];for(let i=0;i<NX;i++){Sd.push([-W/2+i*step,-W/2,z(i)]);Nd.push([W/2-i*step,W/2,z((NY-1)*NX+NX-1-i)]);}
+  for(let j=0;j<NY;j++){Ed.push([W/2,-W/2+j*step,z(j*NX+NX-1)]);Wd.push([-W/2,W/2-j*step,z((NY-1-j)*NX)]);}edge(Sd);edge(Ed);edge(Nd);edge(Wd);
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.computeVertexNormals();skirt=new THREE.Mesh(g,new THREE.MeshLambertMaterial({color:0x8d7a62,side:THREE.DoubleSide}));scene.add(skirt);}
+function buildContours(){if(contours){scene.remove(contours);contours.children.forEach(m=>m.geometry.dispose());}
+  contours=new THREE.Group();const {E,NX,NY,step,W}=S;let lo=1e9,hi=-1e9;for(const v of E){lo=Math.min(lo,v);hi=Math.max(hi,v);}
+  const iv=hi-lo>150?5:hi-lo>40?2:1,mj=iv*5,minor=[],major=[],cand=new Map(),cell=W/5;
+  for(let j=0;j<NY-1;j++)for(let i=0;i<NX-1;i++){const k=j*NX+i,v0=E[k],v1=E[k+1],v2=E[k+NX+1],v3=E[k+NX],l=Math.min(v0,v1,v2,v3),h=Math.max(v0,v1,v2,v3);
+    for(let Lv=Math.max(iv,Math.ceil(l/iv)*iv);Lv<=h;Lv+=iv){const x0=-W/2+i*step,y0=-W/2+j*step,pts=[];
+      const ep=(va,vb,ax,ay,bx,by)=>{if((va<Lv)!==(vb<Lv)){const t=(Lv-va)/(vb-va);pts.push(ax+(bx-ax)*t,ay+(by-ay)*t);}};
+      ep(v0,v1,x0,y0,x0+step,y0);ep(v1,v2,x0+step,y0,x0+step,y0+step);ep(v2,v3,x0+step,y0+step,x0,y0+step);ep(v3,v0,x0,y0+step,x0,y0);
+      const isMaj=Math.round(Lv/mj)*mj===Lv,arr=isMaj?major:minor,z=Lv*EX+.4;for(let n=0;n+3<pts.length;n+=4)arr.push(pts[n],pts[n+1],z,pts[n+2],pts[n+3],z);
+      if(isMaj&&pts.length>=4){const mx=(pts[0]+pts[2])/2,my=(pts[1]+pts[3])/2,key=Lv+'|'+Math.floor((mx+W/2)/cell)+'|'+Math.floor((my+W/2)/cell);if(!cand.has(key))cand.set(key,{x:mx,y:my,v:Lv});}}}
+  S.clabels=[...cand.values()].slice(0,90);makeContourLabels();
+  const mk=(a,c,o)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(a,3));return new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:c,transparent:true,opacity:o}));};
+  contours.add(mk(minor,0x7a4a22,.5),mk(major,0x4e2a0e,.9));contours.visible=$('tCont').checked;scene.add(contours);S.contourIv=iv;}
+/* footprint ground: base below the lowest point; roof clears the highest point (true metres: top; drawn with exaggeration: z0/z1) */
+function bTop(p,h){const zs=p.map(q=>elev(q[0],q[1])),lo=Math.min(...zs),hi=Math.max(...zs),mid=zs.reduce((s,z)=>s+z,0)/zs.length;
+  return {lo,top:Math.max(mid+h,hi+Math.min(h,2.5)),z0:lo*EX-3,z1:Math.max(mid*EX+h,hi*EX+Math.min(h,2.5))};}
+function bHeight(b){if(b.h>0)return b.h;const a=polyArea(b.p);return /shed|garage|hut|roof|carport/.test(b.k)?3.5:a<60?3.5:a<250?6.5:a<1200?9:12;}
+function buildWorld(){
+  if(world){scene.remove(world);world.traverse(o=>{o.geometry&&o.geometry.dispose();});}
+  world=new THREE.Group();scene.add(world);
+  const ba=new Acc(),wall=C('#e4e2dc'),top=C('#d2d0c9');
+  for(const b of S.bld){const h=bHeight(b),g=bTop(b.p,h);b.top=g.top;prism(ba,b.p,g.z0,g.z1,wall,top);}
+  const bm=ba.mesh(new THREE.MeshLambertMaterial({vertexColors:true}));bm.name='bld';bm.castShadow=bm.receiveShadow=true;bm.visible=$('tBld').checked;world.add(bm);
+  // AI buildings
+  const aa=new Acc();for(const L of aiLayers)if(L.on)for(const f of L.f)if(f.type==='building'&&f.P.length>2){const c=C(f.color||'#c98b5a'),g=bTop(f.P,f.height||9);prism(aa,f.P,g.z0,g.z1,c,c.clone().offsetHSL(0,0,.07));}
+  if(aa.p.length){const am=aa.mesh(new THREE.MeshLambertMaterial({vertexColors:true}));am.castShadow=am.receiveShadow=true;world.add(am);}
+  // roads: raised strips that follow the ground
+  const ra=new Acc(),RW={main:7,street:5,path:2.2},RC={main:C('#d9d6ce'),street:C('#e2dfd8'),path:C('#cbb592')};
+  for(const r of S.roads){const w=RW[r.c]/2,col=RC[r.c],side=col.clone().offsetHSL(0,0,-.14),pts=[];
+    for(let i=0;i<r.p.length-1;i++){const a=r.p[i],b=r.p[i+1],n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/4));for(let s=0;s<n;s++)pts.push([a[0]+(b[0]-a[0])*s/n,a[1]+(b[1]-a[1])*s/n]);}
+    pts.push(r.p[r.p.length-1]);
+    for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1];if(Math.abs(a[0])>S.W/2-1||Math.abs(a[1])>S.W/2-1||Math.abs(b[0])>S.W/2-1||Math.abs(b[1])>S.W/2-1)continue;
+      const dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||1,nx=-dy/l*w,ny=dx/l*w,za=gz(a[0],a[1])+.5,zb=gz(b[0],b[1])+.5;
+      ra.quad([a[0]+nx,a[1]+ny,za],[a[0]-nx,a[1]-ny,za],[b[0]-nx,b[1]-ny,zb],[b[0]+nx,b[1]+ny,zb],col);
+      for(const s of [1,-1])ra.quad([a[0]+s*nx,a[1]+s*ny,za-.5],[b[0]+s*nx,b[1]+s*ny,zb-.5],[b[0]+s*nx,b[1]+s*ny,zb],[a[0]+s*nx,a[1]+s*ny,za],side);}}
+  const rm=ra.mesh(new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}));rm.name='road';rm.receiveShadow=true;rm.visible=$('tRoad').checked;world.add(rm);
+  // water
+  const wa=new Acc(),wc=C('#5f9fb3');for(const w of S.water)if(!w.line&&w.p.length>3){const z=Math.min(...w.p.map(q=>gz(q[0],q[1])))+.3;prism(wa,w.p,z-1,z,wc,wc);}
+  if(wa.p.length)world.add(wa.mesh(new THREE.MeshLambertMaterial({vertexColors:true})));
+  // section stand-ups (uploaded sections on their cut lines)
+  for(const o of overlays)if(o.kind==='section'&&o.on&&o.line){const [A,B]=o.line,L=Math.hypot(B[0]-A[0],B[1]-A[1]),hgt=o.hgt||L*o.cv.height/o.cv.width;
+    const zb=Math.min(gz(A[0],A[1]),gz(B[0],B[1]))+(o.lift||0),geo=new THREE.PlaneGeometry(L,hgt*EX),t=new THREE.CanvasTexture(o.cv);
+    const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({map:t,side:THREE.DoubleSide,transparent:true,opacity:o.opacity}));
+    m.position.set((A[0]+B[0])/2,(A[1]+B[1])/2,zb+hgt*EX/2);m.rotation.order='ZXY';m.rotation.z=Math.atan2(B[1]-A[1],B[0]-A[0]);m.rotation.x=Math.PI/2;world.add(m);}
+  setShadowFlags();}
+function setShadowFlags(){world.traverse(o=>{if(o.isMesh){o.receiveShadow=true;if(o.name!=='road')o.castShadow=true;}});}
+
+/* labels */
+let labEls=[],clabEls=[];
+function makeContourLabels(){clabEls.forEach(o=>o.d.remove());clabEls=[];for(const c of S.clabels||[]){const d=document.createElement('div');d.className='clab';d.textContent=c.v;$('labels').appendChild(d);clabEls.push({c,d});}}
+function makeLabels(){$('labels').querySelectorAll('.lab').forEach(e=>e.remove());labEls=[];
+  for(const l of (S.labels||[]).slice(0,40)){const d=document.createElement('div');d.className='lab';d.textContent=l.t;d.dir='auto';$('labels').appendChild(d);labEls.push({l,d});}
+  for(const L of aiLayers)if(L.on)for(const f of L.f)if(f.name&&f.P.length){const cx=f.P.reduce((s,q)=>s+q[0],0)/f.P.length,cy=f.P.reduce((s,q)=>s+q[1],0)/f.P.length;
+    const d=document.createElement('div');d.className='lab ai';d.textContent=f.name;d.dir='auto';$('labels').appendChild(d);labEls.push({l:{x:cx,y:cy},d});}}
+const tmpV=new THREE.Vector3();
+function scr(x,y,z){tmpV.set(x,y,z).project(cam);return [(tmpV.x+1)/2*innerWidth,(1-tmpV.y)/2*innerHeight,tmpV.z];}
+function placeLabels(){if(!S)return;const on=$('tLab').checked,con=on&&contours&&contours.visible;
+  for(const {c,d} of clabEls){if(!con){d.hidden=true;continue;}const [x,y,z]=scr(c.x,c.y,c.v*EX+.6);const off=z>1||x<0||x>innerWidth||y<0||y>innerHeight;d.hidden=off;if(!off){d.style.left=Math.round(x)+'px';d.style.top=Math.round(y)+'px';}}
+  for(const {l,d} of labEls){if(!on){d.hidden=true;continue;}const [x,y,z]=scr(l.x,l.y,gz(l.x,l.y)+14);const off=z>1||x<-60||x>innerWidth+60||y<-20||y>innerHeight+40;d.hidden=off;if(!off){d.style.left=Math.round(x)+'px';d.style.top=Math.round(y)+'px';}}
+  for(const t of hourTags){if(!sunPath.visible){t.el.hidden=true;continue;}const [x,y,z]=scr(t.p.x,t.p.y,t.p.z);t.el.hidden=z>1;t.el.style.left=Math.round(x)+'px';t.el.style.top=Math.round(y)+'px';}
+  [secA,secB].forEach((P,i)=>{const t=secTags[i];if(!P){t.hidden=true;return;}const [x,y]=scr(P[0],P[1],gz(P[0],P[1])+26);t.hidden=false;t.style.left=Math.round(x)+'px';t.style.top=Math.round(y)+'px';});}
+
+/* view */
+let az=225;
+function setView(a,anim=true){az=a;document.querySelectorAll('#views .b').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.az===az)));
+  const el=Math.atan(1/Math.SQRT2),tgt=new THREE.Vector3(0,0,elev(0,0)*EX),d=6000,A=az*rad;
+  cam.position.set(tgt.x+d*Math.cos(el)*Math.cos(A),tgt.y+d*Math.cos(el)*Math.sin(A),tgt.z+d*Math.sin(el));controls.target.copy(tgt);
+  cam.zoom=Math.min(innerWidth,innerHeight*1.3)/(S.size*1.05);cam.updateProjectionMatrix();}
+document.querySelectorAll('#views .b').forEach(b=>b.onclick=()=>setView(+b.dataset.az));
+$('resetView').onclick=()=>setView(225);
+$('newSite').onclick=()=>{listSaved();$('picker').hidden=false;$('panel').hidden=true;$('hud').hidden=true;['secCard','arCard','aiCard'].forEach(i=>$(i).hidden=true);setTimeout(()=>map.invalidateSize(),50);};
+let exT;$('ex').oninput=e=>{EX=+e.target.value;$('exv').textContent=EX+'×';clearTimeout(exT);exT=setTimeout(applyEx,80);};
+$('tCont').onchange=e=>contours.visible=e.target.checked;
+$('tBld').onchange=e=>{const m=world.getObjectByName('bld');if(m)m.visible=e.target.checked;};
+$('tRoad').onchange=e=>{const m=world.getObjectByName('road');if(m)m.visible=e.target.checked;};
+$('tAer').onchange=e=>{if(aerMesh)aerMesh.visible=e.target.checked;else{e.target.checked=false;}};
+$('tElev').onchange=colorTerrain;
+$('collapse').onclick=()=>{const m=$('panel').classList.toggle('min');$('collapse').textContent=m?'+':'–';};
+if(innerWidth<560){$('panel').classList.add('min');$('collapse').textContent='+';}
+{const p=$('panel'),h=$('ph');let d=null;h.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;const r=p.getBoundingClientRect();d={dx:e.clientX-r.left,dy:e.clientY-r.top};h.setPointerCapture(e.pointerId);});
+  h.addEventListener('pointermove',e=>{if(!d)return;p.style.left=Math.max(0,Math.min(innerWidth-80,e.clientX-d.dx))+'px';p.style.top=Math.max(0,Math.min(innerHeight-40,e.clientY-d.dy))+'px';});
+  h.addEventListener('pointerup',()=>d=null);}
+
+/* hover readout */
+const ray=new THREE.Raycaster(),mouse=new THREE.Vector2();
+function hitGround(cx,cy){const r=renderer.domElement.getBoundingClientRect();mouse.set((cx-r.left)/r.width*2-1,-(cy-r.top)/r.height*2+1);ray.setFromCamera(mouse,cam);const h=ray.intersectObject(terrain)[0];return h?[h.point.x,h.point.y]:null;}
+let hovPend=false;addEventListener('pointermove',e=>{if(!S||hovPend||e.target!==renderer?.domElement)return;hovPend=true;requestAnimationFrame(()=>{hovPend=false;const p=hitGround(e.clientX,e.clientY);
+  if(!p){$('readout').textContent='Hover the model for elevation';return;}const [la,lo]=S.xy2ll(p[0],p[1]);$('readout').textContent=Math.round(elev(p[0],p[1]))+' m · '+la.toFixed(5)+', '+lo.toFixed(5);});});
+
+/* clicks: one shared handler routes a short click to whichever tool is active */
+let downAt=null,clickTool=null;   // clickTool(x,y,event)
+function setTool(fn){clickTool=fn;document.body.classList.toggle('marking',!!fn);}
+addEventListener('pointerdown',e=>{if(renderer&&e.target===renderer.domElement)downAt=[e.clientX,e.clientY];},true);
+addEventListener('pointerup',e=>{if(!clickTool||!downAt||!renderer||e.target!==renderer.domElement)return;if(Math.hypot(e.clientX-downAt[0],e.clientY-downAt[1])>5)return;
+  const p=hitGround(e.clientX,e.clientY);if(p)clickTool(p,e);});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&clickTool){setTool(null);resetButtons();}});
+function resetButtons(){$('secBtn').textContent='Draw a section';$('arBtn').textContent='Draw an area';$('arFinish').disabled=true;}
+
+/* =====================  DRAPE: plans, schemes, AI areas, measured area  ===================== */
+function renderOverlays(){if(!S||!dctx)return;const D=drape.width,k=D/S.W;dctx.setTransform(1,0,0,1,0,0);dctx.clearRect(0,0,D,D);
+  const toPx=(x,y)=>[(x+S.W/2)*k,(S.W/2-y)*k];
+  drawSoil(toPx,k);
+  for(const o of overlays){if(!o.on||o.kind==='section')continue;const tf=o.tf;dctx.save();dctx.globalAlpha=o.opacity;
+    const [px,py]=toPx(tf.cx,tf.cy);dctx.translate(px,py);dctx.rotate(-tf.rot);dctx.scale(tf.mpp*k,tf.mpp*k);dctx.drawImage(o.cv,-o.cv.width/2,-o.cv.height/2);dctx.restore();}
+  for(const L of aiLayers){if(!L.on)continue;for(const f of L.f){if(f.type==='building'||f.P.length<1)continue;dctx.beginPath();
+      f.P.forEach((q,i)=>{const [x,y]=toPx(q[0],q[1]);i?dctx.lineTo(x,y):dctx.moveTo(x,y);});
+      if(f.type==='area'){dctx.closePath();dctx.globalAlpha=.5;dctx.fillStyle=f.color||'#e8501a';dctx.fill();dctx.globalAlpha=1;dctx.strokeStyle='#111';dctx.lineWidth=Math.max(1,k*.8);dctx.stroke();}
+      else if(f.type==='line'){dctx.globalAlpha=.95;dctx.strokeStyle=f.color||'#1a1a1a';dctx.lineWidth=Math.max(2,k*3);dctx.lineCap='round';dctx.lineJoin='round';dctx.stroke();dctx.globalAlpha=1;}
+      else if(f.type==='point'){const [x,y]=toPx(f.P[0][0],f.P[0][1]);dctx.beginPath();dctx.arc(x,y,Math.max(4,k*4),0,7);dctx.fillStyle=f.color||'#d0342c';dctx.fill();dctx.lineWidth=2;dctx.strokeStyle='#fff';dctx.stroke();}}}
+  if(arDone&&arPts.length>2){dctx.beginPath();arPts.forEach((q,i)=>{const [x,y]=toPx(q[0],q[1]);i?dctx.lineTo(x,y):dctx.moveTo(x,y);});dctx.closePath();
+    if($('arZones').checked)arZones(toPx,k);else{dctx.fillStyle='rgba(208,52,44,.22)';dctx.fill();}
+    dctx.beginPath();arPts.forEach((q,i)=>{const [x,y]=toPx(q[0],q[1]);i?dctx.lineTo(x,y):dctx.moveTo(x,y);});dctx.closePath();dctx.strokeStyle='rgba(208,52,44,.9)';dctx.lineWidth=Math.max(1.5,k);dctx.stroke();}
+  dtex.needsUpdate=true;}
+
+
+/* =====================  SOIL TYPES  =====================
+   SoilGrids (ISRIC, 250 m global soil map): clay / sand / silt at 0-5 cm and 30-60 cm, pH and organic carbon,
+   queried on a coarse grid of points (the service is slow and rate-limited, so points arrive one by one).
+   Each cell is coloured by its USDA soil texture class worked out from the sand / silt / clay mix. */
+const SOILC={'Sand':'#f2dc8f','Loamy sand':'#e9c96d','Sandy loam':'#d9a948','Loam':'#b48a4c','Silt loam':'#c9b27c','Silt':'#d8cfa2','Sandy clay loam':'#b46a3c',
+  'Clay loam':'#8f5a3c','Silty clay loam':'#9c7a5a','Sandy clay':'#a0482e','Silty clay':'#7d5c4a','Clay':'#6b3a2a'};
+function texClass(sa,si,cl){   // USDA texture triangle (percent)
+  if(si+1.5*cl<15)return 'Sand';if(si+1.5*cl>=15&&si+2*cl<30)return 'Loamy sand';
+  if((cl>=7&&cl<20&&sa>52&&si+2*cl>=30)||(cl<7&&si<50&&si+2*cl>=30))return 'Sandy loam';
+  if(cl>=7&&cl<27&&si>=28&&si<50&&sa<=52)return 'Loam';if((si>=50&&cl>=12&&cl<27)||(si>=50&&si<80&&cl<12))return 'Silt loam';
+  if(si>=80&&cl<12)return 'Silt';if(cl>=20&&cl<35&&si<28&&sa>45)return 'Sandy clay loam';if(cl>=27&&cl<40&&sa>20&&sa<=45)return 'Clay loam';
+  if(cl>=27&&cl<40&&sa<=20)return 'Silty clay loam';if(cl>=35&&sa>45)return 'Sandy clay';if(cl>=40&&si>=40)return 'Silty clay';if(cl>=40&&sa<=45&&si<40)return 'Clay';return 'Loam';}
+let soilRun=0;
+async function loadSoil(){if(!S)return;if(S.soil&&S.soil.done){renderOverlays();soilText();return;}
+  const run=++soilRun,n=S.size<=700?3:S.size<=1200?4:5,cell=S.size/n;
+  if(!S.soil||S.soil.n!==n)S.soil={n,cells:[],done:false};
+  const todo=[];for(let j=0;j<n;j++)for(let i=0;i<n;i++)if(!S.soil.cells.find(c=>c.i===i&&c.j===j))todo.push([i,j]);
+  todo.sort((a,b)=>Math.hypot(a[0]-(n-1)/2,a[1]-(n-1)/2)-Math.hypot(b[0]-(n-1)/2,b[1]-(n-1)/2));   // centre first
+  for(const [i,j] of todo){if(run!==soilRun||!$('tSoil').checked)return;
+    const x=-S.size/2+(i+.5)*cell,y=-S.size/2+(j+.5)*cell,[la,lo]=S.xy2ll(x,y);soilText('Loading soil: '+S.soil.cells.length+' of '+n*n+' points…');
+    let c={i,j,x,y,ok:false};
+    try{const ac=new AbortController(),t=setTimeout(()=>ac.abort(),25000);
+      const r=await fetch('https://rest.isric.org/soilgrids/v2.0/properties/query?lon='+lo.toFixed(5)+'&lat='+la.toFixed(5)+'&property=clay&property=sand&property=silt&property=phh2o&property=soc&depth=0-5cm&depth=30-60cm&value=mean',{signal:ac.signal});clearTimeout(t);
+      if(r.ok){const js=await r.json(),v={};for(const L of js.properties.layers){const f=L.unit_measure.d_factor||1;v[L.name]=L.depths.map(d=>d.values.mean==null?null:d.values.mean/f);}
+        if(v.clay&&v.clay[0]!=null){const tex=k=>texClass(v.sand[k],v.silt[k],v.clay[k]);c=Object.assign(c,{ok:true,top:tex(0),sub:v.clay[1]!=null?tex(1):null,clay:v.clay[0],sand:v.sand[0],silt:v.silt[0],ph:v.phh2o&&v.phh2o[0],soc:v.soc&&v.soc[0]});}
+        else c.water=true;}}catch(e){}
+    S.soil.cells.push(c);renderOverlays();soilText();
+    await new Promise(r=>setTimeout(r,c.ok?6000:2500));}   // stay under the service's request limit
+  if(run===soilRun){S.soil.done=true;soilText();}}
+function soilText(msg){const box=$('soilInfo');if(!$('tSoil').checked||!S||!S.soil){box.hidden=true;return;}box.hidden=false;
+  const ok=S.soil.cells.filter(c=>c.ok),cnt={};ok.forEach(c=>cnt[c.top]=(cnt[c.top]||0)+1);
+  const avg=k=>ok.length?ok.reduce((s,c)=>s+(c[k]||0),0)/ok.length:0;
+  let h=(msg||(S.soil.done?'Soil texture from '+ok.length+' of '+S.soil.n**2+' points (SoilGrids, 250 m).':'Loading soil…'))+'<div class="soilkey">';
+  for(const [k,v] of Object.entries(cnt).sort((a,b)=>b[1]-a[1]))h+='<span><i style="background:'+SOILC[k]+'"></i>'+k+' ('+v+')</span>';
+  if(S.soil.cells.some(c=>!c.ok))h+='<span><i style="background:#cfcfcf"></i>no data</span>';
+  h+='</div>';if(ok.length)h+='Topsoil average: clay '+fmt(avg('clay'))+'%, sand '+fmt(avg('sand'))+'%, silt '+fmt(avg('silt'))+'%, pH '+fmt(avg('ph'),1)+', organic carbon '+fmt(avg('soc'),1)+' g/kg.';
+  box.innerHTML=h;}
+function drawSoil(toPx,k){if(!$('tSoil').checked||!S.soil)return;const n=S.soil.n,cell=S.size/n;dctx.save();
+  for(const c of S.soil.cells){const [px,py]=toPx(c.x-cell/2,c.y+cell/2);dctx.globalAlpha=c.ok?.5:.3;dctx.fillStyle=c.ok?SOILC[c.top]:'#cfcfcf';dctx.fillRect(px,py,cell*k,cell*k);
+    dctx.globalAlpha=.8;dctx.strokeStyle='#fff';dctx.lineWidth=Math.max(1,k*.6);dctx.strokeRect(px,py,cell*k,cell*k);
+    if(c.ok){dctx.globalAlpha=1;dctx.fillStyle='#2a1b10';dctx.font='600 '+Math.max(11,Math.round(cell*k/9))+'px Barlow, sans-serif';dctx.textAlign='center';dctx.fillText(c.top,px+cell*k/2,py+cell*k/2);
+      if(c.sub&&c.sub!==c.top){dctx.font=Math.max(9,Math.round(cell*k/13))+'px Barlow, sans-serif';dctx.fillText('below: '+c.sub,px+cell*k/2,py+cell*k/2+Math.max(12,cell*k/9));}}}
+  dctx.restore();}
+$('tSoil').onchange=()=>{if($('tSoil').checked)loadSoil();else{soilRun++;soilText();}renderOverlays();};
+/* =====================  PLANS, SCHEMES, SECTIONS  ===================== */
+const overlays=[];let addKind='plan',ovSeq=1;
+['Plan','Scheme','Section'].forEach(K=>$('add'+K).onclick=()=>{addKind=K.toLowerCase();$('fileIn').value='';$('fileIn').click();});
+$('fileIn').onchange=async e=>{const f=e.target.files[0];if(!f)return;let cv;
+  try{cv=f.type==='application/pdf'||/\.pdf$/i.test(f.name)?await pdfToCanvas(f):await fileToCanvas(f);}catch(err){alertMsg('That file could not be opened ('+err.message+'). Try a PNG or JPG export.');return;}
+  const o={id:ovSeq++,name:f.name.replace(/\.[^.]+$/,''),kind:addKind,cv,on:true,opacity:addKind==='section'?1:.75,
+    tf:{cx:0,cy:0,rot:0,mpp:S.size*.6/Math.max(cv.width,cv.height)}};
+  overlays.push(o);if(o.kind==='section'){alertMsg('Now click the start and end of the section line on the model.');drawLineFor(o);}renderOvList();renderOverlays();buildWorld();};
+function fileToCanvas(f){return new Promise((res,rej)=>{const url=URL.createObjectURL(f),im=new Image();im.onload=()=>{const s=Math.min(1,3000/Math.max(im.width,im.height)),cv=document.createElement('canvas');
+  cv.width=Math.round(im.width*s);cv.height=Math.round(im.height*s);cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);URL.revokeObjectURL(url);res(cv);};im.onerror=()=>rej(new Error('not an image'));im.src=url;});}
+async function pdfToCanvas(f){if(!window.pdfjsLib)throw new Error('PDF reader did not load');pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  const doc=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;let pg=1;if(doc.numPages>1){const n=parseInt(window.prompt?prompt('This PDF has '+doc.numPages+' pages. Which page?','1'):'1');if(n>=1&&n<=doc.numPages)pg=n;}
+  const page=await doc.getPage(pg),v0=page.getViewport({scale:1}),s=Math.min(4,2600/Math.max(v0.width,v0.height)),v=page.getViewport({scale:s});
+  const cv=document.createElement('canvas');cv.width=Math.round(v.width);cv.height=Math.round(v.height);const g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,cv.width,cv.height);
+  await page.render({canvasContext:g,viewport:v}).promise;return cv;}
+function alertMsg(t){$('aiMsg').textContent=t;const n=document.createElement('div');n.className='hcard';n.style.cssText='position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:50;max-width:90vw';n.textContent=t;document.body.appendChild(n);setTimeout(()=>n.remove(),4200);}
+function renderOvList(){const box=$('ovList');box.innerHTML='';
+  for(const o of overlays){const d=document.createElement('div');d.className='ovi';
+    d.innerHTML='<div class="row"><input type="checkbox" '+(o.on?'checked':'')+' data-a="on"><b title="'+esc(o.name)+'">'+esc(o.name)+'</b><span class="chip">'+o.kind+'</span><button class="b" data-a="del" aria-label="Remove">✕</button></div>'
+      +'<div class="row"><span class="gl">opacity</span><input type="range" min="0.1" max="1" step="0.05" value="'+o.opacity+'" data-a="op"></div>'
+      +(o.kind==='section'?'<div class="row"><span class="gl">height</span><input type="range" min="5" max="'+Math.round(S.size/3)+'" step="1" value="'+Math.round(o.hgt||40)+'" data-a="hgt"></div><div class="seg two"><button class="b" data-a="line">Redraw line</button><button class="b" data-a="flip">Flip side</button></div>'
+       :'<div class="row"><span class="gl">size</span><input type="range" min="-2.5" max="2.5" step="0.01" value="0" data-a="sc"></div><div class="row"><span class="gl">rotate</span><input type="range" min="-180" max="180" step="0.5" value="'+(o.tf.rot/rad).toFixed(1)+'" data-a="rot"></div>'
+        +'<div class="seg three"><button class="b" data-a="align">Align 2 points</button><button class="b" data-a="move">Move</button><button class="b" data-a="centre">Centre</button></div>');
+    const base=o.tf.mpp;
+    d.addEventListener('input',e=>{const a=e.target.dataset.a;if(a==='op'){o.opacity=+e.target.value;}else if(a==='sc'){o.tf.mpp=base*Math.pow(2,+e.target.value);}else if(a==='rot'){o.tf.rot=+e.target.value*rad;}else if(a==='hgt'){o.hgt=+e.target.value;}
+      if(o.kind==='section')buildWorld();else renderOverlays();});
+    d.addEventListener('change',e=>{if(e.target.dataset.a==='on'){o.on=e.target.checked;renderOverlays();buildWorld();}});
+    d.addEventListener('click',e=>{const a=e.target.dataset&&e.target.dataset.a;if(!a)return;
+      if(a==='del'){overlays.splice(overlays.indexOf(o),1);renderOvList();renderOverlays();buildWorld();fillAiOv();}
+      else if(a==='align')alignOverlay(o);else if(a==='move')moveOverlay(o);else if(a==='centre'){o.tf.cx=o.tf.cy=0;renderOverlays();}
+      else if(a==='line')drawLineFor(o);else if(a==='flip'&&o.line){o.line.reverse();buildWorld();}});
+    box.appendChild(d);}
+  fillAiOv();}
+function drawLineFor(o){let A=null;setTool((p)=>{if(!A){A=p;alertMsg('Now click the end of the section line.');return;}o.line=[A,p];if(!o.hgt){const L=Math.hypot(p[0]-A[0],p[1]-A[1]);o.hgt=Math.round(L*o.cv.height/o.cv.width);}setTool(null);buildWorld();renderOvList();});}
+function moveOverlay(o){alertMsg('Drag on the model to move "'+o.name+'". Click Move again (or Esc) to stop.');
+  if(moveOverlay.active){moveOverlay.active=null;controls.enabled=true;return;}moveOverlay.active=o;controls.enabled=false;}
+{let last=null;addEventListener('pointerdown',e=>{if(!moveOverlay.active||!renderer||e.target!==renderer.domElement)return;last=hitGround(e.clientX,e.clientY);document.body.classList.add('dragov');});
+  addEventListener('pointermove',e=>{if(!moveOverlay.active||!last)return;const p=hitGround(e.clientX,e.clientY);if(!p)return;moveOverlay.active.tf.cx+=p[0]-last[0];moveOverlay.active.tf.cy+=p[1]-last[1];last=p;renderOverlays();});
+  addEventListener('pointerup',()=>{last=null;document.body.classList.remove('dragov');});
+  addEventListener('keydown',e=>{if(e.key==='Escape'&&moveOverlay.active){moveOverlay.active=null;controls.enabled=true;}});}
+/* 2-point alignment: two points on the image, then the same two points on the model -> scale, rotation, position */
+function alignOverlay(o){const cv=$('mcanvas'),g=cv.getContext('2d');cv.width=o.cv.width;cv.height=o.cv.height;g.drawImage(o.cv,0,0);$('modal').hidden=false;
+  const imgPts=[];$('mTitle').textContent='Click point 1 on the image (pick something you can also find on the model)';
+  const mark=(x,y,n)=>{g.fillStyle='#d0342c';g.beginPath();g.arc(x,y,Math.max(6,cv.width/150),0,7);g.fill();g.fillStyle='#fff';g.font=Math.max(12,cv.width/60)+'px sans-serif';g.fillText(n,x+8,y-8);};
+  cv.onclick=e=>{const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*cv.width,y=(e.clientY-r.top)/r.height*cv.height;imgPts.push([x,y]);mark(x,y,imgPts.length);
+    if(imgPts.length===1){$('mTitle').textContent='Click point 2 on the image (far from point 1)';return;}
+    $('modal').hidden=true;cv.onclick=null;alertMsg('Now click point 1 on the model, then point 2.');const mp=[];
+    setTool(p=>{mp.push(p);if(mp.length<2){alertMsg('Now click point 2 on the model.');return;}setTool(null);
+      // image coords (y down) relative to centre -> world: w = c + R(rot) * mpp * [ix, -iy]
+      const ic=imgPts.map(q=>[q[0]-o.cv.width/2,-(q[1]-o.cv.height/2)]),dvI=[ic[1][0]-ic[0][0],ic[1][1]-ic[0][1]],dvW=[mp[1][0]-mp[0][0],mp[1][1]-mp[0][1]];
+      const s=Math.hypot(...dvW)/Math.hypot(...dvI),rot=Math.atan2(dvW[1],dvW[0])-Math.atan2(dvI[1],dvI[0]),cs=Math.cos(rot),sn=Math.sin(rot);
+      o.tf.mpp=s;o.tf.rot=rot;o.tf.cx=mp[0][0]-s*(cs*ic[0][0]-sn*ic[0][1]);o.tf.cy=mp[0][1]-s*(sn*ic[0][0]+cs*ic[0][1]);renderOvList();renderOverlays();alertMsg('Aligned: '+fmt(s*o.cv.width,0)+' m wide on the ground.');});};}
+$('mCancel').onclick=()=>{$('modal').hidden=true;$('mcanvas').onclick=null;};
+function imgToWorld(o,fx,fy){const ix=(fx-.5)*o.cv.width,iy=-(fy-.5)*o.cv.height,cs=Math.cos(o.tf.rot),sn=Math.sin(o.tf.rot),s=o.tf.mpp;return [o.tf.cx+s*(cs*ix-sn*iy),o.tf.cy+s*(sn*ix+cs*iy)];}
+
+/* =====================  AI BRIDGE (copy / paste, works with any AI)  ===================== */
+const aiLayers=[];
+$('aiOpen').onclick=()=>{$('aiCard').hidden=false;$('arCard').hidden=true;fillAiOv();buildPrompt();};
+$('aiClose').onclick=()=>$('aiCard').hidden=true;
+function fillAiOv(){const sel=$('aiOv');const cur=sel.value;sel.innerHTML=overlays.filter(o=>o.kind!=='section').map(o=>'<option value="'+o.id+'">Image: '+esc(o.name)+' ('+o.kind+')</option>').join('')||'<option value="">No plan or scheme uploaded yet</option>';if(cur)sel.value=cur;}
+['aiTask','aiOv','aiQ'].forEach(id=>$(id).addEventListener('input',buildPrompt));
+function siteFacts(){const {E}=S;let lo=1e9,hi=-1e9;for(const v of E){lo=Math.min(lo,v);hi=Math.max(hi,v);}
+  return 'Site: '+S.name+', centre '+S.lat.toFixed(5)+' N, '+S.lon.toFixed(5)+' E, a '+S.size+' x '+S.size+' m square. Ground from '+Math.max(0,Math.round(lo))+' to '+Math.round(hi)+' m above sea level. '
+    +S.bld.length+' buildings and '+S.roads.length+' roads mapped in OpenStreetMap.';}
+function buildPrompt(){if(!S)return;const task=$('aiTask').value,extra=$('aiQ').value.trim(),o=overlays.find(x=>x.id==$('aiOv').value);let p;
+  const schema='Answer with ONE JSON block (in ```json fences) exactly like this:\n{"features":[{"name":"short label","type":"area|line|point|building","color":"#RRGGBB","height":9,"points":[[x,y],[x,y],...]}],"notes":"anything else, in plain words"}\n'
+    +'- "points" are positions ON THE IMAGE as fractions: x from 0 (left edge) to 1 (right edge), y from 0 (top edge) to 1 (bottom edge).\n- area = closed outline (3+ points), line = path (2+ points), point = one point, building = footprint outline with "height" in metres.\n- Use the image\'s own colours where it has them. Keep outlines simple (4-20 points each).';
+  if(task==='ask')p='I am working on an architecture / landscape project. '+siteFacts()+'\n\nMy question: '+(extra||'(write your question here)')+'\n\nAnswer in plain words. If your answer includes things to draw on the site, also add a JSON block as below, with positions as fractions of the site square (x: 0 = west edge, 1 = east edge; y: 0 = north edge, 1 = south edge).\n'+schema.replace('ON THE IMAGE as fractions','as fractions of the site square');
+  else if(!o)p='Upload a plan or scheme first (+ Plan or + Scheme), then come back here.';
+  else p='I am attaching an image of my '+o.kind+' ("'+o.name+'") for this site. '+siteFacts()+'\n\n'+(task==='map'?'Please read the image and trace its main areas, paths and buildings.':'Please read the legend of the image and, for each legend colour, trace the areas or lines drawn in that colour. Use the legend text as the "name".')
+    +(extra?'\nExtra instructions: '+extra:'')+'\n\n'+schema;
+  $('aiPrompt').value=p;}
+$('aiCopy').onclick=async()=>{buildPrompt();try{await navigator.clipboard.writeText($('aiPrompt').value);$('aiCopy').textContent='Copied ✓';}catch(e){$('aiPrompt').select();$('aiCopy').textContent='Select & copy';}setTimeout(()=>$('aiCopy').textContent='Copy prompt',1600);};
+$('aiImg').onclick=async()=>{const o=overlays.find(x=>x.id==$('aiOv').value);if(!o){alertMsg('Upload a plan or scheme first.');return;}
+  try{const blob=await new Promise(r=>o.cv.toBlob(r,'image/png'));await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);$('aiImg').textContent='Image copied ✓';}
+  catch(e){$('aiImg').textContent='Attach the file yourself';}setTimeout(()=>$('aiImg').textContent='Copy image',2200);};
+function parseAnswer(txt){const m=txt.match(/```(?:json)?\s*([\s\S]*?)```/i);let s=m?m[1]:txt;const a=s.indexOf('{'),b=s.lastIndexOf('}');if(a<0||b<0)throw new Error('No JSON found in the answer.');return JSON.parse(s.slice(a,b+1));}
+$('aiApply').onclick=()=>{let js;try{js=parseAnswer($('aiAns').value);}catch(e){$('aiMsg').textContent='Could not read the answer: '+e.message+' Ask your AI to reply with the JSON block only.';return;}
+  const feats=(js.features||[]).filter(f=>Array.isArray(f.points)&&f.points.length);const task=$('aiTask').value,o=overlays.find(x=>x.id==$('aiOv').value);
+  if(!feats.length){$('aiMsg').textContent=js.notes?'AI notes: '+js.notes:'The answer had no features to draw.';return;}
+  const map2=(q)=>task==='ask'||!o?[(+q[0]-.5)*S.size,(.5-+q[1])*S.size]:imgToWorld(o,+q[0],+q[1]);
+  const L={name:(task==='ask'?'AI answer':'AI: '+(o?o.name:'layer'))+' #'+(aiLayers.length+1),on:true,notes:js.notes||'',
+    f:feats.map(f=>({name:String(f.name||'').slice(0,60),type:['area','line','point','building'].includes(f.type)?f.type:'area',color:/^#[0-9a-f]{6}$/i.test(f.color||'')?f.color:'#e8501a',height:+f.height||0,P:f.points.map(map2).filter(q=>isFinite(q[0])&&isFinite(q[1]))}))};
+  aiLayers.push(L);renderAiLayers();renderOverlays();buildWorld();makeLabels();$('aiMsg').textContent='Drawn: '+L.f.length+' features.'+(L.notes?' AI notes: '+L.notes:'');};
+$('aiClearLayers').onclick=()=>{aiLayers.length=0;renderAiLayers();renderOverlays();buildWorld();makeLabels();};
+function renderAiLayers(){const box=$('aiLayers');box.innerHTML='';
+  for(const L of aiLayers){const d=document.createElement('div');d.className='ovi';
+    const kinds={};L.f.forEach(f=>kinds[f.type]=(kinds[f.type]||0)+1);
+    d.innerHTML='<div class="row"><input type="checkbox" '+(L.on?'checked':'')+'><b>'+esc(L.name)+'</b><button class="b" aria-label="Remove">✕</button></div><div class="note">'+Object.entries(kinds).map(([k,n])=>n+' '+k+(n>1?'s':'')).join(', ')+'</div>';
+    d.querySelector('input').onchange=e=>{L.on=e.target.checked;renderOverlays();buildWorld();makeLabels();};
+    d.querySelector('button').onclick=()=>{aiLayers.splice(aiLayers.indexOf(L),1);renderAiLayers();renderOverlays();buildWorld();makeLabels();};box.appendChild(d);}}
+
+/* =====================  SUN, MOON & SHADOWS  ===================== */
+let sunPath,swDay=null,swDate='2026-06-21',swHour=10,swPlaying=false,swLast=0,moonKey='';
+const hourTags=[];let sunSphere,sunHalo,sunRay,sunRayGeo,moonSprite;
+function tzOffset(dateStr,h){   // hours ahead of UTC at the site for that date
+  if(S.tz){try{const [Y,M,D]=dateStr.split('-').map(Number),d=new Date(Date.UTC(Y,M-1,D,12));const s=new Intl.DateTimeFormat('en-US',{timeZone:S.tz,timeZoneName:'shortOffset'}).formatToParts(d).find(p=>p.type==='timeZoneName').value;
+      const m=s.match(/GMT([+-]\d+)(?::(\d+))?/);if(m)return +m[1]+(m[2]?Math.sign(+m[1])*m[2]/60:0);if(s==='GMT')return 0;}catch(e){}}
+  return Math.round(S.lon/15);}
+function solarPos(dateStr,hLocal){const [Y,M,Dd]=dateStr.split('-').map(Number),tz=tzOffset(dateStr),ut=hLocal-tz;
+  const jd=Date.UTC(Y,M-1,Dd)/86400000+2440587.5+ut/24,T=(jd-2451545)/36525;
+  const L0=((280.46646+T*(36000.76983+T*.0003032))%360+360)%360,Ma=357.52911+T*(35999.05029-.0001537*T),e=.016708634-T*(.000042037+.0000001267*T);
+  const Cc=Math.sin(Ma*rad)*(1.914602-T*(.004817+.000014*T))+Math.sin(2*Ma*rad)*(.019993-.000101*T)+Math.sin(3*Ma*rad)*.000289;
+  const om=125.04-1934.136*T,lam=L0+Cc-.00569-.00478*Math.sin(om*rad),eps=23+(26+(21.448-T*(46.815+T*(.00059-T*.001813)))/60)/60+.00256*Math.cos(om*rad);
+  const dec=Math.asin(Math.sin(eps*rad)*Math.sin(lam*rad)),y=Math.tan(eps*rad/2)**2;
+  const EoT=4/rad*(y*Math.sin(2*L0*rad)-2*e*Math.sin(Ma*rad)+4*e*y*Math.sin(Ma*rad)*Math.cos(2*L0*rad)-.5*y*y*Math.sin(4*L0*rad)-1.25*e*e*Math.sin(2*Ma*rad));
+  const tst=((ut*60+EoT+4*S.lon)%1440+1440)%1440,ha=(tst/4-180)*rad,la=S.lat*rad,cz=Math.sin(la)*Math.sin(dec)+Math.cos(la)*Math.cos(dec)*Math.cos(ha),zen=Math.acos(Math.max(-1,Math.min(1,cz)));
+  return {az:(Math.atan2(Math.sin(ha),Math.cos(ha)*Math.sin(la)-Math.tan(dec)*Math.cos(la))/rad+180+360)%360,el:90-zen/rad,tz};}
+function moonPos(dateStr,hLocal){const [Y,M,Dd]=dateStr.split('-').map(Number),d=Date.UTC(Y,M-1,Dd)/86400000+2440587.5+(hLocal-tzOffset(dateStr))/24-2451545;
+  const L=218.316+13.176396*d,Mm=134.963+13.064993*d,F=93.272+13.22935*d,lon=(L+6.289*Math.sin(Mm*rad))*rad,lat=5.128*Math.sin(F*rad)*rad,eps=23.4397*rad;
+  const ra=Math.atan2(Math.sin(lon)*Math.cos(eps)-Math.tan(lat)*Math.sin(eps),Math.cos(lon)),dec=Math.asin(Math.sin(lat)*Math.cos(eps)+Math.cos(lat)*Math.sin(eps)*Math.sin(lon));
+  const ha=(280.16+360.9856235*d+S.lon)*rad-ra,la=S.lat*rad,el=Math.asin(Math.sin(la)*Math.sin(dec)+Math.cos(la)*Math.cos(dec)*Math.cos(ha));
+  const az=(Math.atan2(Math.sin(ha),Math.cos(ha)*Math.sin(la)-Math.tan(dec)*Math.cos(la))/rad+180+360)%360;
+  const g=(357.529+.98560028*d)*rad,ls=(280.459+.98564736*d+1.915*Math.sin(g)+.02*Math.sin(2*g))*rad,elong=Math.acos(Math.cos(lon-ls)*Math.cos(lat));
+  return {az,el:el/rad,frac:(1-Math.cos(elong))/2,waxing:Math.sin(lon-ls)>0};}
+function sunTimes(ds){let rise=null,set=null,prev=solarPos(ds,0).el;for(let h=0;h<=24;h+=1/30){const el=solarPos(ds,h).el;if(prev<-.833&&el>=-.833)rise=h;if(prev>=-.833&&el<-.833)set=h;prev=el;}return {rise,set};}
+const hhmm=h=>{const m=Math.round(h*60);return String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0');};
+const DIR16=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'],dirName=a=>DIR16[Math.round((a%360+360)%360/22.5)%16];
+const sunVec=(az,el)=>new THREE.Vector3(Math.sin(az*rad)*Math.cos(el*rad),Math.cos(az*rad)*Math.cos(el*rad),Math.sin(el*rad));
+function moonTexture(frac,waxing){const cv=document.createElement('canvas');cv.width=cv.height=128;const g=cv.getContext('2d'),r=56,c=64;
+  g.fillStyle='rgba(60,70,95,.85)';g.beginPath();g.arc(c,c,r,0,7);g.fill();g.fillStyle='#f4f1e3';g.beginPath();const s=waxing?1:-1;g.arc(c,c,r,-Math.PI/2,Math.PI/2,s<0);
+  const k=1-2*frac;g.ellipse(c,c,Math.abs(k)*r,r,0,Math.PI/2,-Math.PI/2,(k>0)===(s>0));g.fill();return new THREE.CanvasTexture(cv);}
+function initSunObjects(){sunSphere=new THREE.Mesh(new THREE.SphereGeometry(S.size/60,20,14),new THREE.MeshBasicMaterial({color:0xffb300}));
+  sunHalo=new THREE.Mesh(new THREE.SphereGeometry(S.size/32,20,14),new THREE.MeshBasicMaterial({color:0xffcf4d,transparent:true,opacity:.28,depthWrite:false}));
+  sunRayGeo=new THREE.BufferGeometry();sunRayGeo.setAttribute('position',new THREE.Float32BufferAttribute(new Float32Array(6),3));sunRay=new THREE.Line(sunRayGeo,new THREE.LineBasicMaterial({color:0xffb300,transparent:true,opacity:.55}));
+  moonSprite=new THREE.Sprite(new THREE.SpriteMaterial({transparent:true,depthWrite:false}));moonSprite.scale.set(S.size/18,S.size/18,1);moonKey='';
+  scene.add(sunSphere,sunHalo,sunRay,moonSprite);[sunSphere,sunHalo,sunRay,moonSprite].forEach(o=>o.visible=false);
+  Object.assign(sun.shadow.camera,{left:-S.size*.75,right:S.size*.75,top:S.size*.75,bottom:-S.size*.75,near:10,far:20000});sun.shadow.camera.updateProjectionMatrix();}
+function buildDay(){const t=sunTimes(swDate),R=S.size*.45,Cn=new THREE.Vector3(0,0,elev(0,0)*EX),pts=[];
+  if(t.rise!=null&&t.set!=null)for(let h=t.rise;h<=t.set+1e-6;h+=1/30){const s=solarPos(swDate,h);pts.push({h,p:Cn.clone().add(sunVec(s.az,Math.max(s.el,0)).multiplyScalar(R))});}
+  swDay={date:swDate,EX,t,C:Cn,R,pts};
+  while(sunPath.children.length){const o=sunPath.children.pop();o.geometry&&o.geometry.dispose();}
+  hourTags.forEach(o=>o.el.remove());hourTags.length=0;if(!pts.length)return;
+  const arc=[];for(let i=0;i<pts.length-1;i++)arc.push(pts[i].p.x,pts[i].p.y,pts[i].p.z,pts[i+1].p.x,pts[i+1].p.y,pts[i+1].p.z);
+  const lg=new THREE.BufferGeometry();lg.setAttribute('position',new THREE.Float32BufferAttribute(arc,3));sunPath.add(new THREE.LineSegments(lg,new THREE.LineBasicMaterial({color:0xe39a12})));
+  const ring=[];for(let k=0;k<96;k++){const a1=k/96*2*Math.PI,a2=(k+1)/96*2*Math.PI;ring.push(Cn.x+Math.sin(a1)*R,Cn.y+Math.cos(a1)*R,Cn.z+1,Cn.x+Math.sin(a2)*R,Cn.y+Math.cos(a2)*R,Cn.z+1);}
+  const rg=new THREE.BufferGeometry();rg.setAttribute('position',new THREE.Float32BufferAttribute(ring,3));sunPath.add(new THREE.LineSegments(rg,new THREE.LineBasicMaterial({color:0xb07a1a,transparent:true,opacity:.45})));
+  for(let h=Math.ceil(t.rise/2)*2;h<=t.set;h+=2){const s=solarPos(swDate,h),p=Cn.clone().add(sunVec(s.az,Math.max(s.el,0)).multiplyScalar(R));const d=document.createElement('div');d.className='hourtag';d.textContent=String(h).padStart(2,'0');$('labels').appendChild(d);hourTags.push({el:d,p});}}
+function updateSun(){const on=$('tSun').checked;
+  if(!on){sun.castShadow=false;sun.intensity=.78;sun.color.set(0xffffff);sun.position.set(-1,1.4,1.6);sun.target.position.set(0,0,0);hemi.intensity=.62;hemi.color.set(0xffffff);hemi.groundColor.set(0x8a8f7a);
+    sunPath.visible=false;[sunSphere,sunHalo,sunRay,moonSprite].forEach(o=>o.visible=false);renderer.setClearColor(new THREE.Color(getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()||'#f3f2ed'));$('swSunInfo').textContent='';return;}
+  if(!swDay||swDay.date!==swDate||swDay.EX!==EX)buildDay();
+  const Cn=swDay.C,p=solarPos(swDate,swHour),m=moonPos(swDate,swHour),t=swDay.t,day=Math.max(0,Math.min(1,(p.el+6)/12));
+  sunPath.visible=$('tPath').checked;sun.target.position.copy(Cn);
+  const DAY=C('#f3f2ed'),DUSK=C('#5b5f7a'),NIGHT=C('#0b1322');renderer.setClearColor(p.el>0?DAY.lerp(DUSK,Math.max(0,1-p.el/8)*.35):DUSK.clone().lerp(NIGHT,Math.min(1,-p.el/6)));
+  if(p.el>0){sun.position.copy(Cn).addScaledVector(sunVec(p.az,p.el),8000);sun.castShadow=true;sun.intensity=.45+.55*Math.min(1,Math.sin(p.el*rad)*2.2);const w=Math.max(0,1-p.el/20);sun.color.setRGB(1,1-.18*w,1-.38*w);hemi.intensity=.25+.35*day;hemi.color.set(0xffffff);hemi.groundColor.set(0x8a8f7a);}
+  else if(m.el>0){sun.position.copy(Cn).addScaledVector(sunVec(m.az,m.el),8000);sun.castShadow=true;sun.intensity=(.14+.32*m.frac)*Math.min(1,Math.sin(m.el*rad)*3)*(1-day);sun.color.set(0xa9bbff);hemi.intensity=.2+.4*day;hemi.color.set(0x7d8fc4);hemi.groundColor.set(0x1b2333);}
+  else{sun.castShadow=false;sun.intensity=0;hemi.intensity=.2+.4*day;hemi.color.set(0x7d8fc4);hemi.groundColor.set(0x1b2333);}
+  const show=p.el>-.5&&swDay.pts.length;[sunSphere,sunHalo,sunRay].forEach(o=>o.visible=show);
+  if(show){const sp=Cn.clone().add(sunVec(p.az,Math.max(p.el,0)).multiplyScalar(swDay.R));sunSphere.position.copy(sp);sunHalo.position.copy(sp);sunRayGeo.attributes.position.array.set([sp.x,sp.y,sp.z,Cn.x,Cn.y,Cn.z]);sunRayGeo.attributes.position.needsUpdate=true;}
+  moonSprite.visible=m.el>-.5&&day<.9;if(moonSprite.visible){const key=swDate+(m.frac*20|0)+m.waxing;if(key!==moonKey){moonKey=key;moonSprite.material.map=moonTexture(m.frac,m.waxing);moonSprite.material.needsUpdate=true;}moonSprite.position.copy(Cn.clone().add(sunVec(m.az,Math.max(m.el,0)).multiplyScalar(swDay.R)));}
+  $('swSunInfo').textContent=(p.el>0?'Sun '+Math.round(p.el)+'° high, from the '+dirName(p.az):p.el>-6?'Twilight':'Night')+(m.el>0?' · moon '+Math.round(m.el)+'° high, '+Math.round(m.frac*100)+'% lit':'')
+    +' · sunrise '+(t.rise!=null?hhmm(t.rise):'–')+' · sunset '+(t.set!=null?hhmm(t.set):'–')+' · UTC'+(p.tz>=0?'+':'')+p.tz+(S.tz?' ('+S.tz+')':' (estimated)')+'. Drag the sun along its arc.';}
+let sunDrag=false;
+addEventListener('pointerdown',e=>{if(!renderer||e.target!==renderer.domElement||!$('tSun').checked||!sunSphere||!sunSphere.visible||!swDay)return;const [x,y]=scr(sunSphere.position.x,sunSphere.position.y,sunSphere.position.z);
+  if(Math.hypot(x-e.clientX,y-e.clientY)>(e.pointerType==='touch'?36:24))return;sunDrag=true;controls.enabled=false;swPlaying=false;$('swPlay').textContent='▶ Play';document.body.classList.add('dragsun');},true);
+addEventListener('pointermove',e=>{if(!sunDrag){if(sunSphere&&sunSphere.visible&&$('tSun').checked&&renderer&&e.target===renderer.domElement){const [x,y]=scr(sunSphere.position.x,sunSphere.position.y,sunSphere.position.z);document.body.classList.toggle('oversun',Math.hypot(x-e.clientX,y-e.clientY)<24);}return;}
+  let best=null,bd=1e9;for(const q of swDay.pts){const [x,y]=scr(q.p.x,q.p.y,q.p.z),d=Math.hypot(x-e.clientX,y-e.clientY);if(d<bd){bd=d;best=q.h;}}if(best!=null){$('swTime').value=best;syncSW();}});
+addEventListener('pointerup',()=>{if(sunDrag){sunDrag=false;controls.enabled=!moveOverlay.active;document.body.classList.remove('dragsun');}});
+
+/* =====================  WIND  ===================== */
+let WG,OCC,SHEL,scv,stex,shelterMesh,streaks,sgeo,spos,scol,PX,PY,PA,PL;const NP=1500;let windState={};
+function initWind(){const c=4;WG={x0:-S.W/2,y0:-S.W/2,x1:S.W/2,y1:S.W/2,c};WG.nx=Math.ceil(S.W/c);WG.ny=WG.nx;OCC=new Float32Array(WG.nx*WG.ny);SHEL=new Float32Array(WG.nx*WG.ny).fill(1);
+  scv=document.createElement('canvas');scv.width=WG.nx;scv.height=WG.ny;stex=new THREE.CanvasTexture(scv);
+  const g=new THREE.BufferGeometry();g.setAttribute('position',tg.attributes.position);g.setIndex(tg.index);g.setAttribute('uv',tg.attributes.uv);
+  shelterMesh=new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:stex,transparent:true,depthWrite:false}));shelterMesh.renderOrder=3;shelterMesh.visible=false;scene.add(shelterMesh);
+  PX=new Float32Array(NP);PY=new Float32Array(NP);PA=new Float32Array(NP);PL=new Float32Array(NP);spos=new Float32Array(NP*6);scol=new Float32Array(NP*6);
+  sgeo=new THREE.BufferGeometry();sgeo.setAttribute('position',new THREE.BufferAttribute(spos,3));sgeo.setAttribute('color',new THREE.BufferAttribute(scol,3));
+  streaks=new THREE.LineSegments(sgeo,new THREE.LineBasicMaterial({vertexColors:true}));streaks.frustumCulled=false;streaks.visible=false;scene.add(streaks);
+  for(let k=0;k<NP;k++){respawn(k);PA[k]=Math.random()*PL[k];}windState={occ:false};}
+function buildOcc(){OCC.fill(0);const put=(p,h)=>{const xs=p.map(q=>q[0]),ys=p.map(q=>q[1]);
+    for(let j=Math.max(0,Math.floor((Math.min(...ys)-WG.y0)/WG.c));j<=Math.min(WG.ny-1,Math.floor((Math.max(...ys)-WG.y0)/WG.c));j++)
+      for(let i=Math.max(0,Math.floor((Math.min(...xs)-WG.x0)/WG.c));i<=Math.min(WG.nx-1,Math.floor((Math.max(...xs)-WG.x0)/WG.c));i++){const x=WG.x0+(i+.5)*WG.c,y=WG.y0+(j+.5)*WG.c;if(ptInPoly(x,y,p))OCC[j*WG.nx+i]=Math.max(OCC[j*WG.nx+i],h);}};
+  for(const b of S.bld)put(b.p,bHeight(b));for(const L of aiLayers)if(L.on)for(const f of L.f)if(f.type==='building')put(f.P,f.height||9);}
+function buildShelter(){const a=(windState.from+180)*rad,dx=Math.sin(a),dy=Math.cos(a);
+  for(let j=0;j<WG.ny;j++)for(let i=0;i<WG.nx;i++){const k=j*WG.nx+i;if(OCC[k]>0){SHEL[k]=0;continue;}const x=WG.x0+(i+.5)*WG.c,y=WG.y0+(j+.5)*WG.c;let f=1;
+    for(let d=WG.c;d<=80;d+=WG.c){const ii=Math.floor((x-dx*d-WG.x0)/WG.c),jj=Math.floor((y-dy*d-WG.y0)/WG.c);if(ii<0||jj<0||ii>=WG.nx||jj>=WG.ny)break;const h=OCC[jj*WG.nx+ii];if(h>0&&d<=7*h)f=Math.min(f,.18+.82*(d/(7*h)));}SHEL[k]=f;}
+  const g=scv.getContext('2d'),im=g.createImageData(WG.nx,WG.ny);
+  for(let j=0;j<WG.ny;j++)for(let i=0;i<WG.nx;i++){const f=SHEL[j*WG.nx+i],o=((WG.ny-1-j)*WG.nx+i)*4;if(f<.9&&f>0){im.data[o]=28;im.data[o+1]=92;im.data[o+2]=168;im.data[o+3]=Math.round(Math.min(1,(1-f)*1.25)*215);}}
+  g.putImageData(im,0,0);stex.needsUpdate=true;}
+const shelAt=(x,y)=>{const i=Math.floor((x-WG.x0)/WG.c),j=Math.floor((y-WG.y0)/WG.c);return(i<0||j<0||i>=WG.nx||j>=WG.ny)?1:SHEL[j*WG.nx+i];};
+function respawn(k){PX[k]=WG.x0+Math.random()*(WG.x1-WG.x0);PY[k]=WG.y0+Math.random()*(WG.y1-WG.y0);PA[k]=0;PL[k]=2+Math.random()*4;}
+const cFast=C('#123f7a'),cSlow=C('#8fb8e0'),ctmp=new THREE.Color();
+function stepWind(dt){if(!streaks||!streaks.visible)return;const a=(windState.from+180)*rad,dx=Math.sin(a),dy=Math.cos(a),v=windState.spd*9*(S.size/1000);
+  for(let k=0;k<NP;k++){let f=shelAt(PX[k],PY[k]);if(f===0){respawn(k);f=1;}PX[k]+=dx*v*f*dt;PY[k]+=dy*v*f*dt;PA[k]+=dt;
+    if(PA[k]>PL[k]||PX[k]<WG.x0||PX[k]>WG.x1||PY[k]<WG.y0||PY[k]>WG.y1)respawn(k);
+    const len=(12+30*f*Math.min(1.5,windState.spd/4))*(S.size/1000),x=PX[k],y=PY[k],z=gz(x,y)+7,o=k*6;
+    spos[o]=x-dx*len;spos[o+1]=y-dy*len;spos[o+2]=z;spos[o+3]=x;spos[o+4]=y;spos[o+5]=z;const fade=Math.min(1,PA[k]*2,(PL[k]-PA[k])*2);
+    ctmp.copy(cSlow).lerp(cFast,f).lerp(C('#f5f5f3'),1-fade);scol[o+3]=ctmp.r;scol[o+4]=ctmp.g;scol[o+5]=ctmp.b;scol[o]=.96;scol[o+1]=.96;scol[o+2]=.95;}
+  sgeo.attributes.position.needsUpdate=true;sgeo.attributes.color.needsUpdate=true;}
+function updateWind(){const on=$('tWind').checked;streaks.visible=shelterMesh.visible=on;$('swWindBox').hidden=!on;if(!on)return;
+  if(!S.wind){$('swWindInfo').textContent='No wind records for this site. Pick a test direction to see shelter behind buildings.';}
+  if(!windState.occ){buildOcc();windState.occ=true;}
+  const b=S.wind?S.wind[+swDate.slice(5,7)-1][Math.min(7,Math.floor(swHour/3))]:null,pick=$('swDir').value;let from,spd,note;
+  if(b){const k=b.f.indexOf(Math.max(...b.f));if(pick==='auto'){from=k*22.5;spd=b.s[k]||b.mean;note='Typical at this month and time: most often from the '+DIR16[k]+' ('+Math.round(b.f[k]*100)+'% of hours), '+spd.toFixed(1)+' m/s';}
+    else{from=+pick;const kk=Math.round(from/22.5)%16;spd=b.s[kk]||b.mean;note='Testing wind from the '+DIR16[kk]+': '+spd.toFixed(1)+' m/s';}note+=' · average '+b.mean.toFixed(1)+' m/s. '+S.windSrc+'.';}
+  else{from=pick==='auto'?270:+pick;spd=3.5;note=note||'Assumed 3.5 m/s.';}
+  const changed=from!==windState.from;windState.from=from;windState.spd=spd;if(changed)buildShelter();
+  const rk=swDate.slice(5,7)+'|'+Math.floor(swHour/3)+'|'+pick;if(rk===windState.rk&&!changed)return;windState.rk=rk;$('swWindInfo').textContent=note+' Blue: sheltered air behind buildings.';drawRose(b,from);}
+function drawRose(b,from){if(!b){$('swRose').innerHTML='';return;}const Sz=170,c=Sz/2,Rm=c-18,mx=Math.max(...b.f)||1;let svg='<svg viewBox="0 0 '+Sz+' '+Sz+'" width="100%" style="max-width:190px;display:block;margin:auto">';
+  for(const r of [.33,.66,1])svg+='<circle cx="'+c+'" cy="'+c+'" r="'+(Rm*r).toFixed(1)+'" fill="none" stroke="#d8d4ca"/>';
+  for(let k=0;k<16;k++){const a0=(k*22.5-9)*rad,a1=(k*22.5+9)*rad,r=Rm*Math.sqrt(b.f[k]/mx);if(r<1)continue;const sp=b.s[k],col=sp>=5?'#123f7a':sp>=3.5?'#2c6aa8':sp>=2?'#6a9fd1':'#a9c8e8',sel=Math.round(from/22.5)%16===k;
+    svg+='<path d="M'+c+','+c+' L'+(c+Math.sin(a0)*r).toFixed(1)+','+(c-Math.cos(a0)*r).toFixed(1)+' A'+r.toFixed(1)+','+r.toFixed(1)+' 0 0 1 '+(c+Math.sin(a1)*r).toFixed(1)+','+(c-Math.cos(a1)*r).toFixed(1)+' Z" fill="'+col+'" stroke="'+(sel?'#d0342c':'#fff')+'" stroke-width="'+(sel?2:.6)+'"/>';}
+  for(const [t,a] of [['N',0],['E',90],['S',180],['W',270]])svg+='<text x="'+(c+Math.sin(a*rad)*(Rm+10)).toFixed(1)+'" y="'+(c-Math.cos(a*rad)*(Rm+10)+4).toFixed(1)+'" text-anchor="middle" font-size="11" fill="#5a6866">'+t+'</text>';
+  $('swRose').innerHTML=svg+'</svg><div class="rosekey"><span style="background:#a9c8e8"></span>&lt;2<span style="background:#6a9fd1"></span>2–3.5<span style="background:#2c6aa8"></span>3.5–5<span style="background:#123f7a"></span>&gt;5 m/s</div>';}
+function syncSW(){if(!S||!sunPath)return;swDate=$('swDate').value||swDate;swHour=+$('swTime').value;$('swTimeV').textContent=hhmm(swHour);$('swBox').hidden=!($('tSun').checked||$('tWind').checked);updateSun();updateWind();}
+['tSun','tWind','tPath','swDate','swTime','swDir'].forEach(id=>$(id).addEventListener('input',syncSW));
+document.querySelectorAll('#swQuick button').forEach(b=>b.onclick=()=>{$('swDate').value=swDate.slice(0,4)+'-'+b.dataset.d;syncSW();});
+$('swPlay').onclick=()=>{swPlaying=!swPlaying;$('swPlay').textContent=swPlaying?'❚❚ Pause':'▶ Play';if(swPlaying&&!$('tSun').checked&&!$('tWind').checked)$('tSun').checked=true;syncSW();};
+function tick(now){const dt=Math.min(.1,(now-(swLast||now))/1000);swLast=now;if(swPlaying){let h=+$('swTime').value+dt*.9;if(h>24)h=0;$('swTime').value=h;syncSW();}stepWind(dt);}
+
+/* =====================  SECTION  ===================== */
+let secGroup,secA=null,secB=null,secVex=1;const secTags=['A','A′'].map(t=>{const d=document.createElement('div');d.className='sectag';d.textContent=t;d.hidden=true;$('labels').appendChild(d);return d;});
+$('secBtn').onclick=()=>{secA=secB=null;secDraw();$('secCard').hidden=true;$('secBtn').textContent='Click start point A…';setTool(p=>{if(!secA){secA=p;secDraw();$('secBtn').textContent='Click end point A′…';return;}secB=p;setTool(null);resetButtons();secDraw();});};
+function secClear(){secA=secB=null;secDraw();$('secCard').hidden=true;}
+$('secClear').onclick=secClear;$('secClose').onclick=secClear;
+document.querySelectorAll('#secCard [data-v]').forEach(b=>b.onclick=()=>{secVex=+b.dataset.v;document.querySelectorAll('#secCard [data-v]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));if(secB)secProfile();});
+function secDraw(){if(!secGroup)return;while(secGroup.children.length){const o=secGroup.children.pop();o.geometry&&o.geometry.dispose();}if(!secA)return;
+  const red=new THREE.MeshBasicMaterial({color:0xd0342c}),ph=S.size/40;
+  for(const P of [secA,secB]){if(!P)continue;const m=new THREE.Mesh(new THREE.CylinderGeometry(ph/20,ph/20,ph,8),red);m.rotation.x=Math.PI/2;m.position.set(P[0],P[1],gz(P[0],P[1])+ph/2);secGroup.add(m);}
+  if(!secB)return;const L=Math.hypot(secB[0]-secA[0],secB[1]-secA[1]),n=Math.max(2,Math.ceil(L/3)),P=[],I=[];
+  for(let i=0;i<=n;i++){const t=i/n,x=secA[0]+(secB[0]-secA[0])*t,y=secA[1]+(secB[1]-secA[1])*t,z=gz(x,y);P.push(x,y,z+.3,x,y,z+S.size/22);if(i){const a=(i-1)*2;I.push(a,a+2,a+3,a,a+3,a+1);}}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setIndex(I);
+  const w=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:0xd0342c,transparent:true,opacity:.16,side:THREE.DoubleSide,depthWrite:false}));w.renderOrder=5;secGroup.add(w);secProfile();}
+function secProfile(){const A=secA,B=secB,L=Math.hypot(B[0]-A[0],B[1]-A[1]);if(L<2)return;const N=Math.min(2400,Math.max(200,Math.ceil(L/.5))),ds=L/N,ux=(B[0]-A[0])/L,uy=(B[1]-A[1])/L;
+  const list=S.bld.map(b=>({p:b.p,top:b.top||bTop(b.p,bHeight(b)).top,col:'#e4e2dc'}));for(const Lr of aiLayers)if(Lr.on)for(const f of Lr.f)if(f.type==='building')list.push({p:f.P,top:bTop(f.P,f.height||9).top,col:f.color});
+  for(const o of list){const xs=o.p.map(q=>q[0]),ys=o.p.map(q=>q[1]);o.bb=[Math.min(...xs),Math.max(...xs),Math.min(...ys),Math.max(...ys)];}
+  const bl=list.filter(o=>!(Math.max(A[0],B[0])<o.bb[0]-1||Math.min(A[0],B[0])>o.bb[1]+1||Math.max(A[1],B[1])<o.bb[2]-1||Math.min(A[1],B[1])>o.bb[3]+1));
+  const ground=[],cover=[];for(let i=0;i<=N;i++){const s=i*ds,x=A[0]+ux*s,y=A[1]+uy*s;ground.push(elev(x,y));let best=null;for(const o of bl){if(x<o.bb[0]||x>o.bb[1]||y<o.bb[2]||y>o.bb[3]||!ptInPoly(x,y,o.p))continue;if(!best||o.top>best.top)best=o;}cover.push(best);}
+  const runs=[];let cur=null;for(let i=0;i<=N;i++){const c=cover[i];if(c&&cur&&cur.o===c){cur.i1=i;}else{if(cur)runs.push(cur);cur=c?{o:c,i0:i,i1:i}:null;}}if(cur)runs.push(cur);
+  let zmin=Math.min(...ground),zmax=Math.max(...ground,...runs.map(r=>r.o.top));zmin=Math.floor((zmin-8)/5)*5;zmax=Math.ceil((zmax+6)/5)*5;
+  const Wd=1000,ml=48,mr=16,mt=26,mb=30,k=(Wd-ml-mr)/L,v=secVex,Hd=Math.max(140,mt+mb+(zmax-zmin)*k*v),X=s=>(ml+s*k).toFixed(1),Y=z=>(mt+(zmax-z)*k*v).toFixed(1);
+  let svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+Wd+' '+Hd.toFixed(0)+'" width="100%" style="display:block;background:#fafaf7"><defs><pattern id="earth" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" stroke="#b9ad96"/></pattern></defs>';
+  const zs=[1,2,5,10,20,25,50].find(s=>(zmax-zmin)/s<=8)||100;for(let z=Math.ceil(zmin/zs)*zs;z<=zmax;z+=zs)svg+='<line x1="'+ml+'" x2="'+(Wd-mr)+'" y1="'+Y(z)+'" y2="'+Y(z)+'" stroke="#e3e0d8"/><text x="'+(ml-6)+'" y="'+(+Y(z)+4)+'" text-anchor="end" font-size="11" fill="#6b6b66" font-family="monospace">'+z+'</text>';
+  for(const r of runs){const s0=r.i0*ds,s1=r.i1*ds,g0=ground[r.i0],g1=ground[r.i1];svg+='<path d="M'+X(s0)+','+Y(g0)+' L'+X(s0)+','+Y(r.o.top)+' L'+X(s1)+','+Y(r.o.top)+' L'+X(s1)+','+Y(g1)+' Z" fill="'+r.o.col+'" stroke="#111"/>';}
+  let gp='M'+X(0)+','+Y(zmin);ground.forEach((z,i)=>gp+=' L'+X(i*ds)+','+Y(z));gp+=' L'+X(L)+','+Y(zmin)+' Z';svg+='<path d="'+gp+'" fill="#ece6d8"/><path d="'+gp+'" fill="url(#earth)"/>';
+  let gl='';ground.forEach((z,i)=>gl+=(i?' L':'M')+X(i*ds)+','+Y(z));svg+='<path d="'+gl+'" fill="none" stroke="#111" stroke-width="2"/>';
+  const ss=[10,20,25,50,100,200,250,500].find(s=>L/s<=12)||1000;for(let s=0;s<=L+1e-6;s+=ss)svg+='<line x1="'+X(s)+'" x2="'+X(s)+'" y1="'+(Hd-mb)+'" y2="'+(Hd-mb+5)+'" stroke="#555"/><text x="'+X(s)+'" y="'+(Hd-mb+17)+'" text-anchor="middle" font-size="11" fill="#6b6b66" font-family="monospace">'+s+' m</text>';
+  svg+='<text x="'+X(0)+'" y="16" font-size="15" font-weight="700" fill="#d0342c">A</text><text x="'+X(L)+'" y="16" text-anchor="end" font-size="15" font-weight="700" fill="#d0342c">A′</text></svg>';
+  $('secSvg').innerHTML=svg;$('secInfo').textContent='Length '+Math.round(L)+' m · ground '+Math.round(Math.min(...ground))+'–'+Math.round(Math.max(...ground))+' m · vertical '+v+'×';$('secCard').hidden=false;secDraw.last={L,v};}
+function saveBlob(name,blob){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);}
+function secSvgText(){const el=$('secSvg').querySelector('svg');if(!el)return null;const c=el.cloneNode(true);c.removeAttribute('style');c.setAttribute('width',c.viewBox.baseVal.width);c.setAttribute('height',c.viewBox.baseVal.height);return new XMLSerializer().serializeToString(c);}
+$('secSvgBtn').onclick=()=>{const t=secSvgText();if(t)saveBlob('section-'+Math.round(secDraw.last.L)+'m.svg',new Blob([t],{type:'image/svg+xml'}));};
+$('secPng').onclick=()=>{const t=secSvgText();if(!t)return;const el=$('secSvg').querySelector('svg'),w=el.viewBox.baseVal.width,h=el.viewBox.baseVal.height,im=new Image();
+  im.onload=()=>{const cv=document.createElement('canvas');cv.width=w*3;cv.height=h*3;const g=cv.getContext('2d');g.fillStyle='#fafaf7';g.fillRect(0,0,cv.width,cv.height);g.drawImage(im,0,0,cv.width,cv.height);cv.toBlob(b=>saveBlob('section-'+Math.round(secDraw.last.L)+'m.png',b));};
+  im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(t);};
+
+/* =====================  AREA  ===================== */
+let arGroup,arPts=[],arDone=false,arSummary='';
+$('arBtn').onclick=()=>{arPts=[];arDone=false;arDraw();$('arCard').hidden=true;$('arBtn').textContent='Click points… (first point closes)';$('arFinish').disabled=false;
+  setTool((p,e)=>{if(arPts.length>=3){const [x,y]=scr(arPts[0][0],arPts[0][1],gz(arPts[0][0],arPts[0][1]));if(Math.hypot(x-e.clientX,y-e.clientY)<(e.pointerType==='touch'?28:14)){arFinish();return;}}arPts.push(p);arDraw();});};
+$('arFinish').onclick=()=>arFinish();$('arClear').onclick=()=>{arPts=[];arDone=false;setTool(null);resetButtons();arDraw();$('arCard').hidden=true;};$('arClose').onclick=$('arClear').onclick;
+addEventListener('dblclick',e=>{if(renderer&&e.target===renderer.domElement&&!arDone&&arPts.length>=3)arFinish();});
+['arSlope','arZones'].forEach(id=>$(id).onchange=arDraw);['arDen','arCls'].forEach(id=>$(id).oninput=()=>{$(id+'V').textContent=$(id).value;arDraw();});
+function arFinish(){if(arPts.length<3)return;arDone=true;setTool(null);resetButtons();arDraw();arReport();}
+function arDraw(){if(!arGroup)return;while(arGroup.children.length){const o=arGroup.children.pop();o.geometry&&o.geometry.dispose();}
+  renderOverlays();if(!arPts.length)return;const red=new THREE.MeshBasicMaterial({color:0xd0342c}),ph=S.size/100;
+  for(const P of arPts){const m=new THREE.Mesh(new THREE.CylinderGeometry(ph/10,ph/10,ph,8),red);m.rotation.x=Math.PI/2;m.position.set(P[0],P[1],gz(P[0],P[1])+ph/2);arGroup.add(m);}
+  const Ls=[],ring=arDone?[...arPts,arPts[0]]:arPts;for(let i=0;i<ring.length-1;i++){const a=ring[i],b=ring[i+1],n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/3));
+    for(let k=0;k<n;k++){const x0=a[0]+(b[0]-a[0])*k/n,y0=a[1]+(b[1]-a[1])*k/n,x1=a[0]+(b[0]-a[0])*(k+1)/n,y1=a[1]+(b[1]-a[1])*(k+1)/n;Ls.push(x0,y0,gz(x0,y0)+1.2,x1,y1,gz(x1,y1)+1.2);}}
+  const lg=new THREE.BufferGeometry();lg.setAttribute('position',new THREE.Float32BufferAttribute(Ls,3));arGroup.add(new THREE.LineSegments(lg,new THREE.LineBasicMaterial({color:0xd0342c})));
+  if(arDone&&$('arSlope').checked)arArrows();if(arDone&&!$('arZones').checked)$('slLegend').innerHTML=$('arSlope').checked?'<div class="zleg">Arrows point downhill: <span><i style="background:#3f8f4a"></i>under 5%</span><span><i style="background:#e0a020"></i>5–15%</span><span><i style="background:#c0392b"></i>over 15%</span></div>':'';}
+const ZR=['#2e7d32','#7cb342','#cddc39','#ffeb3b','#ffb300','#fb8c00','#e53935','#8e24aa'].map(h=>C(h));
+const zcol=t=>{const k=t*(ZR.length-1),i=Math.min(ZR.length-2,Math.floor(k));return ZR[i].clone().lerp(ZR[i+1],k-i);};
+function arZones(toPx,k){const P=arPts,xs=P.map(q=>q[0]),ys=P.map(q=>q[1]),st=Math.max(2,1/k);const cells=[];let mx=0;
+  for(let y=Math.min(...ys);y<=Math.max(...ys);y+=st)for(let x=Math.min(...xs);x<=Math.max(...xs);x+=st){if(!ptInPoly(x+st/2,y+st/2,P))continue;const cx=x+st/2,cy=y+st/2,sl=Math.hypot((elev(cx+4,cy)-elev(cx-4,cy))/8,(elev(cx,cy+4)-elev(cx,cy-4))/8)*100;cells.push([x,y,sl]);mx=Math.max(mx,sl);}
+  const n=+$('arCls').value,step=Math.max(1,Math.ceil(mx/n)),cnt=Array(n).fill(0),cols=[...Array(n)].map((_,i)=>zcol(n===1?0:i/(n-1)));dctx.save();dctx.globalAlpha=.62;
+  for(const [x,y,sl] of cells){const c=Math.min(n-1,Math.floor(sl/step));cnt[c]++;dctx.fillStyle='#'+cols[c].getHexString();const [px,py]=toPx(x,y+st);dctx.fillRect(px,py,st*k+.6,st*k+.6);}dctx.restore();
+  let h='<div class="zleg">';for(let i=0;i<n;i++)h+='<span><i style="background:#'+cols[i].getHexString()+'"></i>'+i*step+'–'+(i+1)*step+'% · '+fmt(cnt[i]*st*st)+' m²</span>';$('slLegend').innerHTML=h+'</div>';}
+function arArrows(){const P=arPts,A=polyArea(P),xs=P.map(q=>q[0]),ys=P.map(q=>q[1]),sp=Math.max(4,Math.sqrt(A)/[5,8,12,17,24][+$('arDen').value-1]),acc=new Acc(),dark=$('arZones').checked?C('#1d1d1d'):null;
+  const SC=[[.05,C('#3f8f4a')],[.15,C('#e0a020')],[9,C('#c0392b')]],zAt=(x,y)=>gz(x,y)+1.6;
+  for(let y=Math.min(...ys)+sp/2;y<Math.max(...ys);y+=sp)for(let x=Math.min(...xs)+sp/2;x<Math.max(...xs);x+=sp){if(!ptInPoly(x,y,P))continue;
+    const gx=(elev(x+2,y)-elev(x-2,y))/4,gy=(elev(x,y+2)-elev(x,y-2))/4,sl=Math.hypot(gx,gy),col=dark||SC.find(c=>sl<c[0])[1];if(sl<.01)continue;
+    const dx=-gx/sl,dy=-gy/sl,nx=-dy,ny=dx,L=sp*Math.min(.9,.45+sl*2.2),w=sp*.085,hw=sp*.22,hl=L*.4,tail=[x-dx*L/2,y-dy*L/2],tip=[x+dx*L/2,y+dy*L/2],neck=[tip[0]-dx*hl,tip[1]-dy*hl];
+    const v=(q,o)=>[q[0]+nx*o,q[1]+ny*o,zAt(q[0]+nx*o,q[1]+ny*o)];acc.quad(v(tail,w),v(tail,-w),v(neck,-w),v(neck,w),col);acc.tri(v(neck,hw),v(neck,-hw),[tip[0],tip[1],zAt(tip[0],tip[1])],col);}
+  if(acc.p.length){const m=acc.mesh(new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));m.renderOrder=4;arGroup.add(m);}}
+function lenInside(line,P){let L=0;for(let i=0;i<line.length-1;i++){const a=line[i],b=line[i+1],d=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.ceil(d/2));for(let k=0;k<n;k++){const t=(k+.5)/n;if(ptInPoly(a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,P))L+=d/n;}}return L;}
+function arReport(){const P=arPts,A=polyArea(P);let per=0,span=0;for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length];per+=Math.hypot(b[0]-a[0],b[1]-a[1]);for(let j=i+1;j<P.length;j++)span=Math.max(span,Math.hypot(P[j][0]-a[0],P[j][1]-a[1]));}
+  const ax=axisOf(P),xs=P.map(q=>q[0]),ys=P.map(q=>q[1]),bx0=Math.min(...xs),bx1=Math.max(...xs),by0=Math.min(...ys),by1=Math.max(...ys),st=Math.max(2,Math.sqrt(A/30000)),cell=st*st,Sm=[];
+  for(let y=by0+st/2;y<by1;y+=st)for(let x=bx0+st/2;x<bx1;x+=st)if(ptInPoly(x,y,P))Sm.push([x,y]);
+  let zmin=1e9,zmax=-1e9,zs=0,slS=0,slM=0,surf=0;const asp=Array(8).fill(0);
+  for(const [x,y] of Sm){const z=elev(x,y),gx=(elev(x+1,y)-elev(x-1,y))/2,gy=(elev(x,y+1)-elev(x,y-1))/2,sl=Math.hypot(gx,gy);zmin=Math.min(zmin,z);zmax=Math.max(zmax,z);zs+=z;slS+=sl;slM=Math.max(slM,sl);surf+=cell*Math.sqrt(1+gx*gx+gy*gy);if(sl>.02)asp[Math.round(((Math.atan2(-gx,-gy)/rad)+360)%360/45)%8]++;}
+  const nS=Math.max(Sm.length,1),facing=asp.some(v=>v)?['N','NE','E','SE','S','SW','W','NW'][asp.indexOf(Math.max(...asp))]:'flat';
+  let bn=0,bf=0,bh=0;for(const b of S.bld){const cx=b.p.reduce((s,q)=>s+q[0],0)/b.p.length,cy=b.p.reduce((s,q)=>s+q[1],0)/b.p.length;if(!ptInPoly(cx,cy,P))continue;const a=polyArea(b.p);bn++;bf+=a;bh+=bHeight(b)*a;}
+  let rl=0;for(const r of S.roads)rl+=lenInside(r.p,P);
+  const soilIn=S.soil?S.soil.cells.filter(c=>c.ok&&ptInPoly(c.x,c.y,P)):[];
+  const osm=[];for(const f of S.osmf){if(f.g==='pt'){if(ptInPoly(f.p[0][0],f.p[0][1],P))osm.push({t:f.t,n:f.n,v:''});}else if(f.g==='line'){const l=lenInside(f.p,P);if(l>2)osm.push({t:f.t,n:f.n,v:fmt(l)+' m inside'});}
+    else{const fx=f.p.map(q=>q[0]),fy=f.p.map(q=>q[1]);if(Math.max(...fx)<bx0||Math.min(...fx)>bx1||Math.max(...fy)<by0||Math.min(...fy)>by1)continue;let n=0;for(const [x,y] of Sm)if(ptInPoly(x,y,f.p))n++;if(n)osm.push({t:f.t,n:f.n,v:fmt(n*cell)+' m² inside'});}}
+  const cx=xs.reduce((s,v)=>s+v,0)/xs.length,cy=ys.reduce((s,v)=>s+v,0)/ys.length,[la,lo]=S.xy2ll(cx,cy),zoomM=Math.max(span*1.6,300);
+  const links=[['Google Maps','https://www.google.com/maps/@'+la.toFixed(6)+','+lo.toFixed(6)+','+Math.max(15,Math.min(20,Math.round(Math.log2(40000000/zoomM))))+'z/data=!3m1!1e3'],['Google Earth','https://earth.google.com/web/@'+la.toFixed(6)+','+lo.toFixed(6)+',60a,'+Math.round(zoomM*1.5)+'d,35y,0h,45t,0r'],['OpenStreetMap','https://www.openstreetmap.org/?mlat='+la.toFixed(6)+'&mlon='+lo.toFixed(6)+'#map=18/'+la.toFixed(6)+'/'+lo.toFixed(6)]];
+  const row=(k,v)=>'<tr><th>'+k+'</th><td>'+v+'</td></tr>';
+  let h='<table class="artab">'+row('Area',fmt(A)+' m² · '+fmt(A/10000,3)+' ha · '+fmt(A/1000,2)+' dunam')+row('On the slope',fmt(surf)+' m²')+row('Perimeter',fmt(per)+' m')+row('Longest span',fmt(span,1)+' m')+row('Length × width',fmt(ax.L,1)+' × '+fmt(ax.Wd,1)+' m')
+    +row('Elevation',fmt(zmin,1)+'–'+fmt(zmax,1)+' m (avg '+fmt(zs/nS,1)+')')+row('Slope','avg '+fmt(slS/nS*100,1)+'%, max '+fmt(slM*100,0)+'% · faces '+facing)
+    +row('Buildings',bn?bn+' · '+fmt(bf)+' m² footprint · '+fmt(bf/A*100,1)+'% built · avg '+fmt(bh/Math.max(bf,1),1)+' m high':'none')+row('Roads',rl>1?fmt(rl)+' m':'none')+(soilIn.length?row('Soil',[...new Set(soilIn.map(c=>c.top))].join(', ')+' (topsoil, SoilGrids)'):'')+row('Centre',la.toFixed(5)+', '+lo.toFixed(5))+'</table>';
+  h+='<div class="arh">OpenStreetMap — inside</div>'+(osm.length?'<table class="artab">'+osm.sort((a,b)=>a.t.localeCompare(b.t)).map(o=>row(esc(o.t),(o.n?'<span dir="auto">'+esc(o.n)+'</span>':'')+(o.n&&o.v?' · ':'')+esc(o.v))).join('')+'</table>':'<div class="note">Nothing mapped inside.</div>');
+  h+='<div class="arh">Open this spot in</div><div class="arlinks">'+links.map(([t,u])=>'<a href="'+u+'" target="_blank" rel="noopener">'+t+' ↗</a>').join('')+'</div>';
+  $('arBody').innerHTML=h;$('arCard').hidden=false;$('aiCard').hidden=true;
+  arSummary=[S.name+' — area','Area: '+fmt(A)+' m2','Perimeter: '+fmt(per)+' m','Longest span: '+fmt(span,1)+' m','Elevation: '+fmt(zmin,1)+'-'+fmt(zmax,1)+' m','Slope: avg '+fmt(slS/nS*100,1)+'%, max '+fmt(slM*100,0)+'%, faces '+facing,'Buildings: '+bn+', '+fmt(bf)+' m2','Roads: '+fmt(rl)+' m',...osm.map(o=>'OSM: '+o.t+(o.n?' - '+o.n:'')+(o.v?' ('+o.v+')':'')),'Corners (lat, lon):',...P.map(q=>'  '+S.xy2ll(q[0],q[1]).map(v=>v.toFixed(6)).join(', ')),...links.map(l=>l.join(': '))].join('\n');}
+$('arCopy').onclick=async()=>{try{await navigator.clipboard.writeText(arSummary);$('arCopy').textContent='Copied';}catch(e){$('arCopy').textContent='Copy blocked';}setTimeout(()=>$('arCopy').textContent='Copy',1400);};
+$('arSave').onclick=()=>saveBlob('area-'+Math.round(polyArea(arPts))+'m2.txt',new Blob([arSummary],{type:'text/plain'}));
+
+/* =====================  PROJECTS: save in this browser (IndexedDB) or as a file  ===================== */
+function idb(){return new Promise((res,rej)=>{const r=indexedDB.open('site-model-builder',1);r.onupgradeneeded=()=>r.result.createObjectStore('projects',{keyPath:'id'});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});}
+async function idbDo(mode,fn){const db=await idb();return new Promise((res,rej)=>{const tx=db.transaction('projects',mode),st=tx.objectStore('projects'),q=fn(st);tx.oncomplete=()=>res(q&&q.result);tx.onerror=()=>rej(tx.error);});}
+let projId=null;
+function serialize(){const skip=new Set(['ll2xy','xy2ll','aer']);const site={};for(const k in S)if(!skip.has(k))site[k]=k==='E'?Array.from(S.E,v=>Math.round(v*10)/10):S[k];
+  return {app:'site-model-builder',v:1,id:projId,name:$('projName').value.trim()||S.name,saved:new Date().toISOString(),site,
+    aer:S.aer?{url:S.aer.cv.toDataURL('image/jpeg',.82),px0:S.aer.px0,py0:S.aer.py0,z:S.aer.z}:null,
+    overlays:overlays.map(o=>({name:o.name,kind:o.kind,on:o.on,opacity:o.opacity,tf:o.tf,line:o.line||null,hgt:o.hgt||null,img:o.cv.toDataURL(o.cv.width*o.cv.height>4e6?'image/jpeg':'image/png',.85)})),
+    ai:aiLayers,area:arDone?arPts:null,section:secB?[secA,secB]:null,
+    ui:{EX,az,date:$('swDate').value,time:$('swTime').value,ids:['tCont','tBld','tRoad','tAer','tLab','tElev','tSoil','tSun','tWind','tPath'].reduce((o,id)=>(o[id]=$(id).checked,o),{})}};}
+$('projSave').onclick=async()=>{if(!S)return;if(!projId)projId='p'+Date.now();const d=serialize();
+  try{await idbDo('readwrite',st=>st.put(d));$('projMsg').textContent='Saved in this browser at '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})+'.';listSaved();}
+  catch(e){$('projMsg').textContent='Could not save in this browser ('+e.message+'). Use "Save as file" instead.';}};
+$('projFile').onclick=()=>{if(!S)return;if(!projId)projId='p'+Date.now();const d=serialize();saveBlob((d.name||'site').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-')+'.site-model.json',new Blob([JSON.stringify(d)],{type:'application/json'}));$('projMsg').textContent='Saved as a file. Open it later with "Open a project file".';};
+async function listSaved(){let all=[];try{all=await idbDo('readonly',st=>st.getAll());}catch(e){}
+  const box=$('savedList');box.innerHTML='';$('savedBox').querySelector('.gl').hidden=!all.length;
+  for(const d of all.sort((a,b)=>b.saved.localeCompare(a.saved))){const r=document.createElement('div');r.className='srow';
+    r.innerHTML='<b title="'+esc(d.name)+'">'+esc(d.name)+'</b><span class="note">'+new Date(d.saved).toLocaleDateString()+'</span><button class="b">Open</button><button class="b" aria-label="Delete">✕</button>';
+    const [ob,db]=r.querySelectorAll('button');ob.onclick=()=>openProject(d);
+    db.onclick=async()=>{if(db.dataset.sure){await idbDo('readwrite',st=>st.delete(d.id));listSaved();}else{db.dataset.sure=1;db.textContent='Delete?';setTimeout(()=>{delete db.dataset.sure;db.textContent='✕';},3000);}};box.appendChild(r);}}
+$('openFile').onclick=()=>{$('projIn').value='';$('projIn').click();};
+$('projIn').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(d.app!=='site-model-builder')throw new Error('not a Site Model Builder project');openProject(d);}catch(err){$('sRes').innerHTML='<div class="note">That file could not be opened: '+esc(err.message)+'</div>';}};
+async function openProject(d){
+  $('picker').hidden=true;const site=d.site,p={lat:site.lat,lon:site.lon};site.E=Float32Array.from(site.E);
+  site.ll2xy=(lat,lon)=>[(lon-p.lon)*site.KX,(lat-p.lat)*site.KY];site.xy2ll=(x,y)=>[p.lat+y/site.KY,p.lon+x/site.KX];
+  if(d.aer){const im=await loadImg(d.aer.url),cv=document.createElement('canvas');cv.width=im.width;cv.height=im.height;const g=cv.getContext('2d');g.drawImage(im,0,0);site.aer={cv,g,px0:d.aer.px0,py0:d.aer.py0,z:d.aer.z};}else site.aer=null;
+  S=site;projId=d.id||('p'+Date.now());const ui=d.ui||{};
+  for(const [id,v] of Object.entries(ui.ids||{}))if($(id))$(id).checked=v;if(ui.date)$('swDate').value=ui.date;if(ui.time)$('swTime').value=ui.time;
+  if(ui.EX){EX=ui.EX;$('ex').value=EX;$('exv').textContent=EX+'×';}
+  startModel();$('projName').value=d.name||'';$('projMsg').textContent='Opened "'+(d.name||'project')+'" (saved '+new Date(d.saved).toLocaleString()+').';
+  for(const o of d.overlays||[]){const im=await loadImg(o.img),cv=document.createElement('canvas');cv.width=im.width;cv.height=im.height;cv.getContext('2d').drawImage(im,0,0);
+    overlays.push({id:ovSeq++,name:o.name,kind:o.kind,cv,on:o.on,opacity:o.opacity,tf:o.tf,line:o.line,hgt:o.hgt});}
+  aiLayers.push(...(d.ai||[]));
+  if(d.area){arPts=d.area;arDone=true;}if(d.section){[secA,secB]=d.section;}
+  renderOvList();renderAiLayers();buildWorld();makeLabels();renderOverlays();arDraw();if(arDone)arReport();secDraw();
+  if(ui.az!=null)setView(ui.az,false);syncSW();if($('tSoil').checked)loadSoil();}
+listSaved();
+function resetTools(){soilRun++;secA=secB=null;arPts=[];arDone=false;swDay=null;overlays.length=0;aiLayers.length=0;renderOvList();renderAiLayers();setTool(null);resetButtons();['secCard','arCard'].forEach(i=>$(i).hidden=true);hourTags.forEach(o=>o.el.remove());hourTags.length=0;}
+</script>
+</body>
+</html>
