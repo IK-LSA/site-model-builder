@@ -19,8 +19,6 @@ body{background:var(--bg);color:var(--fg);font:14px var(--f-body);overflow:hidde
 [hidden]{display:none!important}
 .fbbtn{pointer-events:auto;display:inline-flex;align-items:center;gap:6px;font:600 12px var(--f-body);padding:6px 10px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--fg);cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.12)}
 .fbbtn svg{width:15px;height:15px}
-#fbCard{bottom:calc(60px + env(safe-area-inset-bottom,0px));right:max(12px,env(safe-area-inset-right,0px));width:min(380px,calc(100% - 24px));max-height:80vh;z-index:9}
-#fbCard textarea{min-height:120px;resize:vertical;font:13px var(--f-body)}
 #updBox{position:fixed;inset:0;z-index:2000;display:grid;place-items:center;background:rgba(10,14,15,.45);padding:16px}
 #updBox .upd{background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 12px 40px rgba(0,0,0,.3);max-width:420px;width:100%;padding:16px 18px;display:grid;gap:10px}
 #updBox h2{font:600 22px var(--f-display);margin:0}#updBox ul{margin:0;padding-left:18px;font-size:13px;line-height:1.45}
@@ -280,17 +278,6 @@ body.marking #stage canvas{cursor:crosshair}body.oversun #stage canvas{cursor:gr
 </div>
 <div id="modal" hidden><div class="mbox"><div class="row"><b id="mTitle" style="flex:1">Click point 1 on the image</b><button class="b" id="mCancel">Cancel</button></div><canvas id="mcanvas"></canvas></div></div>
 
-<div class="card" id="fbCard" hidden>
-  <div class="sech"><b>Feedback</b><span style="margin-left:auto"></span><button class="b" id="fbClose" aria-label="Close feedback">✕</button></div>
-  <div class="cardb">
-    <div class="note">Something not working, an idea, a tool you are missing? It goes straight to the app's maker.</div>
-    <textarea id="fbText" class="dt" placeholder="Write your feedback here…" aria-label="Feedback"></textarea>
-    <input id="fbMail" class="dt" type="email" placeholder="Your email, if you want an answer (optional)" aria-label="Your email (optional)">
-    <label class="archk"><input type="checkbox" id="fbCtx" checked> Add the app version and the site I'm on</label>
-    <button class="b primary" id="fbSend">Send</button>
-    <div class="note" id="fbMsg"></div>
-  </div>
-</div>
 <div id="updBox" hidden role="dialog" aria-modal="true" aria-labelledby="updTitle"><div class="upd">
   <div class="eyebrow">Site model builder</div><h2 id="updTitle">A new version is available</h2>
   <ul id="updNotes"></ul>
@@ -1190,23 +1177,18 @@ $('exGo').onclick=async()=>{if(!S)return;const btn=$('exGo'),msg=t=>{$('exMsg').
   finally{btn.disabled=false;}};
 
 
-/* =====================  FEEDBACK (to a private Google Form)  ===================== */
-// FEEDBACK_FORM: the form's id and the entry numbers of its questions (from Google Forms › ⋮ › Get pre-filled link)
-const FEEDBACK_FORM={id:'',text:'',email:''};
-function fbOpen(){$('fbCard').hidden=false;$('fbMsg').textContent=FEEDBACK_FORM.id?'':'(Feedback is not connected to a form yet.)';setTimeout(()=>$('fbText').focus(),30);}
-$('fbOpen').onclick=fbOpen;$('fbOpen2').onclick=fbOpen;$('fbClose').onclick=()=>$('fbCard').hidden=true;
-$('fbSend').onclick=async()=>{const t=$('fbText').value.trim();if(!t){$('fbMsg').textContent='Write something first.';return;}
-  const ctx=$('fbCtx').checked?'\n\n— App '+APP_VERSION+(S?' · site: '+S.name+' ('+S.lat.toFixed(4)+', '+S.lon.toFixed(4)+')':'')+' · '+navigator.userAgent.slice(0,120):'';
-  if(!FEEDBACK_FORM.id){try{await navigator.clipboard.writeText(t+ctx);$('fbMsg').textContent='Feedback is not connected yet, so your text was copied. Please send it to the person who shared the app.';}catch(e){$('fbMsg').textContent='Feedback is not connected yet.';}return;}
-  const body=new URLSearchParams();body.set('entry.'+FEEDBACK_FORM.text,t+ctx);if(FEEDBACK_FORM.email&&$('fbMail').value.trim())body.set('entry.'+FEEDBACK_FORM.email,$('fbMail').value.trim());
-  $('fbSend').disabled=true;$('fbMsg').textContent='Sending…';
-  try{await fetch('https://docs.google.com/forms/d/e/'+FEEDBACK_FORM.id+'/formResponse',{method:'POST',mode:'no-cors',body});$('fbText').value='';$('fbMsg').textContent='Thank you, your feedback was sent.';}
-  catch(e){$('fbMsg').textContent='Could not send ('+e.message+'). Check your connection and try again.';}
-  finally{$('fbSend').disabled=false;}};
+/* =====================  FEEDBACK (private Tally form KpleP7; answers only in the owner's Tally account)  ===================== */
+const TALLY_FORM='KpleP7';
+function fbFields(){return {app_version:APP_VERSION,site:S?S.name+' ('+S.lat.toFixed(4)+', '+S.lon.toFixed(4)+')':'start screen',page:/\/preview\//.test(location.pathname)?'preview':'main'};}
+async function fbOpen(){const hf=fbFields();
+  try{if(!window.Tally)await new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://tally.so/widgets/embed.js';sc.onload=ok;sc.onerror=no;document.head.appendChild(sc);});
+    Tally.openPopup(TALLY_FORM,{layout:'modal',width:520,autoClose:2500,hiddenFields:hf});}
+  catch(e){window.open('https://tally.so/r/'+TALLY_FORM+'?'+new URLSearchParams(hf),'_blank','noopener');}}
+$('fbOpen').onclick=fbOpen;$('fbOpen2').onclick=fbOpen;
 
 /* =====================  UPDATE NOTICE  ===================== */
 // every published version carries its number here and in version.json next to the page; when they differ, offer the update
-const APP_VERSION='2026.12.01.1';let updSeen=null,updLaterUntil=0;
+const APP_VERSION='2026.12.01.2';let updSeen=null,updLaterUntil=0;
 async function checkUpdate(){if(!/^https?:/.test(location.protocol))return;if(!S&&$('picker').hidden){setTimeout(checkUpdate,15000);return;}
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=await r.json();
     if(!v.version||v.version<=APP_VERSION||(updSeen===v.version&&Date.now()<updLaterUntil))return;
