@@ -35,7 +35,16 @@ h1{margin:2px 0 0;font:700 24px/1.05 var(--f-display);text-wrap:balance}
 .coords{font:11px var(--f-mono);color:var(--muted);margin-top:4px}
 .pb{padding:10px 14px 14px;display:grid;gap:14px}
 .grp{display:grid;gap:6px}
-.gl{font:10.5px var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+/* category titles: clearly larger than the controls under them, with a ? that explains the group */
+.gl{font:600 16px var(--f-display);letter-spacing:.06em;text-transform:uppercase;color:var(--fg);display:flex;align-items:center;gap:6px;position:relative}
+.pick .gl{font:10.5px var(--f-mono);letter-spacing:.08em;color:var(--muted)}
+.qm{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:50%;border:1.5px solid var(--muted);color:var(--muted);font:600 11px var(--f-body);cursor:help;flex:none;position:static;text-transform:none;letter-spacing:0}
+.qm:hover,.qm:focus-visible{border-color:var(--fg);color:var(--fg);outline:none}
+.qm .tip{position:absolute;left:0;top:calc(100% + 5px);width:100%;max-width:300px;box-sizing:border-box;padding:7px 9px;background:var(--fg);color:var(--bg);border-radius:4px;
+  font:400 12px/1.4 var(--f-body);text-align:left;box-shadow:0 4px 14px rgba(0,0,0,.2);z-index:20;opacity:0;visibility:hidden;pointer-events:none;
+  transition:opacity .12s ease 0s,visibility 0s linear .12s}
+.qm:hover .tip,.qm:focus .tip{opacity:1;visibility:visible;transition:opacity .15s ease .5s,visibility 0s linear .5s}   /* appears after half a second */
+@media (prefers-reduced-motion:reduce){.qm .tip{transition:none}.qm:hover .tip,.qm:focus .tip{transition:visibility 0s linear .5s}}
 .seg{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}.seg.two{grid-template-columns:1fr 1fr}.seg.three{grid-template-columns:repeat(3,1fr)}
 button.b{font:600 13px var(--f-body);padding:6px 6px;border:1px solid var(--line);background:var(--chip);color:var(--fg);border-radius:4px;cursor:pointer}
 button.b[aria-pressed="true"],button.b.primary{background:var(--fg);color:var(--bg);border-color:var(--fg)}
@@ -125,10 +134,10 @@ body.marking #stage canvas{cursor:crosshair}body.oversun #stage canvas{cursor:gr
   </div>
   <div class="pb">
     <div class="grp"><div class="seg two"><button class="b" id="newSite">Choose another site</button><button class="b" id="resetView">Reset view</button></div></div>
-    <div class="grp"><div class="gl">View from</div>
+    <div class="grp"><div class="gl">View from<span class="qm" tabindex="0" role="button" aria-label="What is this?">?<span class="tip" role="tooltip">Look at the model from one of four corners. Drag to turn it, right-drag to move it, scroll to zoom.</span></span></div>
       <div class="seg" id="views"><button class="b" data-az="225">SW</button><button class="b" data-az="315">SE</button><button class="b" data-az="45">NE</button><button class="b" data-az="135">NW</button></div></div>
-    <div class="grp"><div class="gl">Vertical exaggeration</div><div class="row"><input type="range" id="ex" min="1" max="4" step="0.25" value="1.5"><span class="val" id="exv">1.5×</span></div></div>
-    <div class="grp"><div class="gl">Layers</div>
+    <div class="grp"><div class="gl">Vertical exaggeration<span class="qm" tabindex="0" role="button" aria-label="What is this?">?<span class="tip" role="tooltip">Stretches the hills upward so slopes are easier to read. Buildings keep their real height.</span></span></div><div class="row"><input type="range" id="ex" min="1" max="4" step="0.25" value="1.5"><span class="val" id="exv">1.5×</span></div></div>
+    <div class="grp"><div class="gl">Layers<span class="qm" tabindex="0" role="button" aria-label="What is this?">?<span class="tip" role="tooltip">Turn parts of the model on and off: contour lines, buildings, roads, an aerial photo, labels and elevation colours.</span></span></div>
       <div class="toggles">
         <label><input type="checkbox" id="tCont" checked> Contours</label>
         <label><input type="checkbox" id="tBld" checked> Buildings</label>
@@ -138,17 +147,17 @@ body.marking #stage canvas{cursor:crosshair}body.oversun #stage canvas{cursor:gr
         <label><input type="checkbox" id="tElev"> Elevation colours</label>
       </div></div>
 
-    <div class="grp"><div class="gl">Your plans, schemes &amp; sections</div>
+    <div class="grp"><div class="gl">Your plans, schemes &amp; sections<span class="qm" tabindex="0" role="button" aria-label="What is this?">?<span class="tip" role="tooltip">Upload an image or PDF. A plan or scheme lies on the ground: line it up with "Align 2 points" (two points on the image, then the same two on the model) or the sliders. A section stands up along a line you draw.</span></span></div>
       <div class="seg three"><button class="b" id="addPlan">+ Plan</button><button class="b" id="addScheme">+ Scheme</button><button class="b" id="addSection">+ Section</button></div>
       <input type="file" id="fileIn" accept="image/*,.pdf" hidden>
       <div class="note">Images (PNG/JPG) or PDF. A plan or scheme lies on the ground; align it with 2 points or the sliders. A section stands up along a line you draw.</div>
       <div class="ovl" id="ovList"></div></div>
 
-    <div class="grp"><div class="gl">AI helper (any AI: ChatGPT, Gemini, Claude…)</div>
+    <div class="grp"><div class="gl">AI helper (any AI: ChatGPT, Gemini, Claude…)<span class="qm" tabindex="0" role="button" aria-label="What is this?">?<span class="tip" role="tooltip">Works with any AI chat. Copy the prompt (and the image), paste them into your AI, then paste its answer back here. The app draws the areas, paths and buildings it describes on the model.</span></span></div>
       <button class="b" id="aiOpen">Open AI helper</button>
       <div class="note">Copy a ready-made prompt, paste it with your image into your own AI, then paste its answer back. The app draws the result on the model.</div></div>
 
-    <div class="grp"><div class="gl">Sun &amp; wind</div>
+    <div class="grp"><div class="gl">Sun &amp; wind<span class="qm" tabindex="0" role="button" aria-label="What is this?">?<span class="tip" role="tooltip">Real shadows and the sun path for any date and time, night with the moon, and typical wind with sheltered zones behind buildings. Drag the sun along its arc to change the time.</span></span></div>
       <div class="toggles"><label><input type="checkbox" id="tSun"> Sun &amp; shadows</label><label><input type="checkbox" id="tWind"> Wind</label><label><input type="checkbox" id="tPath" checked> Sun path arc</label></div>
       <div id="swBox" hidden style="display:grid;gap:6px">
         <div class="row"><input type="date" id="swDate" class="dt" value="2026-06-21"><button class="b" id="swPlay">&#9654; Play</button></div>
@@ -160,11 +169,11 @@ body.marking #stage canvas{cursor:crosshair}body.oversun #stage canvas{cursor:gr
           <div id="swRose"></div><div class="note" id="swWindInfo"></div></div>
       </div></div>
 
-    <div class="grp"><div class="gl">Section</div>
+    <div class="grp"><div class="gl">Section<span class="qm" tabindex="0" role="button" aria-label="What is this?">?<span class="tip" role="tooltip">Click a start point A and an end point A′ to cut a section through the ground and buildings. Save it as PNG or SVG.</span></span></div>
       <div class="seg two"><button class="b" id="secBtn">Draw a section</button><button class="b" id="secClear">Clear</button></div>
       <div class="note">Click a start point A, then an end point A′.</div></div>
 
-    <div class="grp"><div class="gl">Area</div>
+    <div class="grp"><div class="gl">Area<span class="qm" tabindex="0" role="button" aria-label="What is this?">?<span class="tip" role="tooltip">Draw an area to get its size, perimeter, slope (arrows and colour zones), buildings and roads inside, what OpenStreetMap maps there, and links to Google Maps.</span></span></div>
       <button class="b" id="arBtn">Draw an area</button>
       <div class="seg two"><button class="b" id="arFinish" disabled>Finish</button><button class="b" id="arClear">Clear</button></div>
       <div class="note">Click points around the area; click the first point again (or double-click) to close it.</div></div>
