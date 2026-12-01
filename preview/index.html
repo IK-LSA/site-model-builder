@@ -17,6 +17,9 @@
 html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--fg);font:14px var(--f-body);overflow:hidden}
 [hidden]{display:none!important}
+.zoomctl{pointer-events:auto;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--panel);box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.zoomctl button{width:40px;height:40px;border:0;background:none;color:var(--fg);font:600 22px/1 var(--f-body);cursor:pointer;display:grid;place-items:center}
+.zoomctl button+button{border-top:1px solid var(--line)}.zoomctl button:hover{background:var(--chip)}.zoomctl button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .fbbtn{pointer-events:auto;display:inline-flex;align-items:center;gap:6px;font:600 12px var(--f-body);padding:6px 10px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--fg);cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.12)}
 .fbbtn svg{width:15px;height:15px}
 #updBox{position:fixed;inset:0;z-index:2000;display:grid;place-items:center;background:rgba(10,14,15,.45);padding:16px}
@@ -287,6 +290,7 @@ body.marking #stage canvas{cursor:crosshair}body.oversun #stage canvas{cursor:gr
   <div class="note" id="updMsg"></div>
 </div></div>
 <div class="hud" id="hud" hidden>
+  <div class="zoomctl" role="group" aria-label="Zoom"><button type="button" id="zIn" aria-label="Zoom in" title="Zoom in">+</button><button type="button" id="zOut" aria-label="Zoom out" title="Zoom out">−</button><button type="button" id="zFit" aria-label="Fit the whole site" title="Fit the whole site"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
   <button class="fbbtn" id="fbOpen" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg> Feedback</button>
   <div class="hcard" id="readout">Hover the model for elevation</div>
   <div class="credit hcard">Terrain © AWS Terrain Tiles (SRTM/others) · Buildings, roads © OpenStreetMap contributors · Wind © Open-Meteo / ERA5 · Aerial © Esri, Maxar, Earthstar</div>
@@ -1188,7 +1192,7 @@ $('fbOpen').onclick=fbOpen;$('fbOpen2').onclick=fbOpen;
 
 /* =====================  UPDATE NOTICE  ===================== */
 // every published version carries its number here and in version.json next to the page; when they differ, offer the update
-const APP_VERSION='2026.12.01.2';let updSeen=null,updLaterUntil=0;
+const APP_VERSION='2026.12.01.3';let updSeen=null,updLaterUntil=0;
 async function checkUpdate(){if(!/^https?:/.test(location.protocol))return;if(!S&&$('picker').hidden){setTimeout(checkUpdate,15000);return;}
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=await r.json();
     if(!v.version||v.version<=APP_VERSION||(updSeen===v.version&&Date.now()<updLaterUntil))return;
@@ -1200,6 +1204,13 @@ $('updFile').onclick=()=>{$('projFile').onclick();$('updMsg').textContent='Saved
 $('updNow').onclick=()=>{location.replace(location.pathname+'?v='+encodeURIComponent($('updNow').dataset.v||Date.now())+location.hash);};
 $('updLater').onclick=()=>{$('updBox').hidden=true;updLaterUntil=Date.now()+30*60000;};
 setTimeout(checkUpdate,8000);setInterval(checkUpdate,10*60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate();});
+
+
+/* =====================  ZOOM BUTTONS (bottom right)  ===================== */
+function zoomTo(z){if(!S)return;z=Math.min(controls.maxZoom,Math.max(controls.minZoom,z));const z0=cam.zoom,st=performance.now(),red=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  (function step(){const t=red?1:Math.min((performance.now()-st)/250,1);cam.zoom=z0+(z-z0)*(1-Math.pow(1-t,3));cam.updateProjectionMatrix();if(t<1)requestAnimationFrame(step);})();}
+$('zIn').onclick=()=>zoomTo(cam.zoom*1.4);$('zOut').onclick=()=>zoomTo(cam.zoom/1.4);
+$('zFit').onclick=()=>{if(S)setView(az);};
 
 /* =====================  SAVED VIEWS  ===================== */
 let views=[];
