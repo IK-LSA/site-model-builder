@@ -22,6 +22,10 @@ body{background:var(--bg);color:var(--fg);font:14px var(--f-body);overflow:hidde
 .lab{position:absolute;transform:translate(-50%,-100%);white-space:nowrap;font:600 12px var(--f-display);letter-spacing:.06em;text-transform:uppercase;color:#111;
   text-shadow:1.5px 0 0 #fff,-1.5px 0 0 #fff,0 1.5px 0 #fff,0 -1.5px 0 #fff}
 .lab.ai{color:#7a1f12;font-size:13px}
+.clab{position:absolute;transform:translate(-50%,-50%);font:500 10.5px var(--f-mono);color:#6b3d14;text-shadow:1px 0 0 #fff,-1px 0 0 #fff,0 1px 0 #fff,0 -1px 0 #fff;pointer-events:none;white-space:nowrap}
+.srow{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:4px;padding:5px 6px;font-size:12.5px}
+.srow b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.srow .note{white-space:nowrap}
+.soilkey{display:flex;flex-wrap:wrap;gap:3px 10px;margin-top:4px}.soilkey i{display:inline-block;width:12px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px;border:1px solid rgba(0,0,0,.15)}
 .hourtag{position:absolute;transform:translate(-50%,-140%);font:500 11px var(--f-mono);color:#9a5d00;text-shadow:1px 0 0 #fff,-1px 0 0 #fff,0 1px 0 #fff,0 -1px 0 #fff;pointer-events:none}
 .sectag{position:absolute;transform:translate(-50%,-100%);font:700 18px var(--f-display);color:#d0342c;text-shadow:1.5px 0 0 #fff,-1.5px 0 0 #fff;pointer-events:none}
 /* panel */
@@ -121,6 +125,8 @@ body.marking #stage canvas{cursor:crosshair}body.oversun #stage canvas{cursor:gr
       <select id="sSize" class="dt"><option value="600">0.6 × 0.6 km</option><option value="1000" selected>1 × 1 km</option><option value="1500">1.5 × 1.5 km</option><option value="2000">2 × 2 km</option></select></div>
     <div class="coords" id="sCentre">No centre chosen yet</div>
     <button class="b primary" id="sBuild" disabled>Build 3D model</button>
+    <div class="grp" id="savedBox"><div class="gl">Your saved projects</div><div class="ovl" id="savedList"></div>
+      <button class="b" id="openFile">Open a project file…</button><input type="file" id="projIn" accept=".json,application/json" hidden></div>
     <div class="note">Data: terrain from AWS Terrain Tiles, buildings and roads from OpenStreetMap, wind from Open-Meteo (ERA5). Everything is fetched live for the place you choose; nothing you upload leaves your browser.</div>
   </div>
 </section>
@@ -133,7 +139,11 @@ body.marking #stage canvas{cursor:crosshair}body.oversun #stage canvas{cursor:gr
     <button class="b" id="collapse" aria-label="Collapse panel" style="height:28px;width:28px;padding:0">–</button>
   </div>
   <div class="pb">
-    <div class="grp"><div class="seg two"><button class="b" id="newSite">Choose another site</button><button class="b" id="resetView">Reset view</button></div></div>
+    <div class="grp"><div class="gl">Project<span class="qm" tabindex="0" role="button" aria-label="What is this?">?<span class="tip" role="tooltip">Save everything you did here (site, plans, AI layers, sections, areas, sun settings) in this browser, or as a file you can open on another computer or send to a teammate.</span></span></div>
+      <input id="projName" class="dt" placeholder="Project name">
+      <div class="seg three"><button class="b primary" id="projSave">Save</button><button class="b" id="projFile">Save as file</button><button class="b" id="newSite">Other site</button></div>
+      <div class="note" id="projMsg">Not saved yet.</div>
+      <button class="b" id="resetView">Reset view</button></div>
     <div class="grp"><div class="gl">View from<span class="qm" tabindex="0" role="button" aria-label="What is this?">?<span class="tip" role="tooltip">Look at the model from one of four corners. Drag to turn it, right-drag to move it, scroll to zoom.</span></span></div>
       <div class="seg" id="views"><button class="b" data-az="225">SW</button><button class="b" data-az="315">SE</button><button class="b" data-az="45">NE</button><button class="b" data-az="135">NW</button></div></div>
     <div class="grp"><div class="gl">Vertical exaggeration<span class="qm" tabindex="0" role="button" aria-label="What is this?">?<span class="tip" role="tooltip">Stretches the hills upward so slopes are easier to read. Buildings keep their real height.</span></span></div><div class="row"><input type="range" id="ex" min="1" max="4" step="0.25" value="1.5"><span class="val" id="exv">1.5×</span></div></div>
@@ -145,7 +155,8 @@ body.marking #stage canvas{cursor:crosshair}body.oversun #stage canvas{cursor:gr
         <label><input type="checkbox" id="tAer"> Aerial photo</label>
         <label><input type="checkbox" id="tLab" checked> Labels</label>
         <label><input type="checkbox" id="tElev"> Elevation colours</label>
-      </div></div>
+        <label><input type="checkbox" id="tSoil"> Soil types</label>
+      </div><div class="note" id="soilInfo" hidden></div></div>
 
     <div class="grp"><div class="gl">Your plans, schemes &amp; sections<span class="qm" tabindex="0" role="button" aria-label="What is this?">?<span class="tip" role="tooltip">Upload an image or PDF. A plan or scheme lies on the ground: line it up with "Align 2 points" (two points on the image, then the same two on the model) or the sliders. A section stands up along a line you draw.</span></span></div>
       <div class="seg three"><button class="b" id="addPlan">+ Plan</button><button class="b" id="addScheme">+ Scheme</button><button class="b" id="addSection">+ Section</button></div>
@@ -258,7 +269,7 @@ $('sForm').onsubmit=async e=>{e.preventDefault();const q=$('sq').value.trim();if
     $('sRes').innerHTML='';if(!js.length){$('sRes').innerHTML='<div class="note">No places found. Try a different spelling or click the map.</div>';return;}
     for(const p of js){const b=document.createElement('button');b.textContent=p.display_name;b.onclick=()=>{pick={lat:+p.lat,lon:+p.lon,name:p.display_name.split(',')[0]};map.setView([pick.lat,pick.lon],15);drawPick();$('sRes').innerHTML='';};$('sRes').appendChild(b);}}
   catch(err){$('sRes').innerHTML='<div class="note">Search failed. Check your connection, or click the map instead.</div>';}};
-$('sBuild').onclick=()=>{pick.size=+$('sSize').value;store.set('smb_site',pick);buildSite(pick);};
+$('sBuild').onclick=()=>{pick.size=+$('sSize').value;store.set('smb_site',pick);projId=null;$('projName').value='';$('projMsg').textContent='Not saved yet.';buildSite(pick);};
 
 /* =====================  DATA LOADING  ===================== */
 const STEPS=[['dem','Terrain heights'],['osm','Buildings, roads and places (OpenStreetMap)'],['wind','Wind records and time zone'],['aer','Aerial photo']];
@@ -401,7 +412,7 @@ function startModel(){
   dmesh=new THREE.Mesh(dg,new THREE.MeshLambertMaterial({map:dtex,transparent:true,depthWrite:false}));dmesh.renderOrder=2;dmesh.receiveShadow=false;scene.add(dmesh);
   sunPath=new THREE.Group();scene.add(sunPath);secGroup=new THREE.Group();scene.add(secGroup);arGroup=new THREE.Group();scene.add(arGroup);
   initSunObjects();initWind();
-  makeLabels();applyEx();renderOverlays();setView(225,false);syncSW();}
+  makeLabels();applyEx();renderOverlays();setView(225,false);syncSW();if($('tSoil').checked)setTimeout(loadSoil,0);}
 
 function colorTerrain(){const hyp=$('tElev').checked,{E}=S,c=new THREE.Color(),OFF=C('#f5f5f3');
   let lo=1e9,hi=-1e9;for(const v of E){lo=Math.min(lo,v);hi=Math.max(hi,v);}const st=[C('#d8e6c8'),C('#a9c98f'),C('#c8b98a'),C('#e8dcc3')];
@@ -412,19 +423,21 @@ function applyEx(){for(let k=0;k<S.NX*S.NY;k++)tpos[k*3+2]=Math.max(S.E[k],-1)*E
   colorTerrain();buildContours();buildSkirt();buildWorld();renderOverlays();if(swDay)swDay=null;syncSW();secDraw();arDraw();}
 /* brown cut sides so the terrain reads as a model block */
 let skirt;
-function buildSkirt(){if(skirt){scene.remove(skirt);skirt.geometry.dispose();}const {E,NX,NY,step,W}=S,P=[];let lo=1e9;for(const v of E)lo=Math.min(lo,v);const base=(lo-20)*EX;
+function buildSkirt(){if(skirt){scene.remove(skirt);skirt.geometry.dispose();}const {E,NX,NY,step,W}=S,P=[];let lo=1e9;for(const v of E)lo=Math.min(lo,v);const base=Math.max(lo,-1)*EX-10;   // 10 m of block under the lowest point
   const edge=pts=>{for(let n=0;n<pts.length-1;n++){const a=pts[n],b=pts[n+1];P.push(a[0],a[1],base,b[0],b[1],base,b[0],b[1],b[2],a[0],a[1],base,b[0],b[1],b[2],a[0],a[1],a[2]);}};
   const z=k=>Math.max(E[k],-1)*EX,Sd=[],Nd=[],Ed=[],Wd=[];for(let i=0;i<NX;i++){Sd.push([-W/2+i*step,-W/2,z(i)]);Nd.push([W/2-i*step,W/2,z((NY-1)*NX+NX-1-i)]);}
   for(let j=0;j<NY;j++){Ed.push([W/2,-W/2+j*step,z(j*NX+NX-1)]);Wd.push([-W/2,W/2-j*step,z((NY-1-j)*NX)]);}edge(Sd);edge(Ed);edge(Nd);edge(Wd);
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.computeVertexNormals();skirt=new THREE.Mesh(g,new THREE.MeshLambertMaterial({color:0x8d7a62,side:THREE.DoubleSide}));scene.add(skirt);}
 function buildContours(){if(contours){scene.remove(contours);contours.children.forEach(m=>m.geometry.dispose());}
   contours=new THREE.Group();const {E,NX,NY,step,W}=S;let lo=1e9,hi=-1e9;for(const v of E){lo=Math.min(lo,v);hi=Math.max(hi,v);}
-  const iv=hi-lo>150?5:hi-lo>40?2:1,mj=iv*5,minor=[],major=[];
+  const iv=hi-lo>150?5:hi-lo>40?2:1,mj=iv*5,minor=[],major=[],cand=new Map(),cell=W/5;
   for(let j=0;j<NY-1;j++)for(let i=0;i<NX-1;i++){const k=j*NX+i,v0=E[k],v1=E[k+1],v2=E[k+NX+1],v3=E[k+NX],l=Math.min(v0,v1,v2,v3),h=Math.max(v0,v1,v2,v3);
     for(let Lv=Math.max(iv,Math.ceil(l/iv)*iv);Lv<=h;Lv+=iv){const x0=-W/2+i*step,y0=-W/2+j*step,pts=[];
       const ep=(va,vb,ax,ay,bx,by)=>{if((va<Lv)!==(vb<Lv)){const t=(Lv-va)/(vb-va);pts.push(ax+(bx-ax)*t,ay+(by-ay)*t);}};
       ep(v0,v1,x0,y0,x0+step,y0);ep(v1,v2,x0+step,y0,x0+step,y0+step);ep(v2,v3,x0+step,y0+step,x0,y0+step);ep(v3,v0,x0,y0+step,x0,y0);
-      const arr=(Math.round(Lv/mj)*mj===Lv)?major:minor,z=Lv*EX+.4;for(let n=0;n+3<pts.length;n+=4)arr.push(pts[n],pts[n+1],z,pts[n+2],pts[n+3],z);}}
+      const isMaj=Math.round(Lv/mj)*mj===Lv,arr=isMaj?major:minor,z=Lv*EX+.4;for(let n=0;n+3<pts.length;n+=4)arr.push(pts[n],pts[n+1],z,pts[n+2],pts[n+3],z);
+      if(isMaj&&pts.length>=4){const mx=(pts[0]+pts[2])/2,my=(pts[1]+pts[3])/2,key=Lv+'|'+Math.floor((mx+W/2)/cell)+'|'+Math.floor((my+W/2)/cell);if(!cand.has(key))cand.set(key,{x:mx,y:my,v:Lv});}}}
+  S.clabels=[...cand.values()].slice(0,90);makeContourLabels();
   const mk=(a,c,o)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(a,3));return new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:c,transparent:true,opacity:o}));};
   contours.add(mk(minor,0x7a4a22,.5),mk(major,0x4e2a0e,.9));contours.visible=$('tCont').checked;scene.add(contours);S.contourIv=iv;}
 /* footprint ground: base below the lowest point; roof clears the highest point (true metres: top; drawn with exaggeration: z0/z1) */
@@ -462,14 +475,16 @@ function buildWorld(){
 function setShadowFlags(){world.traverse(o=>{if(o.isMesh){o.receiveShadow=true;if(o.name!=='road')o.castShadow=true;}});}
 
 /* labels */
-let labEls=[];
+let labEls=[],clabEls=[];
+function makeContourLabels(){clabEls.forEach(o=>o.d.remove());clabEls=[];for(const c of S.clabels||[]){const d=document.createElement('div');d.className='clab';d.textContent=c.v;$('labels').appendChild(d);clabEls.push({c,d});}}
 function makeLabels(){$('labels').querySelectorAll('.lab').forEach(e=>e.remove());labEls=[];
   for(const l of (S.labels||[]).slice(0,40)){const d=document.createElement('div');d.className='lab';d.textContent=l.t;d.dir='auto';$('labels').appendChild(d);labEls.push({l,d});}
   for(const L of aiLayers)if(L.on)for(const f of L.f)if(f.name&&f.P.length){const cx=f.P.reduce((s,q)=>s+q[0],0)/f.P.length,cy=f.P.reduce((s,q)=>s+q[1],0)/f.P.length;
     const d=document.createElement('div');d.className='lab ai';d.textContent=f.name;d.dir='auto';$('labels').appendChild(d);labEls.push({l:{x:cx,y:cy},d});}}
 const tmpV=new THREE.Vector3();
 function scr(x,y,z){tmpV.set(x,y,z).project(cam);return [(tmpV.x+1)/2*innerWidth,(1-tmpV.y)/2*innerHeight,tmpV.z];}
-function placeLabels(){if(!S)return;const on=$('tLab').checked;
+function placeLabels(){if(!S)return;const on=$('tLab').checked,con=on&&contours&&contours.visible;
+  for(const {c,d} of clabEls){if(!con){d.hidden=true;continue;}const [x,y,z]=scr(c.x,c.y,c.v*EX+.6);const off=z>1||x<0||x>innerWidth||y<0||y>innerHeight;d.hidden=off;if(!off){d.style.left=Math.round(x)+'px';d.style.top=Math.round(y)+'px';}}
   for(const {l,d} of labEls){if(!on){d.hidden=true;continue;}const [x,y,z]=scr(l.x,l.y,gz(l.x,l.y)+14);const off=z>1||x<-60||x>innerWidth+60||y<-20||y>innerHeight+40;d.hidden=off;if(!off){d.style.left=Math.round(x)+'px';d.style.top=Math.round(y)+'px';}}
   for(const t of hourTags){if(!sunPath.visible){t.el.hidden=true;continue;}const [x,y,z]=scr(t.p.x,t.p.y,t.p.z);t.el.hidden=z>1;t.el.style.left=Math.round(x)+'px';t.el.style.top=Math.round(y)+'px';}
   [secA,secB].forEach((P,i)=>{const t=secTags[i];if(!P){t.hidden=true;return;}const [x,y]=scr(P[0],P[1],gz(P[0],P[1])+26);t.hidden=false;t.style.left=Math.round(x)+'px';t.style.top=Math.round(y)+'px';});}
@@ -482,7 +497,7 @@ function setView(a,anim=true){az=a;document.querySelectorAll('#views .b').forEac
   cam.zoom=Math.min(innerWidth,innerHeight*1.3)/(S.size*1.05);cam.updateProjectionMatrix();}
 document.querySelectorAll('#views .b').forEach(b=>b.onclick=()=>setView(+b.dataset.az));
 $('resetView').onclick=()=>setView(225);
-$('newSite').onclick=()=>{$('picker').hidden=false;$('panel').hidden=true;$('hud').hidden=true;['secCard','arCard','aiCard'].forEach(i=>$(i).hidden=true);setTimeout(()=>map.invalidateSize(),50);};
+$('newSite').onclick=()=>{listSaved();$('picker').hidden=false;$('panel').hidden=true;$('hud').hidden=true;['secCard','arCard','aiCard'].forEach(i=>$(i).hidden=true);setTimeout(()=>map.invalidateSize(),50);};
 let exT;$('ex').oninput=e=>{EX=+e.target.value;$('exv').textContent=EX+'×';clearTimeout(exT);exT=setTimeout(applyEx,80);};
 $('tCont').onchange=e=>contours.visible=e.target.checked;
 $('tBld').onchange=e=>{const m=world.getObjectByName('bld');if(m)m.visible=e.target.checked;};
@@ -513,6 +528,7 @@ function resetButtons(){$('secBtn').textContent='Draw a section';$('arBtn').text
 /* =====================  DRAPE: plans, schemes, AI areas, measured area  ===================== */
 function renderOverlays(){if(!S||!dctx)return;const D=drape.width,k=D/S.W;dctx.setTransform(1,0,0,1,0,0);dctx.clearRect(0,0,D,D);
   const toPx=(x,y)=>[(x+S.W/2)*k,(S.W/2-y)*k];
+  drawSoil(toPx,k);
   for(const o of overlays){if(!o.on||o.kind==='section')continue;const tf=o.tf;dctx.save();dctx.globalAlpha=o.opacity;
     const [px,py]=toPx(tf.cx,tf.cy);dctx.translate(px,py);dctx.rotate(-tf.rot);dctx.scale(tf.mpp*k,tf.mpp*k);dctx.drawImage(o.cv,-o.cv.width/2,-o.cv.height/2);dctx.restore();}
   for(const L of aiLayers){if(!L.on)continue;for(const f of L.f){if(f.type==='building'||f.P.length<1)continue;dctx.beginPath();
@@ -525,6 +541,51 @@ function renderOverlays(){if(!S||!dctx)return;const D=drape.width,k=D/S.W;dctx.s
     dctx.beginPath();arPts.forEach((q,i)=>{const [x,y]=toPx(q[0],q[1]);i?dctx.lineTo(x,y):dctx.moveTo(x,y);});dctx.closePath();dctx.strokeStyle='rgba(208,52,44,.9)';dctx.lineWidth=Math.max(1.5,k);dctx.stroke();}
   dtex.needsUpdate=true;}
 
+
+/* =====================  SOIL TYPES  =====================
+   SoilGrids (ISRIC, 250 m global soil map): clay / sand / silt at 0-5 cm and 30-60 cm, pH and organic carbon,
+   queried on a coarse grid of points (the service is slow and rate-limited, so points arrive one by one).
+   Each cell is coloured by its USDA soil texture class worked out from the sand / silt / clay mix. */
+const SOILC={'Sand':'#f2dc8f','Loamy sand':'#e9c96d','Sandy loam':'#d9a948','Loam':'#b48a4c','Silt loam':'#c9b27c','Silt':'#d8cfa2','Sandy clay loam':'#b46a3c',
+  'Clay loam':'#8f5a3c','Silty clay loam':'#9c7a5a','Sandy clay':'#a0482e','Silty clay':'#7d5c4a','Clay':'#6b3a2a'};
+function texClass(sa,si,cl){   // USDA texture triangle (percent)
+  if(si+1.5*cl<15)return 'Sand';if(si+1.5*cl>=15&&si+2*cl<30)return 'Loamy sand';
+  if((cl>=7&&cl<20&&sa>52&&si+2*cl>=30)||(cl<7&&si<50&&si+2*cl>=30))return 'Sandy loam';
+  if(cl>=7&&cl<27&&si>=28&&si<50&&sa<=52)return 'Loam';if((si>=50&&cl>=12&&cl<27)||(si>=50&&si<80&&cl<12))return 'Silt loam';
+  if(si>=80&&cl<12)return 'Silt';if(cl>=20&&cl<35&&si<28&&sa>45)return 'Sandy clay loam';if(cl>=27&&cl<40&&sa>20&&sa<=45)return 'Clay loam';
+  if(cl>=27&&cl<40&&sa<=20)return 'Silty clay loam';if(cl>=35&&sa>45)return 'Sandy clay';if(cl>=40&&si>=40)return 'Silty clay';if(cl>=40&&sa<=45&&si<40)return 'Clay';return 'Loam';}
+let soilRun=0;
+async function loadSoil(){if(!S)return;if(S.soil&&S.soil.done){renderOverlays();soilText();return;}
+  const run=++soilRun,n=S.size<=700?3:S.size<=1200?4:5,cell=S.size/n;
+  if(!S.soil||S.soil.n!==n)S.soil={n,cells:[],done:false};
+  const todo=[];for(let j=0;j<n;j++)for(let i=0;i<n;i++)if(!S.soil.cells.find(c=>c.i===i&&c.j===j))todo.push([i,j]);
+  todo.sort((a,b)=>Math.hypot(a[0]-(n-1)/2,a[1]-(n-1)/2)-Math.hypot(b[0]-(n-1)/2,b[1]-(n-1)/2));   // centre first
+  for(const [i,j] of todo){if(run!==soilRun||!$('tSoil').checked)return;
+    const x=-S.size/2+(i+.5)*cell,y=-S.size/2+(j+.5)*cell,[la,lo]=S.xy2ll(x,y);soilText('Loading soil: '+S.soil.cells.length+' of '+n*n+' points…');
+    let c={i,j,x,y,ok:false};
+    try{const ac=new AbortController(),t=setTimeout(()=>ac.abort(),25000);
+      const r=await fetch('https://rest.isric.org/soilgrids/v2.0/properties/query?lon='+lo.toFixed(5)+'&lat='+la.toFixed(5)+'&property=clay&property=sand&property=silt&property=phh2o&property=soc&depth=0-5cm&depth=30-60cm&value=mean',{signal:ac.signal});clearTimeout(t);
+      if(r.ok){const js=await r.json(),v={};for(const L of js.properties.layers){const f=L.unit_measure.d_factor||1;v[L.name]=L.depths.map(d=>d.values.mean==null?null:d.values.mean/f);}
+        if(v.clay&&v.clay[0]!=null){const tex=k=>texClass(v.sand[k],v.silt[k],v.clay[k]);c=Object.assign(c,{ok:true,top:tex(0),sub:v.clay[1]!=null?tex(1):null,clay:v.clay[0],sand:v.sand[0],silt:v.silt[0],ph:v.phh2o&&v.phh2o[0],soc:v.soc&&v.soc[0]});}
+        else c.water=true;}}catch(e){}
+    S.soil.cells.push(c);renderOverlays();soilText();
+    await new Promise(r=>setTimeout(r,c.ok?6000:2500));}   // stay under the service's request limit
+  if(run===soilRun){S.soil.done=true;soilText();}}
+function soilText(msg){const box=$('soilInfo');if(!$('tSoil').checked||!S||!S.soil){box.hidden=true;return;}box.hidden=false;
+  const ok=S.soil.cells.filter(c=>c.ok),cnt={};ok.forEach(c=>cnt[c.top]=(cnt[c.top]||0)+1);
+  const avg=k=>ok.length?ok.reduce((s,c)=>s+(c[k]||0),0)/ok.length:0;
+  let h=(msg||(S.soil.done?'Soil texture from '+ok.length+' of '+S.soil.n**2+' points (SoilGrids, 250 m).':'Loading soil…'))+'<div class="soilkey">';
+  for(const [k,v] of Object.entries(cnt).sort((a,b)=>b[1]-a[1]))h+='<span><i style="background:'+SOILC[k]+'"></i>'+k+' ('+v+')</span>';
+  if(S.soil.cells.some(c=>!c.ok))h+='<span><i style="background:#cfcfcf"></i>no data</span>';
+  h+='</div>';if(ok.length)h+='Topsoil average: clay '+fmt(avg('clay'))+'%, sand '+fmt(avg('sand'))+'%, silt '+fmt(avg('silt'))+'%, pH '+fmt(avg('ph'),1)+', organic carbon '+fmt(avg('soc'),1)+' g/kg.';
+  box.innerHTML=h;}
+function drawSoil(toPx,k){if(!$('tSoil').checked||!S.soil)return;const n=S.soil.n,cell=S.size/n;dctx.save();
+  for(const c of S.soil.cells){const [px,py]=toPx(c.x-cell/2,c.y+cell/2);dctx.globalAlpha=c.ok?.5:.3;dctx.fillStyle=c.ok?SOILC[c.top]:'#cfcfcf';dctx.fillRect(px,py,cell*k,cell*k);
+    dctx.globalAlpha=.8;dctx.strokeStyle='#fff';dctx.lineWidth=Math.max(1,k*.6);dctx.strokeRect(px,py,cell*k,cell*k);
+    if(c.ok){dctx.globalAlpha=1;dctx.fillStyle='#2a1b10';dctx.font='600 '+Math.max(11,Math.round(cell*k/9))+'px Barlow, sans-serif';dctx.textAlign='center';dctx.fillText(c.top,px+cell*k/2,py+cell*k/2);
+      if(c.sub&&c.sub!==c.top){dctx.font=Math.max(9,Math.round(cell*k/13))+'px Barlow, sans-serif';dctx.fillText('below: '+c.sub,px+cell*k/2,py+cell*k/2+Math.max(12,cell*k/9));}}}
+  dctx.restore();}
+$('tSoil').onchange=()=>{if($('tSoil').checked)loadSoil();else{soilRun++;soilText();}renderOverlays();};
 /* =====================  PLANS, SCHEMES, SECTIONS  ===================== */
 const overlays=[];let addKind='plan',ovSeq=1;
 ['Plan','Scheme','Section'].forEach(K=>$('add'+K).onclick=()=>{addKind=K.toLowerCase();$('fileIn').value='';$('fileIn').click();});
@@ -810,6 +871,7 @@ function arReport(){const P=arPts,A=polyArea(P);let per=0,span=0;for(let i=0;i<P
   const nS=Math.max(Sm.length,1),facing=asp.some(v=>v)?['N','NE','E','SE','S','SW','W','NW'][asp.indexOf(Math.max(...asp))]:'flat';
   let bn=0,bf=0,bh=0;for(const b of S.bld){const cx=b.p.reduce((s,q)=>s+q[0],0)/b.p.length,cy=b.p.reduce((s,q)=>s+q[1],0)/b.p.length;if(!ptInPoly(cx,cy,P))continue;const a=polyArea(b.p);bn++;bf+=a;bh+=bHeight(b)*a;}
   let rl=0;for(const r of S.roads)rl+=lenInside(r.p,P);
+  const soilIn=S.soil?S.soil.cells.filter(c=>c.ok&&ptInPoly(c.x,c.y,P)):[];
   const osm=[];for(const f of S.osmf){if(f.g==='pt'){if(ptInPoly(f.p[0][0],f.p[0][1],P))osm.push({t:f.t,n:f.n,v:''});}else if(f.g==='line'){const l=lenInside(f.p,P);if(l>2)osm.push({t:f.t,n:f.n,v:fmt(l)+' m inside'});}
     else{const fx=f.p.map(q=>q[0]),fy=f.p.map(q=>q[1]);if(Math.max(...fx)<bx0||Math.min(...fx)>bx1||Math.max(...fy)<by0||Math.min(...fy)>by1)continue;let n=0;for(const [x,y] of Sm)if(ptInPoly(x,y,f.p))n++;if(n)osm.push({t:f.t,n:f.n,v:fmt(n*cell)+' m² inside'});}}
   const cx=xs.reduce((s,v)=>s+v,0)/xs.length,cy=ys.reduce((s,v)=>s+v,0)/ys.length,[la,lo]=S.xy2ll(cx,cy),zoomM=Math.max(span*1.6,300);
@@ -817,14 +879,52 @@ function arReport(){const P=arPts,A=polyArea(P);let per=0,span=0;for(let i=0;i<P
   const row=(k,v)=>'<tr><th>'+k+'</th><td>'+v+'</td></tr>';
   let h='<table class="artab">'+row('Area',fmt(A)+' m² · '+fmt(A/10000,3)+' ha · '+fmt(A/1000,2)+' dunam')+row('On the slope',fmt(surf)+' m²')+row('Perimeter',fmt(per)+' m')+row('Longest span',fmt(span,1)+' m')+row('Length × width',fmt(ax.L,1)+' × '+fmt(ax.Wd,1)+' m')
     +row('Elevation',fmt(zmin,1)+'–'+fmt(zmax,1)+' m (avg '+fmt(zs/nS,1)+')')+row('Slope','avg '+fmt(slS/nS*100,1)+'%, max '+fmt(slM*100,0)+'% · faces '+facing)
-    +row('Buildings',bn?bn+' · '+fmt(bf)+' m² footprint · '+fmt(bf/A*100,1)+'% built · avg '+fmt(bh/Math.max(bf,1),1)+' m high':'none')+row('Roads',rl>1?fmt(rl)+' m':'none')+row('Centre',la.toFixed(5)+', '+lo.toFixed(5))+'</table>';
+    +row('Buildings',bn?bn+' · '+fmt(bf)+' m² footprint · '+fmt(bf/A*100,1)+'% built · avg '+fmt(bh/Math.max(bf,1),1)+' m high':'none')+row('Roads',rl>1?fmt(rl)+' m':'none')+(soilIn.length?row('Soil',[...new Set(soilIn.map(c=>c.top))].join(', ')+' (topsoil, SoilGrids)'):'')+row('Centre',la.toFixed(5)+', '+lo.toFixed(5))+'</table>';
   h+='<div class="arh">OpenStreetMap — inside</div>'+(osm.length?'<table class="artab">'+osm.sort((a,b)=>a.t.localeCompare(b.t)).map(o=>row(esc(o.t),(o.n?'<span dir="auto">'+esc(o.n)+'</span>':'')+(o.n&&o.v?' · ':'')+esc(o.v))).join('')+'</table>':'<div class="note">Nothing mapped inside.</div>');
   h+='<div class="arh">Open this spot in</div><div class="arlinks">'+links.map(([t,u])=>'<a href="'+u+'" target="_blank" rel="noopener">'+t+' ↗</a>').join('')+'</div>';
   $('arBody').innerHTML=h;$('arCard').hidden=false;$('aiCard').hidden=true;
   arSummary=[S.name+' — area','Area: '+fmt(A)+' m2','Perimeter: '+fmt(per)+' m','Longest span: '+fmt(span,1)+' m','Elevation: '+fmt(zmin,1)+'-'+fmt(zmax,1)+' m','Slope: avg '+fmt(slS/nS*100,1)+'%, max '+fmt(slM*100,0)+'%, faces '+facing,'Buildings: '+bn+', '+fmt(bf)+' m2','Roads: '+fmt(rl)+' m',...osm.map(o=>'OSM: '+o.t+(o.n?' - '+o.n:'')+(o.v?' ('+o.v+')':'')),'Corners (lat, lon):',...P.map(q=>'  '+S.xy2ll(q[0],q[1]).map(v=>v.toFixed(6)).join(', ')),...links.map(l=>l.join(': '))].join('\n');}
 $('arCopy').onclick=async()=>{try{await navigator.clipboard.writeText(arSummary);$('arCopy').textContent='Copied';}catch(e){$('arCopy').textContent='Copy blocked';}setTimeout(()=>$('arCopy').textContent='Copy',1400);};
 $('arSave').onclick=()=>saveBlob('area-'+Math.round(polyArea(arPts))+'m2.txt',new Blob([arSummary],{type:'text/plain'}));
-function resetTools(){secA=secB=null;arPts=[];arDone=false;swDay=null;overlays.length=0;aiLayers.length=0;renderOvList();renderAiLayers();setTool(null);resetButtons();['secCard','arCard'].forEach(i=>$(i).hidden=true);hourTags.forEach(o=>o.el.remove());hourTags.length=0;}
+
+/* =====================  PROJECTS: save in this browser (IndexedDB) or as a file  ===================== */
+function idb(){return new Promise((res,rej)=>{const r=indexedDB.open('site-model-builder',1);r.onupgradeneeded=()=>r.result.createObjectStore('projects',{keyPath:'id'});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});}
+async function idbDo(mode,fn){const db=await idb();return new Promise((res,rej)=>{const tx=db.transaction('projects',mode),st=tx.objectStore('projects'),q=fn(st);tx.oncomplete=()=>res(q&&q.result);tx.onerror=()=>rej(tx.error);});}
+let projId=null;
+function serialize(){const skip=new Set(['ll2xy','xy2ll','aer']);const site={};for(const k in S)if(!skip.has(k))site[k]=k==='E'?Array.from(S.E,v=>Math.round(v*10)/10):S[k];
+  return {app:'site-model-builder',v:1,id:projId,name:$('projName').value.trim()||S.name,saved:new Date().toISOString(),site,
+    aer:S.aer?{url:S.aer.cv.toDataURL('image/jpeg',.82),px0:S.aer.px0,py0:S.aer.py0,z:S.aer.z}:null,
+    overlays:overlays.map(o=>({name:o.name,kind:o.kind,on:o.on,opacity:o.opacity,tf:o.tf,line:o.line||null,hgt:o.hgt||null,img:o.cv.toDataURL(o.cv.width*o.cv.height>4e6?'image/jpeg':'image/png',.85)})),
+    ai:aiLayers,area:arDone?arPts:null,section:secB?[secA,secB]:null,
+    ui:{EX,az,date:$('swDate').value,time:$('swTime').value,ids:['tCont','tBld','tRoad','tAer','tLab','tElev','tSoil','tSun','tWind','tPath'].reduce((o,id)=>(o[id]=$(id).checked,o),{})}};}
+$('projSave').onclick=async()=>{if(!S)return;if(!projId)projId='p'+Date.now();const d=serialize();
+  try{await idbDo('readwrite',st=>st.put(d));$('projMsg').textContent='Saved in this browser at '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})+'.';listSaved();}
+  catch(e){$('projMsg').textContent='Could not save in this browser ('+e.message+'). Use "Save as file" instead.';}};
+$('projFile').onclick=()=>{if(!S)return;if(!projId)projId='p'+Date.now();const d=serialize();saveBlob((d.name||'site').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-')+'.site-model.json',new Blob([JSON.stringify(d)],{type:'application/json'}));$('projMsg').textContent='Saved as a file. Open it later with "Open a project file".';};
+async function listSaved(){let all=[];try{all=await idbDo('readonly',st=>st.getAll());}catch(e){}
+  const box=$('savedList');box.innerHTML='';$('savedBox').querySelector('.gl').hidden=!all.length;
+  for(const d of all.sort((a,b)=>b.saved.localeCompare(a.saved))){const r=document.createElement('div');r.className='srow';
+    r.innerHTML='<b title="'+esc(d.name)+'">'+esc(d.name)+'</b><span class="note">'+new Date(d.saved).toLocaleDateString()+'</span><button class="b">Open</button><button class="b" aria-label="Delete">✕</button>';
+    const [ob,db]=r.querySelectorAll('button');ob.onclick=()=>openProject(d);
+    db.onclick=async()=>{if(db.dataset.sure){await idbDo('readwrite',st=>st.delete(d.id));listSaved();}else{db.dataset.sure=1;db.textContent='Delete?';setTimeout(()=>{delete db.dataset.sure;db.textContent='✕';},3000);}};box.appendChild(r);}}
+$('openFile').onclick=()=>{$('projIn').value='';$('projIn').click();};
+$('projIn').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(d.app!=='site-model-builder')throw new Error('not a Site Model Builder project');openProject(d);}catch(err){$('sRes').innerHTML='<div class="note">That file could not be opened: '+esc(err.message)+'</div>';}};
+async function openProject(d){
+  $('picker').hidden=true;const site=d.site,p={lat:site.lat,lon:site.lon};site.E=Float32Array.from(site.E);
+  site.ll2xy=(lat,lon)=>[(lon-p.lon)*site.KX,(lat-p.lat)*site.KY];site.xy2ll=(x,y)=>[p.lat+y/site.KY,p.lon+x/site.KX];
+  if(d.aer){const im=await loadImg(d.aer.url),cv=document.createElement('canvas');cv.width=im.width;cv.height=im.height;const g=cv.getContext('2d');g.drawImage(im,0,0);site.aer={cv,g,px0:d.aer.px0,py0:d.aer.py0,z:d.aer.z};}else site.aer=null;
+  S=site;projId=d.id||('p'+Date.now());const ui=d.ui||{};
+  for(const [id,v] of Object.entries(ui.ids||{}))if($(id))$(id).checked=v;if(ui.date)$('swDate').value=ui.date;if(ui.time)$('swTime').value=ui.time;
+  if(ui.EX){EX=ui.EX;$('ex').value=EX;$('exv').textContent=EX+'×';}
+  startModel();$('projName').value=d.name||'';$('projMsg').textContent='Opened "'+(d.name||'project')+'" (saved '+new Date(d.saved).toLocaleString()+').';
+  for(const o of d.overlays||[]){const im=await loadImg(o.img),cv=document.createElement('canvas');cv.width=im.width;cv.height=im.height;cv.getContext('2d').drawImage(im,0,0);
+    overlays.push({id:ovSeq++,name:o.name,kind:o.kind,cv,on:o.on,opacity:o.opacity,tf:o.tf,line:o.line,hgt:o.hgt});}
+  aiLayers.push(...(d.ai||[]));
+  if(d.area){arPts=d.area;arDone=true;}if(d.section){[secA,secB]=d.section;}
+  renderOvList();renderAiLayers();buildWorld();makeLabels();renderOverlays();arDraw();if(arDone)arReport();secDraw();
+  if(ui.az!=null)setView(ui.az,false);syncSW();if($('tSoil').checked)loadSoil();}
+listSaved();
+function resetTools(){soilRun++;secA=secB=null;arPts=[];arDone=false;swDay=null;overlays.length=0;aiLayers.length=0;renderOvList();renderAiLayers();setTool(null);resetButtons();['secCard','arCard'].forEach(i=>$(i).hidden=true);hourTags.forEach(o=>o.el.remove());hourTags.length=0;}
 </script>
 </body>
 </html>
