@@ -25,6 +25,7 @@ body{background:var(--bg);color:var(--fg);font:14px var(--f-body);overflow:hidde
 .clab{position:absolute;transform:translate(-50%,-50%);font:500 10.5px var(--f-mono);color:#6b3d14;text-shadow:1px 0 0 #fff,-1px 0 0 #fff,0 1px 0 #fff,0 -1px 0 #fff;pointer-events:none;white-space:nowrap}
 .srow{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:4px;padding:5px 6px;font-size:12.5px}
 .srow b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.srow .note{white-space:nowrap}
+.soilrows{display:grid;gap:4px;margin-top:4px}.soilrow{display:grid;grid-template-columns:12px auto 1fr;gap:2px 6px;align-items:baseline}.soilrow i{width:12px;height:10px;border-radius:2px;border:1px solid rgba(0,0,0,.15)}.soilrow .note{grid-column:2/-1;font-size:11px}
 .soilkey{display:flex;flex-wrap:wrap;gap:3px 10px;margin-top:4px}.soilkey i{display:inline-block;width:12px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px;border:1px solid rgba(0,0,0,.15)}
 .hourtag{position:absolute;transform:translate(-50%,-140%);font:500 11px var(--f-mono);color:#9a5d00;text-shadow:1px 0 0 #fff,-1px 0 0 #fff,0 1px 0 #fff,0 -1px 0 #fff;pointer-events:none}
 .sectag{position:absolute;transform:translate(-50%,-100%);font:700 18px var(--f-display);color:#d0342c;text-shadow:1.5px 0 0 #fff,-1.5px 0 0 #fff;pointer-events:none}
@@ -139,11 +140,13 @@ body.marking #stage canvas{cursor:crosshair}body.oversun #stage canvas{cursor:gr
     <button class="b" id="collapse" aria-label="Collapse panel" style="height:28px;width:28px;padding:0">–</button>
   </div>
   <div class="pb">
-    <div class="grp"><div class="gl">Project<span class="qm" tabindex="0" role="button" aria-label="What is this?">?<span class="tip" role="tooltip">Save everything you did here (site, plans, AI layers, sections, areas, sun settings) in this browser, or as a file you can open on another computer or send to a teammate.</span></span></div>
+    <div class="grp"><div class="gl">Project<span class="qm" tabindex="0" role="button" aria-label="What is this?">?<span class="tip" role="tooltip">Save everything you did here (site, plans, AI layers, sections, areas, sun settings, saved views) in this browser, or as a file you can open on another computer or send to a teammate. Screenshot saves the model as a picture, without the panels.</span></span></div>
       <input id="projName" class="dt" placeholder="Project name">
       <div class="seg three"><button class="b primary" id="projSave">Save</button><button class="b" id="projFile">Save as file</button><button class="b" id="newSite">Other site</button></div>
       <div class="note" id="projMsg">Not saved yet.</div>
-      <button class="b" id="resetView">Reset view</button></div>
+      <div class="seg two"><button class="b" id="resetView">Reset view</button><button class="b" id="shotBtn">Screenshot</button></div></div>
+    <div class="grp"><div class="gl">Saved views<span class="qm" tabindex="0" role="button" aria-label="What is this?">?<span class="tip" role="tooltip">Turn and zoom the model to a view you like, then press "Save this view". Click a saved view to jump straight back to it. Views are kept with the project.</span></span></div>
+      <button class="b" id="viewSave">Save this view</button><div class="ovl" id="viewList"></div></div>
     <div class="grp"><div class="gl">View from<span class="qm" tabindex="0" role="button" aria-label="What is this?">?<span class="tip" role="tooltip">Look at the model from one of four corners. Drag to turn it, right-drag to move it, scroll to zoom.</span></span></div>
       <div class="seg" id="views"><button class="b" data-az="225">SW</button><button class="b" data-az="315">SE</button><button class="b" data-az="45">NE</button><button class="b" data-az="135">NW</button></div></div>
     <div class="grp"><div class="gl">Vertical exaggeration<span class="qm" tabindex="0" role="button" aria-label="What is this?">?<span class="tip" role="tooltip">Stretches the hills upward so slopes are easier to read. Buildings keep their real height.</span></span></div><div class="row"><input type="range" id="ex" min="1" max="4" step="0.25" value="1.5"><span class="val" id="exv">1.5×</span></div></div>
@@ -555,7 +558,26 @@ function texClass(sa,si,cl){   // USDA texture triangle (percent)
   if(si>=80&&cl<12)return 'Silt';if(cl>=20&&cl<35&&si<28&&sa>45)return 'Sandy clay loam';if(cl>=27&&cl<40&&sa>20&&sa<=45)return 'Clay loam';
   if(cl>=27&&cl<40&&sa<=20)return 'Silty clay loam';if(cl>=35&&sa>45)return 'Sandy clay';if(cl>=40&&si>=40)return 'Silty clay';if(cl>=40&&sa<=45&&si<40)return 'Clay';return 'Loam';}
 let soilRun=0;
+/* Israel: the national soil map (Israel soil taxonomy layer, Ministry of Agriculture / Volcani data on ArcGIS Online):
+   real soil-type polygons with type code, description, Ravikovitch association, taxonomy and moisture regime. */
+const IL_SOIL='https://services3.arcgis.com/Fqk0gVrfcnumlR5m/arcgis/rest/services/IsraelSoilTaxonomy/FeatureServer/0/query';
+const inIsrael=(la,lo)=>la>29.4&&la<33.45&&lo>34.2&&lo<35.95;
+const ILC={A:'#b5523b',B:'#c98a5a',C:'#d8c3a0',D:'#9c8a6e',E:'#c9a66b',F:'#e3cf95',G:'#8f7d68',H:'#7a5c48',I:'#d8b882',J:'#a8a07a',K:'#b9a98c',L:'#c47f53',M:'#998d84',N:'#d9cfa6',O:'#87735f',P:'#cdb98f',Q:'#a77a5c',R:'#b8865b',S:'#e6d8a8',T:'#9f927b',U:'#c2a477',V:'#8d6e57',W:'#d2bf95',X:'#a59682',Y:'#bfa27a',Z:'#93836f'};
+async function loadIsraelSoil(run){
+  soilText('Loading the Israel soil map…');
+  const q=IL_SOIL+'?where=1%3D1&geometry='+[S.lon0,S.lat0,S.lon1,S.lat1].map(v=>v.toFixed(6)).join(',')+'&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects'
+    +'&outFields=SUG,SUG_KLALI,DESCRIBE,DESCRIBE_K,OrderST,Suborder,GreatGroup,OrderHeb,GreatGroupHeb,SMR,SMR_Heb&returnGeometry=true&outSR=4326&geometryPrecision=6&maxAllowableOffset=0.00002&f=geojson';
+  const ac=new AbortController(),t=setTimeout(()=>ac.abort(),30000);const r=await fetch(q,{signal:ac.signal});clearTimeout(t);if(!r.ok)throw new Error('HTTP '+r.status);
+  const js=await r.json();if(run!==soilRun)return;
+  const feats=[];for(const f of js.features||[]){const g=f.geometry;if(!g)continue;const polys=g.type==='Polygon'?[g.coordinates]:g.type==='MultiPolygon'?g.coordinates:[];
+    for(const pg of polys)feats.push({rings:pg.map(ring=>ring.map(c=>S.ll2xy(c[1],c[0]))),a:f.properties});}
+  S.soil={src:'il',feats,done:true};renderOverlays();soilText();}
+const ILPAL=['#c0583e','#e0a458','#7d9a52','#8a6fa8','#4f8fa8','#d27a9a','#a8864f','#5c7a6b','#e3c75a','#9c4f3a','#6aa58c','#b0a39a'];
+function ilColor(sug){const L=[...new Set(S.soil.feats.map(f=>f.a.SUG))].sort();return ILPAL[Math.max(0,L.indexOf(sug))%ILPAL.length];}
+const ilDesc=t=>String(t||'').replace(/%\s*(\d+)/g,'$1%');
+function ilSoilAt(x,y){if(!S.soil||S.soil.src!=='il')return null;for(const f of S.soil.feats){if(ptInPoly(x,y,f.rings[0])&&!f.rings.slice(1).some(h=>ptInPoly(x,y,h)))return f.a;}return null;}
 async function loadSoil(){if(!S)return;if(S.soil&&S.soil.done){renderOverlays();soilText();return;}
+  if(inIsrael(S.lat,S.lon)){const run=++soilRun;try{await loadIsraelSoil(run);return;}catch(e){if(run!==soilRun)return;soilText('The Israel soil map did not answer ('+e.message+'). Trying the worldwide soil map…');}}
   const run=++soilRun,n=S.size<=700?3:S.size<=1200?4:5,cell=S.size/n;
   if(!S.soil||S.soil.n!==n)S.soil={n,cells:[],done:false};
   const todo=[];for(let j=0;j<n;j++)for(let i=0;i<n;i++)if(!S.soil.cells.find(c=>c.i===i&&c.j===j))todo.push([i,j]);
@@ -571,7 +593,14 @@ async function loadSoil(){if(!S)return;if(S.soil&&S.soil.done){renderOverlays();
     S.soil.cells.push(c);renderOverlays();soilText();
     await new Promise(r=>setTimeout(r,c.ok?6000:2500));}   // stay under the service's request limit
   if(run===soilRun){S.soil.done=true;soilText();}}
-function soilText(msg){const box=$('soilInfo');if(!$('tSoil').checked||!S||!S.soil){box.hidden=true;return;}box.hidden=false;
+function soilText(msg){const box=$('soilInfo');if(!$('tSoil').checked||!S){box.hidden=true;return;}box.hidden=false;
+  if(!S.soil){box.innerHTML=esc(msg||'Loading soil…');return;}
+  if(S.soil.src==='il'){const by=new Map();for(const f of S.soil.feats){const k=f.a.SUG;if(!by.has(k))by.set(k,f.a);}
+    let h=msg?esc(msg):(by.size?'Israel soil map (soil taxonomy): '+by.size+' soil type'+(by.size>1?'s':'')+' on this site.':'The Israel soil map has no soil polygons here (built-up or unmapped area).');
+    h+='<div class="soilrows">';for(const [k,a] of [...by].sort((x,y)=>String(x[0]).localeCompare(String(y[0])))){
+      h+='<div class="soilrow"><i style="background:'+ilColor(k)+'"></i><b>'+esc(k)+'</b><span dir="rtl">'+esc(ilDesc(a.DESCRIBE))+'</span>'
+        +'<span class="note">'+esc([a.GreatGroup,a.OrderST].filter(Boolean).join(' · '))+(a.SMR?' · moisture: '+esc(a.SMR):'')+'</span></div>';}
+    box.innerHTML=h+'</div>';return;}
   const ok=S.soil.cells.filter(c=>c.ok),cnt={};ok.forEach(c=>cnt[c.top]=(cnt[c.top]||0)+1);
   const avg=k=>ok.length?ok.reduce((s,c)=>s+(c[k]||0),0)/ok.length:0;
   let h=(msg||(S.soil.done?'Soil texture from '+ok.length+' of '+S.soil.n**2+' points (SoilGrids, 250 m).':'Loading soil…'))+'<div class="soilkey">';
@@ -579,7 +608,18 @@ function soilText(msg){const box=$('soilInfo');if(!$('tSoil').checked||!S||!S.so
   if(S.soil.cells.some(c=>!c.ok))h+='<span><i style="background:#cfcfcf"></i>no data</span>';
   h+='</div>';if(ok.length)h+='Topsoil average: clay '+fmt(avg('clay'))+'%, sand '+fmt(avg('sand'))+'%, silt '+fmt(avg('silt'))+'%, pH '+fmt(avg('ph'),1)+', organic carbon '+fmt(avg('soc'),1)+' g/kg.';
   box.innerHTML=h;}
-function drawSoil(toPx,k){if(!$('tSoil').checked||!S.soil)return;const n=S.soil.n,cell=S.size/n;dctx.save();
+function drawSoil(toPx,k){if(!$('tSoil').checked||!S.soil)return;
+  if(S.soil.src==='il'){dctx.save();
+    for(const f of S.soil.feats){dctx.beginPath();for(const ring of f.rings)ring.forEach((q,i)=>{const [x,y]=toPx(q[0],q[1]);i?dctx.lineTo(x,y):dctx.moveTo(x,y);});
+      dctx.globalAlpha=.55;dctx.fillStyle=ilColor(f.a.SUG);dctx.fill('evenodd');dctx.globalAlpha=.9;dctx.strokeStyle='#fff';dctx.lineWidth=Math.max(1.5,k*1.2);dctx.stroke();}
+    // one code label per polygon, at a point inside the site
+    dctx.globalAlpha=1;dctx.textAlign='center';dctx.textBaseline='middle';dctx.font='700 '+Math.max(13,Math.round(16*k))+'px Barlow, sans-serif';
+    for(const f of S.soil.feats){const R=f.rings[0];let best=null;const xs=R.map(q=>q[0]),ys=R.map(q=>q[1]);
+      for(let gy=0;gy<6&&!best;gy++)for(let gx=0;gx<6;gx++){const x=Math.max(-S.W/2+20,Math.min(S.W/2-20,Math.min(...xs)+(gx+.5)/6*(Math.max(...xs)-Math.min(...xs)))),
+        y=Math.max(-S.W/2+20,Math.min(S.W/2-20,Math.min(...ys)+(gy+.5)/6*(Math.max(...ys)-Math.min(...ys))));if(ptInPoly(x,y,R)){best=[x,y];break;}}
+      if(!best)continue;const [x,y]=toPx(best[0],best[1]);dctx.lineWidth=4;dctx.strokeStyle='#fff';dctx.strokeText(f.a.SUG,x,y);dctx.fillStyle='#2a1b10';dctx.fillText(f.a.SUG,x,y);}
+    dctx.restore();return;}
+  const n=S.soil.n,cell=S.size/n;dctx.save();
   for(const c of S.soil.cells){const [px,py]=toPx(c.x-cell/2,c.y+cell/2);dctx.globalAlpha=c.ok?.5:.3;dctx.fillStyle=c.ok?SOILC[c.top]:'#cfcfcf';dctx.fillRect(px,py,cell*k,cell*k);
     dctx.globalAlpha=.8;dctx.strokeStyle='#fff';dctx.lineWidth=Math.max(1,k*.6);dctx.strokeRect(px,py,cell*k,cell*k);
     if(c.ok){dctx.globalAlpha=1;dctx.fillStyle='#2a1b10';dctx.font='600 '+Math.max(11,Math.round(cell*k/9))+'px Barlow, sans-serif';dctx.textAlign='center';dctx.fillText(c.top,px+cell*k/2,py+cell*k/2);
@@ -871,7 +911,8 @@ function arReport(){const P=arPts,A=polyArea(P);let per=0,span=0;for(let i=0;i<P
   const nS=Math.max(Sm.length,1),facing=asp.some(v=>v)?['N','NE','E','SE','S','SW','W','NW'][asp.indexOf(Math.max(...asp))]:'flat';
   let bn=0,bf=0,bh=0;for(const b of S.bld){const cx=b.p.reduce((s,q)=>s+q[0],0)/b.p.length,cy=b.p.reduce((s,q)=>s+q[1],0)/b.p.length;if(!ptInPoly(cx,cy,P))continue;const a=polyArea(b.p);bn++;bf+=a;bh+=bHeight(b)*a;}
   let rl=0;for(const r of S.roads)rl+=lenInside(r.p,P);
-  const soilIn=S.soil?S.soil.cells.filter(c=>c.ok&&ptInPoly(c.x,c.y,P)):[];
+  const soilIn=S.soil&&S.soil.cells?S.soil.cells.filter(c=>c.ok&&ptInPoly(c.x,c.y,P)):[];
+  const ilIn=new Map();if(S.soil&&S.soil.src==='il')for(const [x,y] of Sm){const a=ilSoilAt(x,y);if(a){if(!ilIn.has(a.SUG))ilIn.set(a.SUG,{a,n:0});ilIn.get(a.SUG).n++;}}
   const osm=[];for(const f of S.osmf){if(f.g==='pt'){if(ptInPoly(f.p[0][0],f.p[0][1],P))osm.push({t:f.t,n:f.n,v:''});}else if(f.g==='line'){const l=lenInside(f.p,P);if(l>2)osm.push({t:f.t,n:f.n,v:fmt(l)+' m inside'});}
     else{const fx=f.p.map(q=>q[0]),fy=f.p.map(q=>q[1]);if(Math.max(...fx)<bx0||Math.min(...fx)>bx1||Math.max(...fy)<by0||Math.min(...fy)>by1)continue;let n=0;for(const [x,y] of Sm)if(ptInPoly(x,y,f.p))n++;if(n)osm.push({t:f.t,n:f.n,v:fmt(n*cell)+' m² inside'});}}
   const cx=xs.reduce((s,v)=>s+v,0)/xs.length,cy=ys.reduce((s,v)=>s+v,0)/ys.length,[la,lo]=S.xy2ll(cx,cy),zoomM=Math.max(span*1.6,300);
@@ -879,7 +920,8 @@ function arReport(){const P=arPts,A=polyArea(P);let per=0,span=0;for(let i=0;i<P
   const row=(k,v)=>'<tr><th>'+k+'</th><td>'+v+'</td></tr>';
   let h='<table class="artab">'+row('Area',fmt(A)+' m² · '+fmt(A/10000,3)+' ha · '+fmt(A/1000,2)+' dunam')+row('On the slope',fmt(surf)+' m²')+row('Perimeter',fmt(per)+' m')+row('Longest span',fmt(span,1)+' m')+row('Length × width',fmt(ax.L,1)+' × '+fmt(ax.Wd,1)+' m')
     +row('Elevation',fmt(zmin,1)+'–'+fmt(zmax,1)+' m (avg '+fmt(zs/nS,1)+')')+row('Slope','avg '+fmt(slS/nS*100,1)+'%, max '+fmt(slM*100,0)+'% · faces '+facing)
-    +row('Buildings',bn?bn+' · '+fmt(bf)+' m² footprint · '+fmt(bf/A*100,1)+'% built · avg '+fmt(bh/Math.max(bf,1),1)+' m high':'none')+row('Roads',rl>1?fmt(rl)+' m':'none')+(soilIn.length?row('Soil',[...new Set(soilIn.map(c=>c.top))].join(', ')+' (topsoil, SoilGrids)'):'')+row('Centre',la.toFixed(5)+', '+lo.toFixed(5))+'</table>';
+    +row('Buildings',bn?bn+' · '+fmt(bf)+' m² footprint · '+fmt(bf/A*100,1)+'% built · avg '+fmt(bh/Math.max(bf,1),1)+' m high':'none')+row('Roads',rl>1?fmt(rl)+' m':'none')+(soilIn.length?row('Soil',[...new Set(soilIn.map(c=>c.top))].join(', ')+' (topsoil, SoilGrids)'):'')
+    +(ilIn.size?row('Soil',[...ilIn.values()].sort((a,b)=>b.n-a.n).map(o=>'<b>'+esc(o.a.SUG)+'</b> '+fmt(o.n/nS*100,0)+'% · <span dir="rtl">'+esc(ilDesc(o.a.DESCRIBE))+'</span>').join('<br>')):'')+row('Centre',la.toFixed(5)+', '+lo.toFixed(5))+'</table>';
   h+='<div class="arh">OpenStreetMap — inside</div>'+(osm.length?'<table class="artab">'+osm.sort((a,b)=>a.t.localeCompare(b.t)).map(o=>row(esc(o.t),(o.n?'<span dir="auto">'+esc(o.n)+'</span>':'')+(o.n&&o.v?' · ':'')+esc(o.v))).join('')+'</table>':'<div class="note">Nothing mapped inside.</div>');
   h+='<div class="arh">Open this spot in</div><div class="arlinks">'+links.map(([t,u])=>'<a href="'+u+'" target="_blank" rel="noopener">'+t+' ↗</a>').join('')+'</div>';
   $('arBody').innerHTML=h;$('arCard').hidden=false;$('aiCard').hidden=true;
@@ -887,6 +929,34 @@ function arReport(){const P=arPts,A=polyArea(P);let per=0,span=0;for(let i=0;i<P
 $('arCopy').onclick=async()=>{try{await navigator.clipboard.writeText(arSummary);$('arCopy').textContent='Copied';}catch(e){$('arCopy').textContent='Copy blocked';}setTimeout(()=>$('arCopy').textContent='Copy',1400);};
 $('arSave').onclick=()=>saveBlob('area-'+Math.round(polyArea(arPts))+'m2.txt',new Blob([arSummary],{type:'text/plain'}));
 
+
+/* =====================  SAVED VIEWS  ===================== */
+let views=[];
+function camState(){return {p:cam.position.toArray(),t:controls.target.toArray(),z:cam.zoom};}
+function goView(v,anim=true){const p0=cam.position.clone(),t0=controls.target.clone(),z0=cam.zoom,p1=new THREE.Vector3().fromArray(v.p),t1=new THREE.Vector3().fromArray(v.t),st=performance.now();
+  const reduce=!anim||matchMedia('(prefers-reduced-motion: reduce)').matches;
+  (function step(){const t=reduce?1:Math.min((performance.now()-st)/600,1),e=t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;cam.position.lerpVectors(p0,p1,e);controls.target.lerpVectors(t0,t1,e);cam.zoom=z0+(v.z-z0)*e;cam.updateProjectionMatrix();if(t<1)requestAnimationFrame(step);})();}
+function renderViews(){const box=$('viewList');box.innerHTML='';
+  views.forEach((v,i)=>{const r=document.createElement('div');r.className='srow';
+    r.innerHTML='<input class="dt" value="'+esc(v.name)+'" aria-label="View name" style="flex:1"><button class="b">Go</button><button class="b" aria-label="Delete view">✕</button>';
+    const [inp]=r.querySelectorAll('input'),[go,del]=r.querySelectorAll('button');inp.onchange=()=>{v.name=inp.value.trim()||('View '+(i+1));};go.onclick=()=>goView(v);
+    del.onclick=()=>{views.splice(i,1);renderViews();};box.appendChild(r);});}
+$('viewSave').onclick=()=>{if(!S)return;views.push(Object.assign({name:'View '+(views.length+1)},camState()));renderViews();};
+
+/* =====================  SCREENSHOT: the model only, full window size  ===================== */
+$('shotBtn').onclick=()=>{if(!S)return;renderer.render(scene,cam);const src=renderer.domElement,c=document.createElement('canvas');c.width=src.width;c.height=src.height;
+  const g=c.getContext('2d'),sx=c.width/innerWidth;g.drawImage(src,0,0);g.textAlign='center';g.textBaseline='middle';
+  // the on-screen labels (place names, contour numbers, hour marks, section letters) drawn into the picture
+  for(const el of document.querySelectorAll('#labels .lab, #labels .clab, #labels .hourtag, #labels .sectag')){if(el.hidden||!el.style.left)continue;
+    const cs=getComputedStyle(el),fs=parseFloat(cs.fontSize)*sx,x=parseFloat(el.style.left)*sx,y=parseFloat(el.style.top)*sx;
+    const yy=el.classList.contains('clab')?y:el.classList.contains('hourtag')?y-fs*1.3:y-fs*.6;
+    g.font=cs.fontWeight+' '+fs+'px '+cs.fontFamily;g.lineWidth=Math.max(2,fs/4);g.strokeStyle='#fff';g.strokeText(el.textContent,x,yy);g.fillStyle=cs.color;g.fillText(el.textContent,x,yy);}
+  // caption with the data credits (required by the map providers)
+  const cap=S.name+($('tSun').checked?' · '+$('swDate').value+' '+$('swTimeV').textContent:'')+'  ·  Terrain: AWS Terrain Tiles · Buildings: © OpenStreetMap contributors'+($('tAer').checked?' · Aerial © Esri':'')+($('tSoil').checked&&S.soil&&S.soil.src==='il'?' · Soil: Israel soil map':'');
+  const fs=12*sx;g.font='500 '+fs+'px IBM Plex Mono, monospace';g.textAlign='left';g.textBaseline='bottom';const w=g.measureText(cap).width;
+  g.fillStyle='rgba(255,255,255,.85)';g.fillRect(8*sx,c.height-fs*2-8*sx,w+16*sx,fs*2);g.fillStyle='#1b2726';g.fillText(cap,16*sx,c.height-fs*.6-8*sx);
+  c.toBlob(b=>saveBlob((($('projName').value||S.name).replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-')||'site')+'-'+new Date().toISOString().slice(0,16).replace(/[:T]/g,'-')+'.png',b),'image/png');
+  $('shotBtn').textContent='Saved ✓';setTimeout(()=>$('shotBtn').textContent='Screenshot',1500);};
 /* =====================  PROJECTS: save in this browser (IndexedDB) or as a file  ===================== */
 function idb(){return new Promise((res,rej)=>{const r=indexedDB.open('site-model-builder',1);r.onupgradeneeded=()=>r.result.createObjectStore('projects',{keyPath:'id'});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});}
 async function idbDo(mode,fn){const db=await idb();return new Promise((res,rej)=>{const tx=db.transaction('projects',mode),st=tx.objectStore('projects'),q=fn(st);tx.oncomplete=()=>res(q&&q.result);tx.onerror=()=>rej(tx.error);});}
@@ -895,7 +965,7 @@ function serialize(){const skip=new Set(['ll2xy','xy2ll','aer']);const site={};f
   return {app:'site-model-builder',v:1,id:projId,name:$('projName').value.trim()||S.name,saved:new Date().toISOString(),site,
     aer:S.aer?{url:S.aer.cv.toDataURL('image/jpeg',.82),px0:S.aer.px0,py0:S.aer.py0,z:S.aer.z}:null,
     overlays:overlays.map(o=>({name:o.name,kind:o.kind,on:o.on,opacity:o.opacity,tf:o.tf,line:o.line||null,hgt:o.hgt||null,img:o.cv.toDataURL(o.cv.width*o.cv.height>4e6?'image/jpeg':'image/png',.85)})),
-    ai:aiLayers,area:arDone?arPts:null,section:secB?[secA,secB]:null,
+    ai:aiLayers,area:arDone?arPts:null,section:secB?[secA,secB]:null,views,
     ui:{EX,az,date:$('swDate').value,time:$('swTime').value,ids:['tCont','tBld','tRoad','tAer','tLab','tElev','tSoil','tSun','tWind','tPath'].reduce((o,id)=>(o[id]=$(id).checked,o),{})}};}
 $('projSave').onclick=async()=>{if(!S)return;if(!projId)projId='p'+Date.now();const d=serialize();
   try{await idbDo('readwrite',st=>st.put(d));$('projMsg').textContent='Saved in this browser at '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})+'.';listSaved();}
@@ -919,12 +989,12 @@ async function openProject(d){
   startModel();$('projName').value=d.name||'';$('projMsg').textContent='Opened "'+(d.name||'project')+'" (saved '+new Date(d.saved).toLocaleString()+').';
   for(const o of d.overlays||[]){const im=await loadImg(o.img),cv=document.createElement('canvas');cv.width=im.width;cv.height=im.height;cv.getContext('2d').drawImage(im,0,0);
     overlays.push({id:ovSeq++,name:o.name,kind:o.kind,cv,on:o.on,opacity:o.opacity,tf:o.tf,line:o.line,hgt:o.hgt});}
-  aiLayers.push(...(d.ai||[]));
+  aiLayers.push(...(d.ai||[]));views=(d.views||[]).slice();renderViews();
   if(d.area){arPts=d.area;arDone=true;}if(d.section){[secA,secB]=d.section;}
   renderOvList();renderAiLayers();buildWorld();makeLabels();renderOverlays();arDraw();if(arDone)arReport();secDraw();
   if(ui.az!=null)setView(ui.az,false);syncSW();if($('tSoil').checked)loadSoil();}
 listSaved();
-function resetTools(){soilRun++;secA=secB=null;arPts=[];arDone=false;swDay=null;overlays.length=0;aiLayers.length=0;renderOvList();renderAiLayers();setTool(null);resetButtons();['secCard','arCard'].forEach(i=>$(i).hidden=true);hourTags.forEach(o=>o.el.remove());hourTags.length=0;}
+function resetTools(){soilRun++;views=[];if($('viewList'))renderViews();secA=secB=null;arPts=[];arDone=false;swDay=null;overlays.length=0;aiLayers.length=0;renderOvList();renderAiLayers();setTool(null);resetButtons();['secCard','arCard'].forEach(i=>$(i).hidden=true);hourTags.forEach(o=>o.el.remove());hourTags.length=0;}
 </script>
 </body>
 </html>
