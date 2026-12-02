@@ -149,6 +149,16 @@ body.marking #stage canvas{cursor:crosshair}body.oversun #stage canvas{cursor:gr
 .dxcvb{display:grid;gap:4px;margin-top:4px}.dxcvr{display:grid;grid-template-columns:minmax(0,1fr) 108px 70px;gap:4px;align-items:center;font-size:11.5px}
 .dxcvr span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dxcvr i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;vertical-align:middle}
 .dxcvr input[hidden]{display:block;visibility:hidden}
+.chpanel{right:max(12px,env(safe-area-inset-right,0px));top:12px;width:300px;height:min(70vh,600px);max-height:calc(100% - 80px);min-width:200px;min-height:140px;display:flex;flex-direction:column;overflow:hidden}
+#chList{flex:1 1 auto;min-height:70px;overflow:auto;padding:4px 6px}
+#objCard.docked{position:static;width:auto;max-height:62%;flex:0 0 auto;box-shadow:none;border:0;border-top:2px solid var(--line);border-radius:0;overflow:auto;z-index:auto}#chVol{padding:6px 10px;border-top:1px solid var(--line)}#chVol:empty{display:none}
+.chh{font:10.5px var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:8px 4px 3px}
+.chr{display:grid;grid-template-columns:12px minmax(0,1fr) auto auto;gap:6px;align-items:center;padding:4px 6px;border-radius:4px;cursor:pointer;font-size:12.5px}
+.chr:hover{background:var(--chip)}.chr.on{background:var(--chip);outline:1.5px solid var(--accent)}.chr.off span{opacity:.45;text-decoration:line-through}
+.chr i{width:12px;height:12px;border-radius:3px;border:1px solid rgba(0,0,0,.2)}.chr span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.chr button.b{padding:1px 6px;font-size:12px}
+.chres-w{position:absolute;left:0;top:0;bottom:0;width:7px;cursor:ew-resize;touch-action:none}.chres-h{position:absolute;left:0;right:0;bottom:0;height:7px;cursor:ns-resize;touch-action:none}.chres-c{position:absolute;left:0;bottom:0;width:16px;height:16px;cursor:nesw-resize;touch-action:none}
+.dimlab{position:fixed;transform:translate(-50%,-50%);font:600 11px var(--f-mono);color:#1b2726;background:rgba(255,255,255,.8);border:1px solid rgba(0,0,0,.12);border-radius:3px;padding:0 4px;white-space:nowrap;pointer-events:none;z-index:4}
+.dimlab.h{color:#1d4f9a}.dimlab.warn{color:#9a6400;border-color:#d9a400}.dimlab.bad{color:#b3261e;border-color:#b3261e}.dimlab.live{color:#fff;background:var(--accent);border-color:var(--accent);z-index:9}
 .tzb{display:grid;gap:6px;border-top:1px solid var(--line);padding-top:6px}.hpl{display:grid;gap:3px}
 .hpr{display:grid;grid-template-columns:auto auto 1fr auto auto;gap:5px;align-items:center;font-size:12px}.hpr input{min-width:0}
 .hps{display:grid;grid-template-columns:auto 70px 1fr;gap:5px;align-items:center;font-size:11px;color:var(--muted);padding-left:14px;border-left:2px solid var(--line);margin-left:4px}
@@ -206,7 +216,7 @@ body.marking #stage canvas{cursor:crosshair}body.oversun #stage canvas{cursor:gr
     <div class="grp"><div class="gl">Layers<span class="qm" tabindex="0" role="button" aria-label="What is this?">?<span class="tip" role="tooltip">Turn parts of the model on and off: contour lines, buildings, roads, an aerial photo, labels and elevation colours.</span></span></div>
       <div class="toggles">
         <label><input type="checkbox" id="tCont" checked> Contours</label>
-        <label><input type="checkbox" id="tBld" checked> Buildings</label>
+        <label><input type="checkbox" id="tBld" checked> Buildings</label><label><input type="checkbox" id="tTree" checked> Trees</label>
         <label><input type="checkbox" id="tRoad" checked> Roads</label>
         <label><input type="checkbox" id="tAer"> Aerial photo</label>
         <label><input type="checkbox" id="tLab" checked> Labels</label>
@@ -227,7 +237,7 @@ body.marking #stage canvas{cursor:crosshair}body.oversun #stage canvas{cursor:gr
       <div class="seg"><button class="b" id="prNew" title="A new empty proposal">+ New</button><button class="b" id="prDup" title="Copy this proposal">Copy</button><button class="b" id="prRen">Rename</button><button class="b" id="prDel" aria-label="Delete this proposal">✕</button></div>
       <div class="seg three" id="prView" role="group" aria-label="Show"><button class="b" data-v="existing">Existing</button><button class="b" data-v="proposed" aria-pressed="true">Proposed</button><button class="b" data-v="both">Compare</button></div>
       <button class="b primary" id="dsStart">✏ Start editing</button>
-      <div class="note" id="prSum"></div><div class="ovl" id="prTerr"></div></div>
+      <div class="note" id="prSum"></div><div class="ovl" id="prTerr"></div><button class="b" id="chToggle">Show the changes list</button></div>
 
     <div class="grp"><div class="gl">AI helper (any AI: ChatGPT, Gemini, Claude…)<span class="qm" tabindex="0" role="button" aria-label="What is this?">?<span class="tip" role="tooltip">Works with any AI chat. Copy the prompt (and the image), paste them into your AI, then paste its answer back here. The app draws the areas, paths and buildings it describes on the model.</span></span></div>
       <button class="b" id="aiOpen">Open AI helper</button>
@@ -354,10 +364,13 @@ body.marking #stage canvas{cursor:crosshair}body.oversun #stage canvas{cursor:gr
   <div class="dsg"><button class="b" id="dsWand" aria-pressed="false" title="Click inside a coloured area of your plan or scheme and it becomes an object">Colour pick</button><span class="dsg" id="dsWandOpts" hidden><label class="dsopt"><input type="checkbox" id="dsAll"> every area in this colour</label><label class="dsopt">tolerance <input type="range" id="dsTol" min="8" max="100" value="36"></label></span></div>
   <div class="dsg"><button class="b" id="dsUndo" title="Undo (Ctrl+Z)" aria-label="Undo">↶</button><button class="b" id="dsRedo" title="Redo (Ctrl+Y)" aria-label="Redo">↷</button></div>
   <div class="dsg" id="dsView" role="group" aria-label="Show"><button class="b" data-v="existing">Existing</button><button class="b" data-v="proposed">Proposed</button><button class="b" data-v="both">Compare</button></div>
+  <div class="dsg" id="dsDim" role="group" aria-label="Sizes on the drawing"><span class="dsopt">sizes</span><button class="b" data-dm="off">Off</button><button class="b" data-dm="sel">Selected</button><button class="b" data-dm="all">All</button><label class="dsopt"><input type="checkbox" id="dsDimL" checked> lengths</label><label class="dsopt"><input type="checkbox" id="dsDimH" checked> heights</label></div>
+  <button class="b" id="dsLog" aria-pressed="false" title="Show or hide the list of changes">Changes</button>
   <button class="b primary" id="dsExit">✓ Finish editing</button>
 </div>
 <div class="actbar" id="actBar" hidden role="status" aria-live="polite"><span id="actMsg"></span><span id="actBtns"></span></div>
 <div class="card" id="objCard" hidden></div>
+<aside class="card chpanel" id="chPanel" hidden aria-label="Changes in this proposal"><div class="sech"><b>Changes</b><span id="chProp"></span><span style="margin-left:auto"></span><button class="b" id="chClose" aria-label="Close the changes list">✕</button></div><div id="chList"></div><div class="note" id="chVol"></div><div class="chres-w" id="chResW" title="Drag to resize"></div><div class="chres-h" id="chResH" title="Drag to resize"></div><div class="chres-c" id="chResC" title="Drag to resize"></div></aside>
 <div class="hud" id="hud" hidden>
   <div class="zoomctl" role="group" aria-label="Zoom"><button type="button" id="zIn" aria-label="Zoom in" title="Zoom in">+</button><button type="button" id="zOut" aria-label="Zoom out" title="Zoom out">−</button><button type="button" id="zFit" aria-label="Fit the whole site" title="Fit the whole site"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
   <button class="fbbtn" id="fbOpen" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg> Feedback</button>
@@ -1113,7 +1126,7 @@ function exCollect(inc){const ex0=EX,out=[];if(EX!==1){EX=1;applyEx();}
     if(inc.ter)out.push({name:'Terrain',layer:'TERRAIN',pos:Float32Array.from(tpos),idx:Uint32Array.from(tg.index.array),uv:Float32Array.from(tg.attributes.uv.array),col:[.86,.84,.79],tex:true});
     if(inc.block&&skirt){const a=skirt.geometry.attributes.position.array;let b=1e9;for(let i=2;i<a.length;i+=3)b=Math.min(b,a[i]);
       out.push({name:'Terrain block',layer:'TERRAIN_BLOCK',pos:Float32Array.from([...a,-h,-h,b,h,h,b,h,-h,b,-h,-h,b,-h,h,b,h,h,b]),col:[.45,.36,.27]});}
-    const M={bld:['Buildings','BUILDINGS',inc.bld,[.9,.89,.86]],aibld:['Drawn buildings','BUILDINGS_DRAWN',inc.bld,null],road:['Roads','ROADS',inc.road,[.84,.83,.8]],water:['Water','WATER',inc.water,[.37,.62,.7]],propbld:['Proposed buildings','BUILDINGS_PROPOSED',inc.bld,null],proptree:['Proposed trees','TREES_PROPOSED',inc.bld,null]};
+    const M={bld:['Buildings','BUILDINGS',inc.bld,[.9,.89,.86]],aibld:['Drawn buildings','BUILDINGS_DRAWN',inc.bld,null],road:['Roads','ROADS',inc.road,[.84,.83,.8]],water:['Water','WATER',inc.water,[.37,.62,.7]],osmtree:['Trees','TREES',inc.bld,null],propbld:['Proposed buildings','BUILDINGS_PROPOSED',inc.bld,null],proptree:['Proposed trees','TREES_PROPOSED',inc.bld,null]};
     for(const m of world.children){const d=M[m.name];if(!d||!d[2]||!m.geometry.attributes.position)continue;const ca=m.geometry.attributes.color;
       out.push({name:d[0],layer:d[1],pos:Float32Array.from(m.geometry.attributes.position.array),col:d[3]||(ca?[ca.array[0],ca.array[1],ca.array[2]]:[.8,.6,.4])});}
     // footprints with real base / roof levels (for GIS and CAD footprints)
@@ -1267,7 +1280,7 @@ $('fbOpen').onclick=fbOpen;$('fbOpen2').onclick=fbOpen;
 
 /* =====================  UPDATE NOTICE  ===================== */
 // every published version carries its number here and in version.json next to the page; when they differ, offer the update
-const APP_VERSION='2026.12.02.1';let updSeen=null,updLaterUntil=0;
+const APP_VERSION='2026.12.02.2';let updSeen=null,updLaterUntil=0;
 async function checkUpdate(){if(!/^https?:/.test(location.protocol))return;if(!S&&$('picker').hidden){setTimeout(checkUpdate,15000);return;}
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=await r.json();
     if(!v.version||v.version<=APP_VERSION||(updSeen===v.version&&Date.now()<updLaterUntil))return;
@@ -1500,7 +1513,7 @@ function serialize(){const skip=new Set(['ll2xy','xy2ll','aer']);const site={};f
     aer:S.aer?{url:S.aer.cv.toDataURL('image/jpeg',.82),px0:S.aer.px0,py0:S.aer.py0,z:S.aer.z}:null,
     overlays:overlays.map(o=>({name:o.name,kind:o.kind,on:o.on,opacity:o.opacity,tf:o.tf,locked:!!o.locked,line:o.line||null,hgt:o.hgt||null,img:o.cv.toDataURL(o.cv.width*o.cv.height>4e6?'image/jpeg':'image/png',.85)})),
     ai:aiLayers,dxf:dxfDocs,area:arDone?arPts:null,section:secB?[secA,secB]:null,views,
-    ui:{EX,az,date:$('swDate').value,time:$('swTime').value,ids:['tCont','tBld','tRoad','tAer','tLab','tElev','tSoil','tSun','tWind','tPath'].reduce((o,id)=>(o[id]=$(id).checked,o),{})}};}
+    ui:{EX,az,date:$('swDate').value,time:$('swTime').value,ids:['tCont','tBld','tTree','tRoad','tAer','tLab','tElev','tSoil','tSun','tWind','tPath'].reduce((o,id)=>(o[id]=$(id).checked,o),{})}};}
 $('projSave').onclick=async()=>{if(!S)return;if(!projId)projId='p'+Date.now();const d=serialize();
   try{await idbDo('readwrite',st=>st.put(d));$('projMsg').textContent='Saved in this browser at '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})+'.';listSaved();}
   catch(e){$('projMsg').textContent='Could not save in this browser ('+e.message+'). Use "Save as file" instead.';}};
@@ -1690,7 +1703,7 @@ $('objCard').addEventListener('click',e=>{const id=e.target.id;if(!id)return;con
 
 /* edit mode: select / drag objects */
 {let down=null,drag=null;
-  addEventListener('pointerdown',e=>{if(!editing||!renderer||e.target!==renderer.domElement||e.button!==0||dsTool!=='select'||clickTool)return;down=[e.clientX,e.clientY];
+  addEventListener('pointerdown',e=>{if(editing&&renderer&&e.target===renderer.domElement&&typeof gumDown==='function'&&gumDown(e))return;if(!editing||!renderer||e.target!==renderer.domElement||e.button!==0||dsTool!=='select'||clickTool)return;down=[e.clientX,e.clientY];
     const hit=pickAt(e.clientX,e.clientY);if(hit&&hit.kind==='obj'&&(findObj(hit.id)||{}).type!=='grade'){const g=hitGround(e.clientX,e.clientY);if(g){drag={id:hit.id,last:g,moved:false};controls.enabled=false;document.body.classList.add('dragov');}}},true);
   addEventListener('pointermove',e=>{if(!drag)return;const g=hitGround(e.clientX,e.clientY);if(!g)return;const o=findObj(drag.id);if(!o)return;
     if(!drag.moved){if(Math.hypot(e.clientX-down[0],e.clientY-down[1])<4)return;pushUndo();drag.moved=true;sel={kind:'obj',id:o.id};renderObjCard();}
@@ -1792,7 +1805,7 @@ function enterEdit(){if(!S)return;if(pos)posDone(true);propOf();editing=true;if(
   alertMsg('Editing “'+curProp().name+'”. The existing site stays as it is; everything you draw goes into this proposal.');}
 function exitEdit(){finishTrace(false);setTool(null);editing=false;document.body.classList.remove('editing');$('dsBar').hidden=true;sel=null;selDraw();renderObjCard();actHide();}
 $('dsStart').onclick=()=>editing?exitEdit():enterEdit();
-addEventListener('keydown',e=>{const typing=/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
+addEventListener('keydown',e=>{if(typeof dimKey==='function'&&dimKey(e))return;const typing=/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
   if(pos&&!clickTool&&!typing){if(e.key==='Enter'){e.preventDefault();posDone();return;}if(e.key==='Escape'){posCancel();return;}}
   if(!editing)return;
   if((e.ctrlKey||e.metaKey)&&!typing&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?doRedo():doUndo();return;}
@@ -2057,7 +2070,7 @@ function contourNear(p,L,win){const {E,NX,NY,step,W}=S,i0=Math.max(0,Math.floor(
   const used=new Uint8Array(segs.length);used[bi]=1;const line=[segs[bi][0],segs[bi][1]];
   const grow=atEnd=>{for(;;){const q=atEnd?line[line.length-1]:line[0],c=(ends.get(key(q))||[]).find(n=>!used[n]);if(c==null)return;used[c]=1;const s=segs[c],nx=key(s[0])===key(q)?s[1]:s[0];atEnd?line.push(nx):line.unshift(nx);}};
   grow(true);grow(false);return {line,d:bd};}
-let cdrag=null,cLine=null;
+var cdrag=null,cLine=null;
 function cDraw(P){if(cLine){scene.remove(cLine);cLine.geometry.dispose();cLine=null;}if(!P)return;
   cLine=new THREE.Line(new THREE.BufferGeometry().setFromPoints(P.map(q=>new THREE.Vector3(q[0],q[1],gz(q[0],q[1])+1.2))),trMat);cLine.renderOrder=999;scene.add(cLine);}
 function conStart(){if(propView==='existing')setPropView('proposed');document.querySelectorAll('#dsConOpts [data-cm]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.cm===conMode)));
@@ -2192,6 +2205,7 @@ secProfile=function(){const A=secA,B=secB,L=Math.hypot(B[0]-A[0],B[1]-A[1]);if(L
   const runs=runsOf(solid),gruns=runsOf(ghosts);
   // trees, water, paths and green along the line
   const trees=[],strips=[],waters=[];
+  if(S.trees&&$('tTree')&&$('tTree').checked)S.trees.forEach((q,i)=>{if(propView==='proposed'&&treeGone(i))return;const s=(q.x-A[0])*ux+(q.y-A[1])*uy,d=Math.abs(-(q.x-A[0])*uy+(q.y-A[1])*ux);if(s<-q.r||s>L+q.r||d>=q.r)return;trees.push({s,w:Math.sqrt(q.r*q.r-d*d),th:q.h,col:treeGone(i)?'#d0342c':q.n?'#3f5f36':'#5e8a45'});});
   if(pv)for(const o of pv.objs){
     if(o.type==='tree'){const [tx,ty]=o.P[0],s=(tx-A[0])*ux+(ty-A[1])*uy,d=Math.abs(-(tx-A[0])*uy+(ty-A[1])*ux),r=o.r||3;if(s<-r||s>L+r||d>=r)continue;trees.push({s,w:Math.sqrt(r*r-d*d),th:o.th||7,col:o.col||OT.tree.col});}
     else if(o.type==='path'||o.type==='green'||o.type==='plaza'||o.type==='water'){const ins=at.map(([x,y])=>o.type==='path'?nearEdge(o.P,false,x,y).d<=(o.w||3)/2:(o.P.length>2&&ptInPoly(x,y,o.P)));
@@ -2225,6 +2239,212 @@ secProfile=function(){const A=secA,B=secB,L=Math.hypot(B[0]-A[0],B[1]-A[1]);if(L
     if(gruns.length)item((x,y)=>'<rect x="'+x+'" y="'+(y-5)+'" width="20" height="10" fill="none" stroke="#d0342c" stroke-dasharray="4 3"/>','removed');svg+=lg;}
   svg+='<text x="'+X(0)+'" y="16" font-size="15" font-weight="700" fill="#d0342c">A</text><text x="'+X(L)+'" y="16" text-anchor="end" font-size="15" font-weight="700" fill="#d0342c">A′</text></svg>';
   $('secSvg').innerHTML=svg;$('secInfo').textContent='Length '+Math.round(L)+' m · ground '+Math.round(Math.min(...ground))+'–'+Math.round(Math.max(...ground))+' m · vertical '+v+'×'+(pv?' · '+(propView==='existing'?'existing':propView==='both'?'compare':'proposed')+': '+pv.name:'');$('secCard').hidden=false;secDraw.last={L,v};};
+
+
+/* =====================  EXISTING TREES from OpenStreetMap (single trees, tree rows, woods, forests, orchards)  ===================== */
+function osmTrees(js,site){const out=[],h=site.size/2-1,MAX=8000,inSq=(x,y)=>Math.abs(x)<=h&&Math.abs(y)<=h,P=g=>g.map(q=>site.ll2xy(q.lat,q.lon));
+  const num=v=>{const n=parseFloat(v);return n>0?n:0;},needle=t=>t.leaf_type==='needleleaved'||/pinus|cupressus|cedrus|abies|picea/i.test(t.genus||'');
+  const add=(x,y,t,r,hh)=>{if(out.length<MAX&&inSq(x,y))out.push({x:Math.round(x*10)/10,y:Math.round(y*10)/10,r,h:hh,n:needle(t)?1:0});};
+  const rnd=(a,b)=>{const s=Math.sin(a*12.9898+b*78.233)*43758.5453;return s-Math.floor(s);};
+  for(const el of js.elements){const t=el.tags||{};
+    if(el.type==='node'&&t.natural==='tree'){const [x,y]=site.ll2xy(el.lat,el.lon),d=num(t.diameter_crown);add(x,y,t,d?d/2:3,num(t.height)||7);continue;}
+    if(el.type==='way'&&t.natural==='tree_row'&&el.geometry){const L=P(el.geometry),sp=num(t.diameter_crown)||7;for(let i=0;i<L.length-1;i++){const a=L[i],b=L[i+1],d=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.round(d/sp));
+        for(let k=0;k<n;k++)add(a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n,t,sp/2,num(t.height)||7);}continue;}
+    const wood=t.natural==='wood'||t.landuse==='forest'||t.landuse==='orchard';if(!wood)continue;
+    const rings=el.type==='way'&&el.geometry?[el.geometry]:el.type==='relation'?(el.members||[]).filter(m=>m.role==='outer'&&m.geometry).map(m=>m.geometry):[];
+    const sp=t.landuse==='orchard'?6:8;
+    for(const g of rings){if(!g||g.length<4)continue;const R=P(g),b=bboxP(R);
+      for(let y=Math.max(b[1],-h);y<=Math.min(b[3],h);y+=sp)for(let x=Math.max(b[0],-h);x<=Math.min(b[2],h);x+=sp){
+        const jx=x+(rnd(x,y)-.5)*sp*.7,jy=y+(rnd(y,x)-.5)*sp*.7;if(ptInPoly(jx,jy,R))add(jx,jy,t,sp*.42+rnd(jx,jy)*1.2,(t.landuse==='orchard'?4:8)+rnd(jy,jx)*4);}}}
+  return out;}
+{const _po=parseOSM;parseOSM=function(js,site){_po(js,site);try{site.trees=osmTrees(js,site);}catch(e){site.trees=[];}};}
+function treeGone(i){const p=propOn();return !!(p&&p.demoT&&p.demoT.includes(i));}
+function buildTrees(){if(!world)return;for(const n of ['osmtree','osmtreeDemo']){const m=world.getObjectByName(n);if(m){world.remove(m);m.geometry.dispose();m.material.dispose();}}
+  if(!S||!S.trees||!S.trees.length)return;const a=new Acc(),d=new Acc(),ra=[],rd=[];
+  S.trees.forEach((t,i)=>{const gone=treeGone(i);if(gone&&propView==='proposed')return;const o={P:[[t.x,t.y]],r:t.r,th:t.h,col:gone?'#d0342c':t.n?'#3f5f36':'#5e8a45'},acc=gone?d:a,t0=acc.p.length/9;treeGeo(acc,o);(gone?rd:ra).push([t0,acc.p.length/9,i]);});
+  const on=$('tTree')?$('tTree').checked:true;
+  if(a.p.length){const m=a.mesh(new THREE.MeshLambertMaterial({vertexColors:true}));m.name='osmtree';m.userData.ranges=ra;m.castShadow=m.receiveShadow=true;m.visible=on;world.add(m);}
+  if(d.p.length){const m=d.mesh(new THREE.MeshLambertMaterial({vertexColors:true,transparent:true,opacity:.45,depthWrite:false}));m.name='osmtreeDemo';m.userData.ranges=rd;m.visible=on;world.add(m);}}
+{const _bw=buildWorld;buildWorld=function(){_bw();buildTrees();};}
+if($('tTree'))$('tTree').onchange=e=>{for(const n of ['osmtree','osmtreeDemo']){const m=world&&world.getObjectByName(n);if(m)m.visible=e.target.checked;}};
+/* picking an existing tree; its card can remove it in the proposal */
+{const _pa=pickAt;pickAt=function(cx,cy){const hit=_pa(cx,cy);const r=renderer.domElement.getBoundingClientRect();mouse.set((cx-r.left)/r.width*2-1,-(cy-r.top)/r.height*2+1);ray.setFromCamera(mouse,cam);
+  const tm=['osmtree','osmtreeDemo'].map(n=>world&&world.getObjectByName(n)).filter(m=>m&&m.visible),th=ray.intersectObjects(tm,false)[0];if(!th)return hit;
+  if(hit&&hit.kind!=='none'){const hp=hit.pt,d0=ray.ray.origin.distanceTo(new THREE.Vector3(hp[0],hp[1],gz(hp[0],hp[1])));if(hit.kind==='obj'&&d0<th.distance)return hit;}
+  const rg=th.object.userData.ranges,f=th.faceIndex;for(const q of rg)if(f>=q[0]&&f<q[1])return {kind:'otree',i:q[2],pt:[th.point.x,th.point.y]};return hit;};}
+{const _roc=renderObjCard;renderObjCard=function(){const c=$('objCard');if(!(editing&&sel&&sel.kind==='otree'))return _roc();const t=S.trees[sel.i];if(!t){c.hidden=true;return;}const p=curProp(),gone=treeGone(sel.i);
+  c.innerHTML='<div class="sech"><b>Existing tree</b><span style="margin-left:auto"></span><button class="b" id="obClose" aria-label="Close">✕</button></div><div class="cardb"><div class="note">'+(t.a?'Seen in the aerial photo':'From OpenStreetMap')+' · crown about '+fmt(t.r*2,1)+' m · about '+fmt(t.h,1)+' m high'+(t.n?' · conifer':'')+'</div>'
+    +(gone?'<div class="note"><b>Removed in this proposal.</b></div><button class="b" id="otBack">Bring it back in this proposal</button>':'<button class="b" id="otDemo">Remove in this proposal</button>')+'<div class="note">The existing site itself never changes.</div></div>';c.hidden=false;placeCard();};}
+$('objCard').addEventListener('click',e=>{if(!sel||sel.kind!=='otree')return;const p=propOf();p.demoT=p.demoT||[];
+  if(e.target.id==='otDemo'){pushUndo();p.demoT.push(sel.i);refresh(true);}else if(e.target.id==='otBack'){pushUndo();p.demoT=p.demoT.filter(x=>x!==sel.i);refresh(true);}else if(e.target.id==='obClose'){sel=null;selDraw();renderObjCard();}});
+{const _sd=selDraw;selDraw=function(){if(sel&&sel.kind==='otree'&&editing&&S.trees&&S.trees[sel.i]){const t=S.trees[sel.i],keep=sel;sel=null;_sd();sel=keep;
+    const P=Array.from({length:24},(_,i)=>new THREE.Vector3(t.x+t.r*Math.cos(i/24*6.2832),t.y+t.r*Math.sin(i/24*6.2832),gz(t.x,t.y)+.8));selG=new THREE.Group();const l=new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(P),selMat);l.renderOrder=999;selG.add(l);scene.add(selG);}
+  else _sd();gumPlace();};}
+/* undo snapshots and saved proposals include removed existing trees */
+snapP=function(){const p=curProp();return p?JSON.stringify({objs:p.objs,demo:p.demo,demoT:p.demoT||[]}):null;};
+restoreP=function(s){const p=curProp(),d=JSON.parse(s);p.objs=d.objs;p.demo=d.demo;p.demoT=d.demoT||[];if(sel&&sel.kind==='obj'&&!findObj(sel.id))sel=null;refresh(true);};
+
+/* hidden objects (eye in the Changes panel) are left out everywhere */
+{const _to=terrObj;terrObj=function(o){return !o.hidden&&_to(o);};}
+{const _po=propOn;propOn=function(){const p=_po();if(!p||!p.objs.some(o=>o.hidden))return p;return Object.assign({},p,{objs:p.objs.filter(o=>!o.hidden)});};}
+
+/* =====================  GUMBALL: move along X / Y, move freely, rotate, change height  ===================== */
+var gum=null,gdrag=null;const GC={x:0xe0413a,y:0x3aa856,z:0x2f6fe0,rot:0xf0a020,xy:0xe8c547};
+function gumBuild(){const g=new THREE.Group(),mat=c=>new THREE.MeshBasicMaterial({color:c,depthTest:false,transparent:true,opacity:.95}),hitM=new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false,depthTest:false});
+  const arrow=(axis,c)=>{const a=new THREE.Group(),sh=new THREE.Mesh(new THREE.CylinderGeometry(.022,.022,.68,8),mat(c)),co=new THREE.Mesh(new THREE.ConeGeometry(.075,.2,12),mat(c)),hit=new THREE.Mesh(new THREE.CylinderGeometry(.1,.1,1,6),hitM);
+    sh.position.y=.46;co.position.y=.9;hit.position.y=.5;a.add(sh,co,hit);if(axis==='x')a.rotation.z=-Math.PI/2;if(axis==='z')a.rotation.x=Math.PI/2;a.traverse(o=>{o.userData.h=axis;o.renderOrder=1001;});return a;};
+  g.add(arrow('x',GC.x),arrow('y',GC.y),arrow('z',GC.z));
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(.62,.018,6,64),mat(GC.rot)),ringH=new THREE.Mesh(new THREE.TorusGeometry(.62,.075,6,48),hitM);ring.userData.h=ringH.userData.h='rot';ring.renderOrder=ringH.renderOrder=1001;g.add(ring,ringH);
+  const sq=new THREE.Mesh(new THREE.PlaneGeometry(.2,.2),mat(GC.xy));sq.material.side=THREE.DoubleSide;sq.position.set(.26,.26,0);sq.userData.h='xy';sq.renderOrder=1001;g.add(sq);
+  const dot=new THREE.Mesh(new THREE.SphereGeometry(.05,10,8),mat(0xffffff));dot.renderOrder=1002;g.add(dot);
+  g.visible=false;scene.add(g);return g;}
+function gumObj(){if(!editing||dsTool!=='select'||!sel||sel.kind!=='obj')return null;const o=findObj(sel.id);return o&&o.type!=='grade'&&!o.hidden?o:null;}
+function gumHasZ(o){return o.type==='building'||o.type==='tree'||o.type==='ground'||(o.zOn&&o.type!=='path');}
+function gumPlace(){const o=gumObj();if(!o){if(gum)gum.visible=false;return;}if(!gum||gum.parent!==scene)gum=gumBuild();
+  const c=o.type==='tree'?o.P[0]:centroid(o.P),z=o.type==='building'?bTop(o.P,o.h||defs.building.h).z1:o.type==='tree'?gz(c[0],c[1])+(o.th||7):gz(c[0],c[1])+.5;
+  gum.position.set(c[0],c[1],z+.3);gum.visible=true;gum.children.forEach(ch=>{if(ch.userData.h==='z'||(ch.children[0]&&ch.children[0].userData.h==='z'))ch.visible=gumHasZ(o);if(ch.userData.h==='rot')ch.visible=o.type!=='tree';});gumScale();}
+function gumScale(){if(!gum||!gum.visible)return;const h=renderer.domElement.clientHeight||1,upp=(cam.top-cam.bottom)/cam.zoom/h;gum.scale.setScalar(upp*95);}
+requestAnimationFrame(function gumLoop(){requestAnimationFrame(gumLoop);if(gum&&gum.visible)gumScale();if(dimItems.length)dimPlace();});
+function gumHitTest(e){if(!gum||!gum.visible)return null;const r=renderer.domElement.getBoundingClientRect();mouse.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(mouse,cam);
+  const hs=ray.intersectObjects(gum.children,true).filter(h=>h.object.userData.h&&h.object.parent.visible!==false&&h.object.visible!==false);return hs.length?hs[0].object.userData.h:null;}
+function gumVal(o,h){if(h==='z')return o.type==='building'?(o.h||defs.building.h):o.type==='tree'?(o.th||7):(+o.z||0);return 0;}
+function gumDown(e){const o=gumObj();if(!o||e.button!==0)return false;const h=gumHitTest(e);if(!h)return false;const g=hitGround(e.clientX,e.clientY)||(o.type==='tree'?o.P[0]:centroid(o.P));
+  const c=o.type==='tree'?o.P[0]:centroid(o.P),zb=gum.position.z,s0=scrOf(c),s1=(()=>{const v=new THREE.Vector3(c[0],c[1],zb+1).project(cam),rr=renderer.domElement.getBoundingClientRect(),v0=new THREE.Vector3(c[0],c[1],zb).project(cam);return Math.abs((v.y-v0.y)/2*rr.height);})();
+  gdrag={h,o,g0:g,P0:o.P.map(q=>q.slice()),c,v0:gumVal(o,h),y0:e.clientY,x0:e.clientX,ppm:Math.max(.05,s1),moved:false};controls.enabled=false;document.body.classList.add('dragov');return true;}
+function gumTip(t,e){let el=$('gumTip');if(!el){el=document.createElement('div');el.id='gumTip';el.className='hcard';el.style.cssText='position:fixed;z-index:30;pointer-events:none';document.body.appendChild(el);}
+  if(!t){el.hidden=true;return;}el.hidden=false;el.textContent=t;el.style.left=(e.clientX+16)+'px';el.style.top=(e.clientY+14)+'px';}
+addEventListener('pointermove',e=>{if(!gdrag)return;const d=gdrag,o=d.o;if(!d.moved){if(Math.hypot(e.clientX-d.x0,e.clientY-d.y0)<3)return;pushUndo();d.moved=true;}
+  let tip='';
+  if(d.h==='z'){let dz=(d.y0-e.clientY)/d.ppm;if(o.type==='ground'||o.type==='green'||o.type==='plaza'||o.type==='water')dz/=EX;let v=d.v0+dz;
+    if(o.type==='building'){v=Math.max(1,e.shiftKey?Math.round(v/FLOOR_H)*FLOOR_H:Math.round(v*10)/10);o.h=v;tip=fmt(v,1)+' m high · '+Math.max(1,Math.round(v/FLOOR_H))+' floors';}
+    else if(o.type==='tree'){v=Math.max(1,Math.round(v*10)/10);o.th=v;tip='tree '+fmt(v,1)+' m high';}
+    else{v=Math.round(v*10)/10;o.z=v;tip=(o.type==='water'?'water level ':'height ')+(o.zm==='abs'?fmt(v,1)+' m above sea':(v>=0?'+':'')+fmt(v,1)+' m');}}
+  else{const g=hitGround(e.clientX,e.clientY);if(!g)return;let dx=g[0]-d.g0[0],dy=g[1]-d.g0[1];
+    if(d.h==='rot'){let a=Math.atan2(g[1]-d.c[1],g[0]-d.c[0])-Math.atan2(d.g0[1]-d.c[1],d.g0[0]-d.c[0]);if(e.shiftKey)a=Math.round(a/(15*rad))*15*rad;const cs=Math.cos(a),sn=Math.sin(a);
+      o.P=d.P0.map(([x,y])=>[d.c[0]+(x-d.c[0])*cs-(y-d.c[1])*sn,d.c[1]+(x-d.c[0])*sn+(y-d.c[1])*cs]);let deg=Math.round(a/rad);deg=((deg+540)%360)-180;tip='rotate '+deg+'°';}
+    else{if(d.h==='x')dy=0;if(d.h==='y')dx=0;if(e.shiftKey){dx=Math.round(dx);dy=Math.round(dy);}o.P=d.P0.map(([x,y])=>[x+dx,y+dy]);
+      tip=(d.h==='x'?'east ':d.h==='y'?'north ':'')+(d.h==='y'?'':'Δx '+fmt(dx,1)+' m ')+(d.h==='x'?'':'Δy '+fmt(dy,1)+' m')+(d.h==='xy'?' · '+fmt(Math.hypot(dx,dy),1)+' m':'');}}
+  gumTip(tip,e);if(!d.raf)d.raf=requestAnimationFrame(()=>{d.raf=0;if(!gdrag)return;buildProp();if(o.type in DORD&&!terrObj(o))renderOverlays();selDraw();dimBuild();});});
+addEventListener('pointerup',e=>{if(!gdrag)return;const d=gdrag;gdrag=null;controls.enabled=true;document.body.classList.remove('dragov');gumTip(null);
+  if(d.moved){refresh();return;}
+  // a click on a handle: type an exact value
+  const o=d.o,q={x:'Move east (+) or west (−) by how many metres?',y:'Move north (+) or south (−) by how many metres?',xy:null,rot:'Rotate by how many degrees (counter-clockwise +)?',
+    z:o.type==='building'?'Height of the building in metres?':o.type==='tree'?'Height of the tree in metres?':(o.type==='water'?'Water level':'Height')+(o.zm==='abs'?' above sea level':' above the existing ground')+' in metres?'}[d.h];
+  if(!q)return;const ans=prompt(q,d.h==='z'?String(Math.round(gumVal(o,'z')*10)/10):'0');if(ans==null)return;const v=parseFloat(ans);if(!isFinite(v))return;pushUndo();
+  if(d.h==='x')o.P=o.P.map(([x,y])=>[x+v,y]);else if(d.h==='y')o.P=o.P.map(([x,y])=>[x,y+v]);
+  else if(d.h==='rot'){const c=centroid(o.P),a=v*rad,cs=Math.cos(a),sn=Math.sin(a);o.P=o.P.map(([x,y])=>[c[0]+(x-c[0])*cs-(y-c[1])*sn,c[1]+(x-c[0])*sn+(y-c[1])*cs]);}
+  else if(o.type==='building')o.h=Math.max(1,v);else if(o.type==='tree')o.th=Math.max(1,v);else o.z=v;refresh();});
+
+/* =====================  CHANGES PANEL (right side): every change in the proposal  ===================== */
+var chOpen=(()=>{try{return localStorage.getItem('smb_ch')!=='0';}catch(e){return true;}})();
+function chName(o){if(terrObj(Object.assign({},o,{hidden:false}))&&o.type!=='building')return terrName(o);const T=OT[o.type]||{l:o.type};
+  if(o.name)return o.name;if(o.type==='building')return 'Building · '+Math.max(1,Math.round((o.h||defs.building.h)/FLOOR_H))+' floors · '+fmt(polyArea(o.P))+' m²';
+  if(o.type==='tree')return 'Tree · Ø '+fmt((o.r||3)*2,1)+' m';if(o.type==='path'){let L=0;for(let i=0;i<o.P.length-1;i++)L+=Math.hypot(o.P[i+1][0]-o.P[i][0],o.P[i+1][1]-o.P[i][1]);return 'Path · '+fmt(L)+' m';}
+  return T.l+' · '+fmt(polyArea(o.P))+' m²';}
+function renderChanges(){const box=$('chList');if(!box)return;box.innerHTML='';const p=curProp();$('chProp').textContent=p?p.name:'';
+  if(!p){box.innerHTML='<div class="note" style="padding:8px 10px">No proposal yet. Press “Start editing”.</div>';$('chVol').textContent='';return;}
+  const groups=[['Drawn',p.objs.filter(o=>o.type!=='grade'&&!terrObj(Object.assign({},o,{hidden:false})))],['Ground',p.objs.filter(o=>o.type==='grade'||terrObj(Object.assign({},o,{hidden:false})))]];
+  for(const [g,list] of groups){if(!list.length)continue;const hd=document.createElement('div');hd.className='chh';hd.textContent=g+' ('+list.length+')';box.appendChild(hd);
+    for(const o of list){const r=document.createElement('div');r.className='chr'+(sel&&sel.kind==='obj'&&sel.id===o.id?' on':'')+(o.hidden?' off':'');
+      r.innerHTML='<i style="background:'+esc(o.col||(OT[o.type]||{}).col||'#888')+'"></i><span title="'+esc(chName(o))+'">'+esc(chName(o))+'</span>'
+        +'<button class="b" data-ce="eye" aria-label="'+(o.hidden?'Show':'Hide')+'" title="'+(o.hidden?'Show':'Hide')+'">'+(o.hidden?'◌':'●')+'</button><button class="b" data-ce="del" aria-label="Delete" title="Delete">✕</button>';
+      r.onclick=e=>{const a=e.target.dataset&&e.target.dataset.ce;
+        if(a==='eye'){pushUndo();o.hidden=!o.hidden;if(o.hidden&&sel&&sel.id===o.id)sel=null;refresh(true);return;}
+        if(a==='del'){pushUndo();p.objs.splice(p.objs.indexOf(o),1);if(sel&&sel.id===o.id)sel=null;refresh(true);return;}
+        if(!editing)enterEdit();if(o.hidden)return;sel={kind:'obj',id:o.id};selDraw();renderObjCard();renderChanges();};box.appendChild(r);}}
+  const rem=(p.demo||[]).length+((p.demoT||[]).length);if(rem){const hd=document.createElement('div');hd.className='chh';hd.textContent='Removed from the existing site ('+rem+')';box.appendChild(hd);
+    for(const i of p.demo||[]){const b=S.bld[i];if(!b)continue;const r=document.createElement('div');r.className='chr';r.innerHTML='<i style="background:#d0342c"></i><span>Existing building'+(b.name?' · '+esc(b.name):'')+'</span><button class="b" aria-label="Bring back" title="Bring it back">↺</button>';
+      r.querySelector('button').onclick=()=>{pushUndo();p.demo=p.demo.filter(x=>x!==i);refresh(true);};r.onclick=e=>{if(e.target.tagName==='BUTTON')return;if(!editing)enterEdit();sel={kind:'bld',i};selDraw();renderObjCard();};box.appendChild(r);}
+    for(const i of p.demoT||[]){const r=document.createElement('div');r.className='chr';r.innerHTML='<i style="background:#d0342c"></i><span>Existing tree</span><button class="b" aria-label="Bring back" title="Bring it back">↺</button>';
+      r.querySelector('button').onclick=()=>{pushUndo();p.demoT=p.demoT.filter(x=>x!==i);refresh(true);};box.appendChild(r);}}
+  if(!box.children.length)box.innerHTML='<div class="note" style="padding:8px 10px">Nothing drawn yet. Pick a tool in the toolbar.</div>';
+  $('chVol').textContent=gridOn==='prop'&&gridProp&&gridKey.startsWith(propCur+'|')?'Earthworks: cut '+fmt(gridProp.cut)+' m³ · fill '+fmt(gridProp.fill)+' m³ · net '+(gridProp.fill-gridProp.cut>=0?'+':'')+fmt(gridProp.fill-gridProp.cut)+' m³':'';}
+renderTerrList=function(){const box=$('prTerr');if(box)box.innerHTML='';renderChanges();};
+function chShow(on){chOpen=on;try{localStorage.setItem('smb_ch',on?'1':'0');}catch(e){}$('chPanel').hidden=!on;$('dsLog').setAttribute('aria-pressed',String(on));$('chToggle').textContent=on?'Hide the changes list':'Show the changes list';if(on)renderChanges();placeCard();}
+$('chClose').onclick=()=>chShow(false);$('dsLog').onclick=()=>chShow(!chOpen||$('chPanel').hidden);$('chToggle').onclick=()=>chShow($('chPanel').hidden);
+/* resize: drag the left edge (width) or the bottom edge (height) */
+{const pnl=$('chPanel');pnl.style.height=Math.max(260,innerHeight-330)+'px';try{const s=JSON.parse(localStorage.getItem('smb_chsz')||'null');if(s){pnl.style.width=s[0]+'px';pnl.style.height=s[1]+'px';}}catch(e){}
+  let rs=null;for(const [id,ax] of [['chResW','w'],['chResH','h'],['chResC','wh']])$(id).addEventListener('pointerdown',e=>{e.preventDefault();rs={ax,x:e.clientX,y:e.clientY,w:pnl.offsetWidth,h:pnl.offsetHeight};$(id).setPointerCapture(e.pointerId);});
+  addEventListener('pointermove',e=>{if(!rs)return;if(rs.ax.includes('w'))pnl.style.width=Math.max(200,Math.min(innerWidth-60,rs.w+(rs.x-e.clientX)))+'px';if(rs.ax.includes('h'))pnl.style.height=Math.max(140,Math.min(innerHeight-90,rs.h+(e.clientY-rs.y)))+'px';placeCard();});
+  addEventListener('pointerup',()=>{if(!rs)return;rs=null;try{localStorage.setItem('smb_chsz',JSON.stringify([pnl.offsetWidth,pnl.offsetHeight]));}catch(e){}});}
+/* the object card sits to the left of the changes panel */
+function placeCard(){const c=$('objCard'),p=$('chPanel');if(!c||!p)return;const top=editing&&!$('dsBar').hidden?Math.round($('dsBar').getBoundingClientRect().bottom+8):12;p.style.top=top+'px';
+  const dock=!p.hidden&&innerWidth>=700;
+  if(dock){if(c.parentNode!==p)p.insertBefore(c,$('chVol'));c.classList.add('docked');c.style.top=c.style.right='';}
+  else{if(c.parentNode!==document.body)document.body.appendChild(c);c.classList.remove('docked');c.style.right='';c.style.top=innerWidth<700?'':top+'px';}}
+{const _roc=renderObjCard;renderObjCard=function(){_roc();placeCard();renderChanges();};}
+{const _ee=enterEdit;enterEdit=function(){_ee();if(chOpen)chShow(true);placeCard();};}
+{const _xe=exitEdit;exitEdit=function(){_xe();if(gum)gum.visible=false;dimBuild();};}
+
+/* =====================  SIZES on the drawing: while you draw, and on the drawn objects  ===================== */
+var dimMode=(()=>{try{return localStorage.getItem('smb_dim')||'sel';}catch(e){return 'sel';}})(),dimLen=true,dimHgt=true,dimItems=[],typed='';
+try{const v=JSON.parse(localStorage.getItem('smb_dimk')||'null');if(v){dimLen=!!v[0];dimHgt=!!v[1];}}catch(e){}
+function dimBox(){let b=$('dimLabels');if(!b){b=document.createElement('div');b.id='dimLabels';document.body.appendChild(b);}return b;}
+function dimAdd(x,y,z,txt,cls,ends){const el=document.createElement('div');el.className='dimlab'+(cls?' '+cls:'');el.textContent=txt;dimBox().appendChild(el);dimItems.push({el,v:new THREE.Vector3(x,y,z),ends:ends?ends.map(q=>new THREE.Vector3(q[0],q[1],q[2])):null});}
+function dimClear(){dimItems.forEach(d=>d.el.remove());dimItems=[];}
+function dimPlace(){const r=renderer.domElement.getBoundingClientRect();for(const d of dimItems){const v=d.v.clone().project(cam);if(v.z>1||v.x<-1.1||v.x>1.1||v.y<-1.1||v.y>1.1){d.el.style.display='none';continue;}
+  if(d.ends){const a=d.ends[0].clone().project(cam),b=d.ends[1].clone().project(cam),len=Math.hypot((a.x-b.x)/2*r.width,(a.y-b.y)/2*r.height);if(len<(d.el.offsetWidth||40)+12){d.el.style.display='none';continue;}}
+  d.el.style.display='';d.el.style.left=((v.x+1)/2*r.width+r.left)+'px';d.el.style.top=((1-v.y)/2*r.height+r.top)+'px';}}
+function dimObj(o){const zg=(x,y)=>gz(x,y)+.8;
+  if(o.type==='tree'){const [x,y]=o.P[0];if(dimLen)dimAdd(x,y,zg(x,y),'Ø '+fmt((o.r||3)*2,1)+' m');if(dimHgt)dimAdd(x,y,gz(x,y)+(o.th||7)+1,'↕ '+fmt(o.th||7,1)+' m','h');return;}
+  const closed=o.type!=='path'&&!(o.type==='grade'&&o.kind==='drag'),P=o.type==='grade'&&o.kind==='drag'?o.newP:o.P;if(!P||P.length<2)return;
+  const zt=o.type==='building'?bTop(o.P,o.h||defs.building.h).z1+.6:null;
+  if(dimLen){const n=closed?P.length:P.length-1,c=closed?centroid(P):null;let shown=0;
+    for(let i=0;i<n&&shown<60;i++){const a=P[i],b=P[(i+1)%P.length],L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<1.5)continue;let mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;
+      if(c){const dx=mx-c[0],dy=my-c[1],l=Math.hypot(dx,dy)||1;mx+=dx/l*2;my+=dy/l*2;}dimAdd(mx,my,zg(mx,my),fmt(L,L<10?1:0)+' m','',[[a[0],a[1],zg(a[0],a[1])],[b[0],b[1],zg(b[0],b[1])]]);shown++;}
+    if(o.type==='path')dimAdd(P[0][0],P[0][1],zg(P[0][0],P[0][1])+1,'width '+fmt(o.w||3,1)+' m','h');}
+  if(dimHgt){const c=centroid(P);
+    if(o.type==='building'){const v=o.P[0];dimAdd(v[0],v[1],(bTop(o.P,o.h||defs.building.h).z1+gz(v[0],v[1]))/2,'↕ '+fmt(o.h||defs.building.h,1)+' m · '+Math.max(1,Math.round((o.h||defs.building.h)/FLOOR_H))+' fl','h');}
+    else if(o.type==='path'&&o.zOn){const {H,cum,def}=pathAbs(o);def.forEach((i,n)=>{dimAdd(P[i][0],P[i][1],zg(P[i][0],P[i][1])+1.5,'▲ '+fmt(H[i],1)+' m','h');
+        if(n>0){const i0=def[n-1],L=cum[i]-cum[i0]||1,pct=(H[i]-H[i0])/L*100,m=Math.floor((i0+i)/2),q=P[m],q2=P[Math.min(P.length-1,m+1)],mx=(q[0]+q2[0])/2,my=(q[1]+q2[1])/2;dimAdd(mx,my,zg(mx,my)+1,slopeTxt(pct),Math.abs(pct)>8?'bad':Math.abs(pct)>5?'warn':'h');}});}
+    else if(o.type==='grade'){if(o.kind==='drag'){const m=P[Math.floor(P.length/2)];dimAdd(m[0],m[1],zg(m[0],m[1])+1,'contour '+fmt(o.h,1)+' m','h');}else(o.lines||[]).forEach(l=>{const m=l.P[Math.floor(l.P.length/2)];dimAdd(m[0],m[1],zg(m[0],m[1])+1,fmt(l.h,1)+' m','h');});}
+    else if(terrObj(o)){const Z=areaZ0(o),m=meanBase(o.P);dimAdd(c[0],c[1],zg(c[0],c[1])+1.5,(o.type==='water'?'water ':'')+fmt(Z,1)+' m ('+(Z-m>=0?'+':'')+fmt(Z-m,1)+')'+(o.type==='water'?' · depth '+fmt(+o.depth||1.5,1)+' m':'')+((+o.tilt)?' · tilt '+slopeTxt(+o.tilt):''),'h');}}}
+function dimBuild(){dimClear();if(!S||dimMode==='off'||!editing)return;const p=propOn();if(!p)return;
+  if(dimMode==='all')p.objs.forEach(dimObj);else if(sel&&sel.kind==='obj'){const o=findObj(sel.id);if(o&&!o.hidden)dimObj(o);}
+  if(dimItems.length)dimPlace();}
+function dimUi(){document.querySelectorAll('#dsDim [data-dm]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.dm===dimMode)));$('dsDimL').checked=dimLen;$('dsDimH').checked=dimHgt;}
+document.querySelectorAll('#dsDim [data-dm]').forEach(b=>b.onclick=()=>{dimMode=b.dataset.dm;try{localStorage.setItem('smb_dim',dimMode);}catch(e){}dimUi();dimBuild();});
+$('dsDimL').onchange=$('dsDimH').onchange=()=>{dimLen=$('dsDimL').checked;dimHgt=$('dsDimH').checked;try{localStorage.setItem('smb_dimk',JSON.stringify([dimLen,dimHgt]));}catch(e){}dimBuild();};
+dimUi();
+{const _sd=selDraw;selDraw=function(){_sd();dimBuild();};}
+/* while drawing: the length of the line being drawn; type a number + Enter for an exact length */
+var trLab=null;
+function trLabel(){if(!trLab){trLab=document.createElement('div');trLab.className='dimlab live';dimBox().appendChild(trLab);}
+  if(!tr||!tr.pts.length||(!trHover&&!typed)||tr.type==='tree'){trLab.hidden=true;return;}const a=tr.pts[tr.pts.length-1],b=trHover||a,L=Math.hypot(b[0]-a[0],b[1]-a[1]);
+  let ang=Math.round(Math.atan2(b[1]-a[1],b[0]-a[0])/rad);const prev=tr.pts.length>1?tr.pts[tr.pts.length-2]:null;
+  const rel=prev?Math.round(((Math.atan2(b[1]-a[1],b[0]-a[0])-Math.atan2(a[1]-prev[1],a[0]-prev[0]))/rad+540)%360-180):null;
+  trLab.hidden=false;trLab.textContent=(typed?'length: '+typed+'▌ m (Enter)':fmt(L,1)+' m')+(rel!=null?' · turn '+rel+'°':' · '+ang+'°');
+  const m=[(a[0]+b[0])/2,(a[1]+b[1])/2],s=scrOf(m);trLab.style.left=s[0]+'px';trLab.style.top=(s[1]-18)+'px';trLab.style.display='';}
+{const _td=trDraw;trDraw=function(){_td();trLabel();};}
+function dimKey(e){if(!editing||!tr||tr.type==='tree'||!tr.pts.length||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))return false;
+  if(/^[0-9.]$/.test(e.key)){typed+=e.key;trLabel();e.preventDefault();return true;}
+  if(e.key==='Backspace'&&typed){typed=typed.slice(0,-1);trLabel();e.preventDefault();return true;}
+  if(e.key==='Escape'&&typed){typed='';trLabel();e.preventDefault();return true;}
+  if(e.key==='Enter'&&typed){const L=parseFloat(typed);typed='';e.preventDefault();if(!(L>0)){trLabel();return true;}const a=tr.pts[tr.pts.length-1];
+    let dir=trHover?[trHover[0]-a[0],trHover[1]-a[1]]:(tr.pts.length>1?[a[0]-tr.pts[tr.pts.length-2][0],a[1]-tr.pts[tr.pts.length-2][1]]:[1,0]);const l=Math.hypot(dir[0],dir[1])||1;
+    tr.pts.push([a[0]+dir[0]/l*L,a[1]+dir[1]/l*L]);trDraw();traceMsg();return true;}
+  return false;}
+{const _ft=finishTrace;finishTrace=function(c){typed='';_ft(c);trLabel();};}
+
+{const _st=setDsTool;setDsTool=function(t){typed='';_st(t);gumPlace();dimBuild();};}
+
+/* trees seen in the aerial photo: dark-green canopy on a 6 m grid (fills the gaps in OpenStreetMap, which maps few trees in Israel) */
+function aerialTrees(){if(!S||!S.aer||S.treesAer)return 0;S.treesAer=true;const A=S.aer,W=A.cv.width,H=A.cv.height;let d;try{d=A.g.getImageData(0,0,W,H).data;}catch(e){return 0;}
+  const out=S.trees||(S.trees=[]),cell=6,h=S.size/2-2,taken=new Set(out.map(t=>Math.round(t.x/cell)+','+Math.round(t.y/cell))),G=20,grid=new Map();
+  for(const b of S.bld){const bb=bboxP(b.p);for(let gx=Math.floor(bb[0]/G);gx<=Math.floor(bb[2]/G);gx++)for(let gy=Math.floor(bb[1]/G);gy<=Math.floor(bb[3]/G);gy++){const k=gx+','+gy;if(!grid.has(k))grid.set(k,[]);grid.get(k).push(b.p);}}
+  const inBld=(x,y)=>(grid.get(Math.floor(x/G)+','+Math.floor(y/G))||[]).some(p=>ptInPoly(x,y,p)),rnd=(a,b)=>{const s=Math.sin(a*12.9898+b*78.233)*43758.5453;return s-Math.floor(s);};
+  const n0=out.length,cand=[],MAX=12000;
+  for(let y=-h;y<=h;y+=cell)for(let x=-h;x<=h;x+=cell){let veg=0,n=0;
+    for(let sy=-1;sy<=1;sy++)for(let sx=-1;sx<=1;sx++){const [la,lo]=S.xy2ll(x+sx*cell/3,y+sy*cell/3),ix=Math.floor(lon2x(lo,A.z)-A.px0),iy=Math.floor(lat2y(la,A.z)-A.py0);if(ix<0||iy<0||ix>=W||iy>=H)continue;
+      const j=(iy*W+ix)*4,r=d[j],g=d[j+1],b=d[j+2];n++;if(g>=r+4&&g>=b+6&&r+g+b<330&&g>35)veg++;}
+    if(n<6||veg<7)continue;const k=Math.round(x/cell)+','+Math.round(y/cell);if(taken.has(k)||inBld(x,y))continue;
+    cand.push([x,y]);}
+  // a dense forest is thinned evenly (with bigger crowns) so it still covers the whole site
+  const keep=Math.min(1,(MAX-n0)/Math.max(1,cand.length)),grow=Math.min(1.8,Math.sqrt(1/Math.max(keep,.01)));
+  for(const [x,y] of cand){if(keep<1&&rnd(x*1.7,y*.9)>keep)continue;const jx=x+(rnd(x,y)-.5)*2.5,jy=y+(rnd(y,x)-.5)*2.5;
+    out.push({x:Math.round(jx*10)/10,y:Math.round(jy*10)/10,r:Math.round((2.6+rnd(jx,jy)*1.2)*grow*10)/10,h:Math.round((5+rnd(jy,jx)*4)*Math.sqrt(grow)*10)/10,n:0,a:1});}
+  return out.length-n0;}
+{const _sm=startModel;startModel=function(){_sm();try{if(aerialTrees())buildTrees();}catch(e){console.warn('aerial trees skipped',e);}};}
 
 </script>
 </body>
