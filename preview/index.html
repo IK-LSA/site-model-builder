@@ -241,7 +241,7 @@ body.marking #stage canvas{cursor:crosshair}body.oversun #stage canvas{cursor:gr
 
     <div class="grp"><div class="gl">Design: proposals<span class="qm" tabindex="0" role="button" aria-label="What is this?">?<span class="tip" role="tooltip">Draw and change things on the site without touching the existing model. Your changes go into a proposal: trace buildings, green areas, paths, water, plazas and trees on top of your plan, pick a colour from a scheme to turn whole areas into objects, or turn DXF layers into objects. Click any object to change its height, size, colour or position. Existing / Proposed / Compare switches between the site as it is and your design.</span></span></div>
       <div class="note">The existing site (terrain, soil, buildings) never changes. Everything you draw goes into a proposal, so you can always compare.</div>
-      <div class="row"><select id="prSel" class="dt" aria-label="Proposal"></select></div>
+      <div class="row"><select id="prSel" class="dt" aria-label="Proposal you edit"></select></div><div id="prShow" style="display:grid;gap:2px"></div>
       <div class="seg"><button class="b" id="prNew" title="A new empty proposal">+ New</button><button class="b" id="prDup" title="Copy this proposal">Copy</button><button class="b" id="prRen">Rename</button><button class="b" id="prDel" aria-label="Delete this proposal">✕</button></div>
       <div class="seg three" id="prView" role="group" aria-label="Show"><button class="b" data-v="existing">Existing</button><button class="b" data-v="proposed" aria-pressed="true">Proposed</button><button class="b" data-v="both">Compare</button></div>
       <button class="b primary" id="dsStart">✏ Start editing</button>
@@ -1289,7 +1289,7 @@ $('fbOpen').onclick=fbOpen;$('fbOpen2').onclick=fbOpen;
 
 /* =====================  UPDATE NOTICE  ===================== */
 // every published version carries its number here and in version.json next to the page; when they differ, offer the update
-const APP_VERSION='2026.12.02.4';let updSeen=null,updLaterUntil=0;
+const APP_VERSION='2026.12.02.5';let updSeen=null,updLaterUntil=0;
 async function checkUpdate(){if(!/^https?:/.test(location.protocol))return;if(!S&&$('picker').hidden){setTimeout(checkUpdate,15000);return;}
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=await r.json();
     if(!v.version||v.version<=APP_VERSION||(updSeen===v.version&&Date.now()<updLaterUntil))return;
@@ -1617,7 +1617,7 @@ function buildProp(){if(!world)return;
   mk(ba,'propbld',br);mk(ta,'proptree',tr);}
 /* ground objects (areas and paths) are painted on the ground layer, above plans */
 const DORD={plaza:0,green:1,water:2,path:3};
-function drawPropDrape(){const p=propOn();if(!p||!dctx)return;const D=drape.width,k=D/S.W,toPx=(x,y)=>[(x+S.W/2)*k,(S.W/2-y)*k];
+function drawPropDrape(){const p=propOn();if(!p||!dctx)return;const D=drape.width,k=D/S.W,toPx=(x,y)=>[(x+S.W/2)*k,((S.H||S.W)/2-y)*k];
   const list=p.objs.filter(o=>o.type in DORD&&o.P.length>1).sort((a,b)=>DORD[a.type]-DORD[b.type]);
   dctx.save();dctx.setTransform(1,0,0,1,0,0);dctx.lineJoin='round';dctx.lineCap='round';
   for(const o of list){const col=o.col||OT[o.type].col;dctx.beginPath();o.P.forEach((q,i)=>{const [x,y]=toPx(q[0],q[1]);i?dctx.lineTo(x,y):dctx.moveTo(x,y);});
@@ -1929,7 +1929,7 @@ var gridBase=null,gridProp=null,gridOn='base',gridKey='',gridZR=null,terrT=0,cut
   slopeU=(()=>{try{return localStorage.getItem('smb_slopeU')||'pct';}catch(e){return 'pct';}})();
 const openT=t=>t==='path'||t==='gradeLine'||t==='wall'||t==='stair';
 const r1=v=>Math.round(v*10)/10;
-function sampleG(G,x,y){const {E,NX,NY,step}=G,W=S.W;let i=(x+W/2)/step,j=(y+W/2)/step;i=Math.min(Math.max(i,0),NX-1.001);j=Math.min(Math.max(j,0),NY-1.001);
+function sampleG(G,x,y){const {E,NX,NY,step}=G,W=S.W,HH=S.H||S.W;let i=(x+W/2)/step,j=(y+HH/2)/step;i=Math.min(Math.max(i,0),NX-1.001);j=Math.min(Math.max(j,0),NY-1.001);
   const i0=i|0,j0=j|0,fi=i-i0,fj=j-j0,k=j0*NX+i0;return E[k]*(1-fi)*(1-fj)+E[k+1]*fi*(1-fj)+E[k+NX]*(1-fi)*fj+E[k+NX+1]*fi*fj;}
 function elevBase(x,y){return gridBase?sampleG(gridBase,x,y):elev(x,y);}
 function captureBase(){gridBase={E:S.E,NX:S.NX,NY:S.NY,step:S.step};gridProp=null;gridOn='base';gridKey='';cutFill=null;gridZR=null;}
@@ -1941,8 +1941,8 @@ function bboxP(P){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const q of P){x0=Math.mi
 function nearEdge(P,closed,x,y){let best={d:1e9,x:0,y:0,seg:0,t:0};const n=closed?P.length:P.length-1;
   for(let i=0;i<n;i++){const a=P[i],b=P[(i+1)%P.length],dx=b[0]-a[0],dy=b[1]-a[1],l=dx*dx+dy*dy||1e-9;let t=((x-a[0])*dx+(y-a[1])*dy)/l;t=Math.max(0,Math.min(1,t));
     const px=a[0]+t*dx,py=a[1]+t*dy,d=Math.hypot(x-px,y-py);if(d<best.d)best={d,x:px,y:py,seg:i,t};}return best;}
-function cellsIn(G,x0,y0,x1,y1,fn){const s=G.step,W=S.W,i0=Math.max(0,Math.floor((x0+W/2)/s)),i1=Math.min(G.NX-1,Math.ceil((x1+W/2)/s)),
-  j0=Math.max(0,Math.floor((y0+W/2)/s)),j1=Math.min(G.NY-1,Math.ceil((y1+W/2)/s));for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++)fn(j*G.NX+i,-W/2+i*s,-W/2+j*s);}
+function cellsIn(G,x0,y0,x1,y1,fn){const s=G.step,W=S.W,HH=S.H||S.W,i0=Math.max(0,Math.floor((x0+W/2)/s)),i1=Math.min(G.NX-1,Math.ceil((x1+W/2)/s)),
+  j0=Math.max(0,Math.floor((y0+HH/2)/s)),j1=Math.min(G.NY-1,Math.ceil((y1+HH/2)/s));for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++)fn(j*G.NX+i,-W/2+i*s,-HH/2+j*s);}
 function meanBase(P){const b=bboxP(P),N=12;let s=0,n=0;for(let a=0;a<N;a++)for(let c=0;c<N;c++){const x=b[0]+(a+.5)/N*(b[2]-b[0]),y=b[1]+(c+.5)/N*(b[3]-b[1]);if(ptInPoly(x,y,P)){s+=elevBase(x,y);n++;}}
   if(!n)for(const q of P){s+=elevBase(q[0],q[1]);n++;}return s/n;}
 function bankR(o){return Math.max(.2,+o.bank||2);}
@@ -1967,18 +1967,18 @@ function applyPath(G,o){const P=o.P;if(!P||P.length<2)return;const {H}=pathAbs(o
     if(ne.d<=hw){E[k]=zc;return;}const dd=ne.d-hw,e=E[k];E[k]=e>zc?Math.min(e,zc+dd/r):Math.max(e,zc-dd/r);});}
 /* contour changes: the ground inside a region is re-solved as a smooth surface that passes through the new contour lines
    and meets the surrounding ground at the region's edge (Laplace equation, solved by over-relaxation) */
-function applyGrade(G,o){const E=G.E,s=G.step,W=S.W;let b,inR,lines;
+function applyGrade(G,o){const E=G.E,s=G.step,W=S.W,HH=S.H||S.W;let b,inR,lines;
   if(o.kind==='drag'){if(!o.oldP||!o.newP||o.newP.length<2)return;const R=Math.max(+o.R||10,3*s);b=bboxP(o.oldP.concat(o.newP));b=[b[0]-R,b[1]-R,b[2]+R,b[3]+R];
     inR=(x,y)=>Math.min(nearEdge(o.oldP,false,x,y).d,nearEdge(o.newP,false,x,y).d)<R;lines=[{h:o.h,P:o.newP}];}
   else{if(!o.P||o.P.length<3)return;b=bboxP(o.P);inR=(x,y)=>ptInPoly(x,y,o.P);lines=o.lines||[];}
-  const i0=Math.max(0,Math.floor((b[0]+W/2)/s)-2),i1=Math.min(G.NX-1,Math.ceil((b[2]+W/2)/s)+2),j0=Math.max(0,Math.floor((b[1]+W/2)/s)-2),j1=Math.min(G.NY-1,Math.ceil((b[3]+W/2)/s)+2);
+  const i0=Math.max(0,Math.floor((b[0]+W/2)/s)-2),i1=Math.min(G.NX-1,Math.ceil((b[2]+W/2)/s)+2),j0=Math.max(0,Math.floor((b[1]+HH/2)/s)-2),j1=Math.min(G.NY-1,Math.ceil((b[3]+HH/2)/s)+2);
   const bw=i1-i0+1,bh=j1-j0+1;if(bw<3||bh<3)return;const M=new Uint8Array(bw*bh),V=new Float32Array(bw*bh);
   const dif=o.kind==='drag';
-  for(let j=0;j<bh;j++)for(let i=0;i<bw;i++){const gi=i0+i,gj=j0+j,l=j*bw+i;V[l]=dif?0:E[gj*G.NX+gi];if(i>0&&j>0&&i<bw-1&&j<bh-1&&inR(-W/2+gi*s,-W/2+gj*s))M[l]=1;}
+  for(let j=0;j<bh;j++)for(let i=0;i<bw;i++){const gi=i0+i,gj=j0+j,l=j*bw+i;V[l]=dif?0:E[gj*G.NX+gi];if(i>0&&j>0&&i<bw-1&&j<bh-1&&inR(-W/2+gi*s,-HH/2+gj*s))M[l]=1;}
   for(let j=1;j<bh-1;j++)for(let i=1;i<bw-1;i++){const l=j*bw+i;if(M[l]===1&&(!M[l-1]||!M[l+1]||!M[l-bw]||!M[l+bw]))M[l]=2;}
   for(const ln of lines){if(!ln.P||ln.P.length<2||!isFinite(ln.h))continue;let pi=-1,pj=-1;
     for(let a=0;a<ln.P.length-1;a++){const A=ln.P[a],B=ln.P[a+1],n=Math.max(1,Math.ceil(Math.hypot(B[0]-A[0],B[1]-A[1])/(s/3)));
-      for(let t=0;t<=n;t++){const x=A[0]+(B[0]-A[0])*t/n,y=A[1]+(B[1]-A[1])*t/n,ci=Math.round((x+W/2)/s)-i0,cj=Math.round((y+W/2)/s)-j0;
+      for(let t=0;t<=n;t++){const x=A[0]+(B[0]-A[0])*t/n,y=A[1]+(B[1]-A[1])*t/n,ci=Math.round((x+W/2)/s)-i0,cj=Math.round((y+HH/2)/s)-j0;
         const mark=(ii,jj)=>{if(ii<1||jj<1||ii>=bw-1||jj>=bh-1)return;const l=jj*bw+ii;if(M[l]){M[l]=3;V[l]=dif?ln.h-E[(j0+jj)*G.NX+i0+ii]:ln.h;}};
         if(ci!==pi||cj!==pj){mark(ci,cj);if(pi>=0&&Math.abs(ci-pi)===1&&Math.abs(cj-pj)===1)mark(ci,pj);pi=ci;pj=cj;}}}}
   const free=[];for(let l=0;l<M.length;l++)if(M[l]===1)free.push(l);if(!free.length&&!lines.length)return;
@@ -1986,15 +1986,15 @@ function applyGrade(G,o){const E=G.E,s=G.step,W=S.W;let b,inR,lines;
   for(let k=0;k<it;k++){let ch=0;for(const l of free){const v=(V[l-1]+V[l+1]+V[l-bw]+V[l+bw])/4,d=om*(v-V[l]);V[l]+=d;if(d>ch||-d>ch)ch=Math.abs(d);}if(ch<1e-4)break;}
   for(let j=0;j<bh;j++)for(let i=0;i<bw;i++){const l=j*bw+i;if(M[l]){const g=(j0+j)*G.NX+i0+i;E[g]=dif?E[g]+V[l]:V[l];}}}
 function applyTerr(G,o){if(o.type==='grade')applyGrade(G,o);else if(o.type==='path')applyPath(G,o);else applyArea(G,o);}
-function computeProp(p){const fs=fineStep(),NX=Math.round(S.W/fs)+1,W=S.W,E=new Float32Array(NX*NX);
-  for(let j=0;j<NX;j++)for(let i=0;i<NX;i++)E[j*NX+i]=sampleG(gridBase,-W/2+i*fs,-W/2+j*fs);
-  const G={E,NX,NY:NX,step:fs},B=Float32Array.from(E);
+function computeProp(p){const fs=fineStep(),W=S.W,HH=S.H||S.W,NX=Math.round(W/fs)+1,NY=Math.round(HH/fs)+1,E=new Float32Array(NX*NY);
+  for(let j=0;j<NY;j++)for(let i=0;i<NX;i++)E[j*NX+i]=sampleG(gridBase,-W/2+i*fs,-HH/2+j*fs);
+  const G={E,NX,NY,step:fs},B=Float32Array.from(E);
   for(const o of p.objs)if(terrObj(o)){try{applyTerr(G,o);}catch(e){console.warn('ground change skipped',e);}}
   let cut=0,fill=0;const a=fs*fs;for(let k=0;k<E.length;k++){const d=E[k]-B[k];if(d>0)fill+=d*a;else cut-=d*a;}
   G.B=B;G.cut=cut;G.fill=fill;return G;}
 /* swap the active ground grid and rebuild the terrain meshes (the drape canvas and materials stay) */
 function rebuildTerrain(){const {NX,NY,step,W}=S,g=new THREE.BufferGeometry(),P=new Float32Array(NX*NY*3),Cc=new Float32Array(NX*NY*3);
-  for(let j=0;j<NY;j++)for(let i=0;i<NX;i++){const k=j*NX+i;P[k*3]=-W/2+i*step;P[k*3+1]=-W/2+j*step;}
+  for(let j=0;j<NY;j++)for(let i=0;i<NX;i++){const k=j*NX+i;P[k*3]=-W/2+i*step;P[k*3+1]=-(S.H||W)/2+j*step;}
   const idx=new Uint32Array((NX-1)*(NY-1)*6);let q=0;for(let j=0;j<NY-1;j++)for(let i=0;i<NX-1;i++){const a=j*NX+i,b=a+1,d=a+NX,e=d+1;idx.set([a,b,e,a,e,d],q);q+=6;}
   g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('color',new THREE.BufferAttribute(Cc,3));g.setIndex(new THREE.BufferAttribute(idx,1));
   const uv=new Float32Array(NX*NY*2),uva=S.aer?new Float32Array(NX*NY*2):null;
@@ -2017,9 +2017,9 @@ function schedTerr(){clearTimeout(terrT);terrT=setTimeout(()=>refresh(false,true
 /* picking the ground on the fine grid: march along the mouse ray (much faster than testing every triangle) */
 {const _hg=hitGround;hitGround=function(cx,cy){if(gridOn!=='prop'||!gridZR)return _hg(cx,cy);const r=renderer.domElement.getBoundingClientRect();
   mouse.set((cx-r.left)/r.width*2-1,-(cy-r.top)/r.height*2+1);ray.setFromCamera(mouse,cam);const o=ray.ray.origin,d=ray.ray.direction;if(d.z>-1e-6)return null;
-  const top=gridZR[1]*EX+2,bot=Math.max(gridZR[0],-1)*EX-2,h=S.W/2;let t=Math.max(0,(top-o.z)/d.z);const tEnd=(bot-o.z)/d.z,dt=S.step*.5;
-  const f=t=>{const x=o.x+d.x*t,y=o.y+d.y*t;return Math.abs(x)>h||Math.abs(y)>h?1:o.z+d.z*t-gz(x,y);};let fp=f(t);
-  for(;t<=tEnd;t+=dt){const fn=f(t+dt);if(fp>0&&fn<=0){let a=t,b=t+dt;for(let k=0;k<22;k++){const m=(a+b)/2;if(f(m)>0)a=m;else b=m;}const x=o.x+d.x*b,y=o.y+d.y*b;return Math.abs(x)<=h&&Math.abs(y)<=h?[x,y]:null;}fp=fn;}
+  const top=gridZR[1]*EX+2,bot=Math.max(gridZR[0],-1)*EX-2,h=S.W/2,hy=(S.H||S.W)/2;let t=Math.max(0,(top-o.z)/d.z);const tEnd=(bot-o.z)/d.z,dt=S.step*.5;
+  const f=t=>{const x=o.x+d.x*t,y=o.y+d.y*t;return Math.abs(x)>h||Math.abs(y)>hy?1:o.z+d.z*t-gz(x,y);};let fp=f(t);
+  for(;t<=tEnd;t+=dt){const fn=f(t+dt);if(fp>0&&fn<=0){let a=t,b=t+dt;for(let k=0;k<22;k++){const m=(a+b)/2;if(f(m)>0)a=m;else b=m;}const x=o.x+d.x*b,y=o.y+d.y*b;return Math.abs(x)<=h&&Math.abs(y)<=hy?[x,y]:null;}fp=fn;}
   return null;};}
 pickAt=function(cx,cy){const r=renderer.domElement.getBoundingClientRect();mouse.set((cx-r.left)/r.width*2-1,-(cy-r.top)/r.height*2+1);ray.setFromCamera(mouse,cam);
   const cands=['proptree','propbld','propwall','propstair','bld','demo'].map(n=>world&&world.getObjectByName(n)).filter(m=>m&&m.visible),hits=ray.intersectObjects(cands,false);
@@ -2040,9 +2040,9 @@ function cutFillCanvas(){if(cutFill)return cutFill;const G=gridProp,c=document.c
   for(let j=0;j<G.NY;j++)for(let i=0;i<G.NX;i++){const k=j*G.NX+i,d=G.E[k]-G.B[k];if(Math.abs(d)<.05)continue;const p=((G.NY-1-j)*G.NX+i)*4,col=d<0?[208,52,44]:[40,104,200];
     im.data[p]=col[0];im.data[p+1]=col[1];im.data[p+2]=col[2];im.data[p+3]=Math.round(60+Math.min(1,Math.abs(d)/3)*170);}
   g.putImageData(im,0,0);return cutFill=c;}
-drawPropDrape=function(){const p=propOn();if(!p||!dctx)return;const D=drape.width,k=D/S.W,toPx=(x,y)=>[(x+S.W/2)*k,(S.W/2-y)*k];
+drawPropDrape=function(){const p=propOn();if(!p||!dctx)return;const D=drape.width,k=D/S.W,toPx=(x,y)=>[(x+S.W/2)*k,((S.H||S.W)/2-y)*k];
   dctx.save();dctx.setTransform(1,0,0,1,0,0);dctx.lineJoin='round';dctx.lineCap='round';
-  if(propView==='both'&&gridOn==='prop'&&gridProp){dctx.globalAlpha=.8;dctx.imageSmoothingEnabled=true;dctx.drawImage(cutFillCanvas(),0,0,D,D);}
+  if(propView==='both'&&gridOn==='prop'&&gridProp){dctx.globalAlpha=.8;dctx.imageSmoothingEnabled=true;dctx.drawImage(cutFillCanvas(),0,0,drape.width,drape.height);}
   const path=P=>{dctx.beginPath();P.forEach((q,i)=>{const [x,y]=toPx(q[0],q[1]);i?dctx.lineTo(x,y):dctx.moveTo(x,y);});};
   const list=p.objs.filter(o=>o.type in DORD&&o.P.length>1).sort((a,b)=>DORD[a.type]-DORD[b.type]);
   for(const o of list){const col=o.col||OT[o.type].col;path(o.P);
@@ -2068,9 +2068,9 @@ drawPropDrape=function(){const p=propOn();if(!p||!dctx)return;const D=drape.widt
   try{return _se();}finally{if(sw)Object.assign(S,sw);}};}
 
 /* ---------- contour tool: drag a line, or redraw the lines inside an area ---------- */
-function contourNear(p,L,win){const {E,NX,NY,step,W}=S,i0=Math.max(0,Math.floor((p[0]-win+W/2)/step)),i1=Math.min(NX-2,Math.ceil((p[0]+win+W/2)/step)),
-  j0=Math.max(0,Math.floor((p[1]-win+W/2)/step)),j1=Math.min(NY-2,Math.ceil((p[1]+win+W/2)/step)),segs=[];
-  for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const k=j*NX+i,v=[E[k],E[k+1],E[k+NX+1],E[k+NX]],x0=-W/2+i*step,y0=-W/2+j*step,c=[[x0,y0],[x0+step,y0],[x0+step,y0+step],[x0,y0+step]],pts=[];
+function contourNear(p,L,win){const {E,NX,NY,step,W}=S,HH=S.H||W,i0=Math.max(0,Math.floor((p[0]-win+W/2)/step)),i1=Math.min(NX-2,Math.ceil((p[0]+win+W/2)/step)),
+  j0=Math.max(0,Math.floor((p[1]-win+HH/2)/step)),j1=Math.min(NY-2,Math.ceil((p[1]+win+HH/2)/step)),segs=[];
+  for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const k=j*NX+i,v=[E[k],E[k+1],E[k+NX+1],E[k+NX]],x0=-W/2+i*step,y0=-HH/2+j*step,c=[[x0,y0],[x0+step,y0],[x0+step,y0+step],[x0,y0+step]],pts=[];
     for(let e=0;e<4;e++){const a=v[e],b=v[(e+1)%4];if((a<L)!==(b<L)){const t=(L-a)/(b-a),A=c[e],B=c[(e+1)%4];pts.push([A[0]+(B[0]-A[0])*t,A[1]+(B[1]-A[1])*t]);}}
     if(pts.length>=2)segs.push([pts[0],pts[1]]);if(pts.length===4)segs.push([pts[2],pts[3]]);}
   if(!segs.length)return null;const key=q=>Math.round(q[0]*200)+','+Math.round(q[1]*200),ends=new Map();
@@ -2627,6 +2627,21 @@ $('objCard').addEventListener('click',e=>{const t=e.target;if(!sel||sel.kind!=='
 {const _gh=gumHasZ;gumHasZ=function(o){return o.type==='wall'?true:o.type==='stair'?false:_gh(o);};}
 {const _gv=gumVal;gumVal=function(o,h){return h==='z'&&o.type==='wall'?(+o.up||0):_gv(o,h);};}
 {const _go=gumObj;gumObj=function(){const o=_go();return o&&o.type==='wall'&&o.att?null:o;};}
+
+
+/* =====================  SEVERAL PROPOSALS TOGETHER: tick other proposals to see them with the one you edit  ===================== */
+{const _po=propOn;propOn=function(){const p=_po();if(!p)return p;const others=props.filter((q,i)=>i!==propCur&&q.show);if(!others.length)return p;
+  const vis=q=>q.objs.filter(o=>!o.hidden),u=a=>[...new Set(a)];
+  return Object.assign({},p,{objs:p.objs.concat(...others.map(vis)),demo:u([...(p.demo||[]),...others.flatMap(q=>q.demo||[])]),demoT:u([...(p.demoT||[]),...others.flatMap(q=>q.demoT||[])])});};}
+function ownerOf(id){return props.find(q=>q.objs.some(o=>o.id===id));}
+function renderShow(){const box=$('prShow');if(!box)return;box.innerHTML='';if(props.length<2)return;
+  const h=document.createElement('div');h.className='note';h.textContent='Also show (on top of the one you edit):';box.appendChild(h);
+  props.forEach((q,i)=>{if(i===propCur)return;const l=document.createElement('label');l.className='archk';
+    l.innerHTML='<input type="checkbox"'+(q.show?' checked':'')+'> '+esc(q.name);l.querySelector('input').onchange=e=>{q.show=e.target.checked;if(propView==='existing')setPropView('proposed');else refresh(true);};box.appendChild(l);});}
+{const _rp=renderProps;renderProps=function(){_rp();renderShow();};}
+/* objects of the other shown proposals are visible but belong to their own proposal: tapping one says so */
+{const _pa=pickAt;pickAt=function(cx,cy){const h=_pa(cx,cy);if(h&&h.kind==='obj'&&!findObj(h.id)){const q=ownerOf(h.id);if(q&&editing)alertMsg('That belongs to “'+q.name+'”. Choose it in the proposal list to edit it.');return {kind:'none',pt:h.pt};}return h;};}
+renderShow();
 
 
 /* =====================  HELP: each ? opens the written explanation with its short video(s)  ===================== */
