@@ -1,1 +1,1 @@
-{"version":"2026.12.02.4","notes":["Walls: draw a wall line, set its height above and below ground, attach it to a path, and set the ground level behind it (the soil behind is reshaped)","Stairs: from a path to a building (or anywhere), with step height, tread, width and landings; checked against Israeli guidelines for outdoor stairs","Walls and stairs appear in sections, cut and fill, and the export"]}
+{"version":"2026.12.02.5","notes":["Design: tick other proposals to see several of them together with the one you edit"]}
