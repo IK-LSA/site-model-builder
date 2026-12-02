@@ -164,7 +164,7 @@ body.marking #stage canvas{cursor:crosshair}body.oversun #stage canvas{cursor:gr
 .hps{display:grid;grid-template-columns:auto 70px 1fr;gap:5px;align-items:center;font-size:11px;color:var(--muted);padding-left:14px;border-left:2px solid var(--line);margin-left:4px}
 .hps .warn{color:#b8860b;font-weight:600}.hps .bad{color:var(--err);font-weight:600}
 @media (min-width:1000px){.dsbar,.actbar{left:calc(50% + 172px);max-width:calc(100% - 370px)}}
-@media (max-width:600px){.dst{display:none}.dsbar{gap:4px 6px;padding:5px}.dsbar button.b{padding:4px 6px;font-size:12px}.actbar{font-size:12.5px;padding:8px 10px}#objCard{top:auto;bottom:calc(120px + env(safe-area-inset-bottom,0px));max-height:45vh}}
+@media (max-width:600px){.dst{display:none}.dsbar{gap:4px 6px;padding:5px}.dsbar button.b{padding:4px 6px;font-size:12px}.actbar{font-size:12.5px;padding:8px 10px}#objCard{top:auto;bottom:calc(78px + env(safe-area-inset-bottom,0px));max-height:34vh}}
 </style>
 </head>
 <body>
@@ -359,7 +359,7 @@ body.marking #stage canvas{cursor:crosshair}body.oversun #stage canvas{cursor:gr
 </div></div>
 <div class="dsbar" id="dsBar" hidden role="toolbar" aria-label="Design tools">
   <span class="dst">Editing: <span id="dsName"></span></span>
-  <div class="dsg" id="dsTools"><button class="b" data-t="select" aria-pressed="true" title="Click an object to change it; drag it to move it">Select</button><button class="b" data-t="building" title="Trace a building">Building</button><button class="b" data-t="green" title="Trace a green area">Green</button><button class="b" data-t="path" title="Draw a path">Path</button><button class="b" data-t="water" title="Trace water">Water</button><button class="b" data-t="plaza" title="Trace a plaza">Plaza</button><button class="b" data-t="tree" title="Plant trees">Tree</button><button class="b" data-t="ground" title="Draw an area and raise or dig the ground">Raise / dig</button><button class="b" data-t="contour" title="Move contour lines, or redraw them inside an area">Contours</button></div>
+  <div class="dsg" id="dsTools"><button class="b" data-t="select" aria-pressed="true" title="Click an object to change it; drag it to move it">Select</button><button class="b" data-t="building" title="Trace a building">Building</button><button class="b" data-t="green" title="Trace a green area">Green</button><button class="b" data-t="path" title="Draw a path">Path</button><button class="b" data-t="water" title="Trace water">Water</button><button class="b" data-t="plaza" title="Trace a plaza">Plaza</button><button class="b" data-t="tree" title="Plant trees">Tree</button><button class="b" data-t="wall" title="Draw a wall: height above and below ground, optional ground level behind it">Wall</button><button class="b" data-t="stair" title="Stairs between two points, e.g. a path and a building">Stairs</button><button class="b" data-t="ground" title="Draw an area and raise or dig the ground">Raise / dig</button><button class="b" data-t="contour" title="Move contour lines, or redraw them inside an area">Contours</button></div>
   <span class="dsg" id="dsConOpts" hidden><button class="b" data-cm="drag" aria-pressed="true">Drag a line</button><button class="b" data-cm="area">Redraw an area</button><label class="dsopt">reach <input type="range" id="dsReach" min="8" max="120" value="35" aria-label="How much of the line moves"></label></span>
   <div class="dsg"><button class="b" id="dsWand" aria-pressed="false" title="Click inside a coloured area of your plan or scheme and it becomes an object">Colour pick</button><span class="dsg" id="dsWandOpts" hidden><label class="dsopt"><input type="checkbox" id="dsAll"> every area in this colour</label><label class="dsopt">tolerance <input type="range" id="dsTol" min="8" max="100" value="36"></label></span></div>
   <div class="dsg"><button class="b" id="dsUndo" title="Undo (Ctrl+Z)" aria-label="Undo">↶</button><button class="b" id="dsRedo" title="Redo (Ctrl+Y)" aria-label="Redo">↷</button></div>
@@ -1126,7 +1126,7 @@ function exCollect(inc){const ex0=EX,out=[];if(EX!==1){EX=1;applyEx();}
     if(inc.ter)out.push({name:'Terrain',layer:'TERRAIN',pos:Float32Array.from(tpos),idx:Uint32Array.from(tg.index.array),uv:Float32Array.from(tg.attributes.uv.array),col:[.86,.84,.79],tex:true});
     if(inc.block&&skirt){const a=skirt.geometry.attributes.position.array;let b=1e9;for(let i=2;i<a.length;i+=3)b=Math.min(b,a[i]);
       out.push({name:'Terrain block',layer:'TERRAIN_BLOCK',pos:Float32Array.from([...a,-h,-h,b,h,h,b,h,-h,b,-h,-h,b,-h,h,b,h,h,b]),col:[.45,.36,.27]});}
-    const M={bld:['Buildings','BUILDINGS',inc.bld,[.9,.89,.86]],aibld:['Drawn buildings','BUILDINGS_DRAWN',inc.bld,null],road:['Roads','ROADS',inc.road,[.84,.83,.8]],water:['Water','WATER',inc.water,[.37,.62,.7]],osmtree:['Trees','TREES',inc.bld,null],propbld:['Proposed buildings','BUILDINGS_PROPOSED',inc.bld,null],proptree:['Proposed trees','TREES_PROPOSED',inc.bld,null]};
+    const M={bld:['Buildings','BUILDINGS',inc.bld,[.9,.89,.86]],aibld:['Drawn buildings','BUILDINGS_DRAWN',inc.bld,null],road:['Roads','ROADS',inc.road,[.84,.83,.8]],water:['Water','WATER',inc.water,[.37,.62,.7]],osmtree:['Trees','TREES',inc.bld,null],propwall:['Proposed walls','WALLS_PROPOSED',inc.bld,null],propstair:['Proposed stairs','STAIRS_PROPOSED',inc.bld,null],propbld:['Proposed buildings','BUILDINGS_PROPOSED',inc.bld,null],proptree:['Proposed trees','TREES_PROPOSED',inc.bld,null]};
     for(const m of world.children){const d=M[m.name];if(!d||!d[2]||!m.geometry.attributes.position)continue;const ca=m.geometry.attributes.color;
       out.push({name:d[0],layer:d[1],pos:Float32Array.from(m.geometry.attributes.position.array),col:d[3]||(ca?[ca.array[0],ca.array[1],ca.array[2]]:[.8,.6,.4])});}
     // footprints with real base / roof levels (for GIS and CAD footprints)
@@ -1280,7 +1280,7 @@ $('fbOpen').onclick=fbOpen;$('fbOpen2').onclick=fbOpen;
 
 /* =====================  UPDATE NOTICE  ===================== */
 // every published version carries its number here and in version.json next to the page; when they differ, offer the update
-const APP_VERSION='2026.12.02.2';let updSeen=null,updLaterUntil=0;
+const APP_VERSION='2026.12.02.4';let updSeen=null,updLaterUntil=0;
 async function checkUpdate(){if(!/^https?:/.test(location.protocol))return;if(!S&&$('picker').hidden){setTimeout(checkUpdate,15000);return;}
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=await r.json();
     if(!v.version||v.version<=APP_VERSION||(updSeen===v.version&&Date.now()<updLaterUntil))return;
@@ -1635,7 +1635,7 @@ function pickAt(cx,cy){const r=renderer.domElement.getBoundingClientRect();mouse
 let selG=null;const selMat=new THREE.LineBasicMaterial({color:0xff6a1a,depthTest:false,transparent:true});
 function selDraw(){if(selG){scene.remove(selG);selG.traverse(o=>{if(o.geometry)o.geometry.dispose();});selG=null;}
   if(!sel||!S||!editing)return;let P,closed=true,zTop=null;
-  if(sel.kind==='obj'){const o=findObj(sel.id);if(!o){sel=null;return;}P=o.P;closed=!(o.type==='path'||(o.type==='grade'&&o.kind==='drag'));
+  if(sel.kind==='obj'){const o=findObj(sel.id);if(!o){sel=null;return;}P=o.type==='wall'&&typeof wallLine==='function'?wallLine(o):o.P;closed=!(o.type==='path'||o.type==='wall'||o.type==='stair'||(o.type==='grade'&&o.kind==='drag'));
     if(o.type==='building')zTop=bTop(o.P,o.h||defs.building.h).z1;
     if(o.type==='tree'){const r=o.r||3;P=Array.from({length:24},(_,i)=>[o.P[0][0]+r*Math.cos(i/24*6.2832),o.P[0][1]+r*Math.sin(i/24*6.2832)]);}}
   else if(sel.kind==='bld'){const b=S.bld[sel.i];if(!b)return;P=b.p;zTop=bTop(b.p,bHeight(b)).z1;}else return;
@@ -1918,7 +1918,7 @@ fsList();
    built from the existing ground plus each change in order. The view shows one or the other (Existing / Proposed / Compare). */
 var gridBase=null,gridProp=null,gridOn='base',gridKey='',gridZR=null,terrT=0,cutFill=null,contours0=null,conMode='drag',
   slopeU=(()=>{try{return localStorage.getItem('smb_slopeU')||'pct';}catch(e){return 'pct';}})();
-const openT=t=>t==='path'||t==='gradeLine';
+const openT=t=>t==='path'||t==='gradeLine'||t==='wall'||t==='stair';
 const r1=v=>Math.round(v*10)/10;
 function sampleG(G,x,y){const {E,NX,NY,step}=G,W=S.W;let i=(x+W/2)/step,j=(y+W/2)/step;i=Math.min(Math.max(i,0),NX-1.001);j=Math.min(Math.max(j,0),NY-1.001);
   const i0=i|0,j0=j|0,fi=i-i0,fj=j-j0,k=j0*NX+i0;return E[k]*(1-fi)*(1-fj)+E[k+1]*fi*(1-fj)+E[k+NX]*(1-fi)*fj+E[k+NX+1]*fi*fj;}
@@ -2013,7 +2013,7 @@ function schedTerr(){clearTimeout(terrT);terrT=setTimeout(()=>refresh(false,true
   for(;t<=tEnd;t+=dt){const fn=f(t+dt);if(fp>0&&fn<=0){let a=t,b=t+dt;for(let k=0;k<22;k++){const m=(a+b)/2;if(f(m)>0)a=m;else b=m;}const x=o.x+d.x*b,y=o.y+d.y*b;return Math.abs(x)<=h&&Math.abs(y)<=h?[x,y]:null;}fp=fn;}
   return null;};}
 pickAt=function(cx,cy){const r=renderer.domElement.getBoundingClientRect();mouse.set((cx-r.left)/r.width*2-1,-(cy-r.top)/r.height*2+1);ray.setFromCamera(mouse,cam);
-  const cands=['proptree','propbld','bld','demo'].map(n=>world&&world.getObjectByName(n)).filter(m=>m&&m.visible),hits=ray.intersectObjects(cands,false);
+  const cands=['proptree','propbld','propwall','propstair','bld','demo'].map(n=>world&&world.getObjectByName(n)).filter(m=>m&&m.visible),hits=ray.intersectObjects(cands,false);
   const g=hitGround(cx,cy);mouse.set((cx-r.left)/r.width*2-1,-(cy-r.top)/r.height*2+1);ray.setFromCamera(mouse,cam);
   const gd=g?ray.ray.origin.distanceTo(new THREE.Vector3(g[0],g[1],gz(g[0],g[1]))):Infinity;
   for(const h of hits){if(h.distance>gd+.5)break;const rg=h.object.userData.ranges;if(!rg)continue;const f=h.faceIndex;let lo=0,hi=rg.length-1;
@@ -2228,6 +2228,15 @@ secProfile=function(){const A=secA,B=secB,L=Math.hypot(B[0]-A[0],B[1]-A[1]);if(L
   for(const st of strips){let pth='';for(let j=st.i0;j<=st.i1;j++)pth+=(j>st.i0?' L':'M')+X(j*ds)+','+Y(ground[j]);const col=st.o.col||OT[st.o.type].col;
     svg+='<path d="'+pth+'" fill="none" stroke="'+esc(col)+'" stroke-width="'+(st.o.type==='path'?5:4)+'" stroke-linecap="butt"/>';}
   for(const r of gruns){const s0=r.i0*ds,s1=r.i1*ds;svg+='<path d="M'+X(s0)+','+Y(ground[r.i0])+' L'+X(s0)+','+Y(r.o.top)+' L'+X(s1)+','+Y(r.o.top)+' L'+X(s1)+','+Y(ground[r.i1])+'" fill="none" stroke="#d0342c" stroke-width="1.5" stroke-dasharray="5 4"/>';}
+  if(pv)for(const o of pv.objs){
+    if(o.type==='wall'&&typeof wallLine==='function'){const P=wallLine(o),th=(+o.th||.3)/2;for(let i=0;i<P.length-1;i++){const p=P[i],q=P[i+1],dd=(B[0]-A[0])*(q[1]-p[1])-(B[1]-A[1])*(q[0]-p[0]);if(Math.abs(dd)<1e-9)continue;
+        const ta=((p[0]-A[0])*(q[1]-p[1])-(p[1]-A[1])*(q[0]-p[0]))/dd,tb=((p[0]-A[0])*(B[1]-A[1])-(p[1]-A[1])*(B[0]-A[0]))/dd;if(ta<0||ta>1||tb<0||tb>1)continue;
+        const s=ta*L,l=Math.hypot(q[0]-p[0],q[1]-p[1])||1,nn=[-(q[1]-p[1])/l,(q[0]-p[0])/l],z=wallZ(o,[A[0]+ux*s,A[1]+uy*s],nn,th),sn=Math.max(.2,Math.abs(ux*nn[0]+uy*nn[1])),hw=th/sn;
+        svg+='<rect x="'+X(s-hw)+'" y="'+Y(z.top)+'" width="'+Math.max(1.5,2*hw*k).toFixed(1)+'" height="'+((z.top-z.bot)*k*v).toFixed(1)+'" fill="'+esc(o.col||OT.wall.col)+'" stroke="#111"/>';}}
+    if(o.type==='stair'&&o.P.length>1&&typeof stairPlan==='function'){const pl=stairPlan(o),nn=[-pl.u[1],pl.u[0]];let run=null;
+      const flush=()=>{if(run&&run.length>1){let pth='M'+X(run[0][0])+','+Y(run[0][2]);run.forEach(q=>pth+=' L'+X(q[0])+','+Y(q[1]));for(let j=run.length-1;j>=0;j--)pth+=' L'+X(run[j][0])+','+Y(run[j][2]);svg+='<path d="'+pth+' Z" fill="'+esc(o.col||OT.stair.col)+'" stroke="#111" stroke-width="1"/>';}run=null;};
+      for(let i=0;i<=N;i++){const x=at[i][0],y=at[i][1],ss=(x-pl.a[0])*pl.u[0]+(y-pl.a[1])*pl.u[1],lat=(x-pl.a[0])*nn[0]+(y-pl.a[1])*nn[1],zt=Math.abs(lat)<=pl.w/2?stairTop(pl,ss):null;
+        if(zt!=null)(run=run||[]).push([i*ds,zt,Math.min(ground[i],zt)-.3]);else flush();}flush();}}
   for(const t of trees){const i=Math.max(0,Math.min(N,Math.round(t.s/ds))),g0=ground[i],cx=X(t.s);
     svg+='<line x1="'+cx+'" x2="'+cx+'" y1="'+Y(g0)+'" y2="'+Y(g0+t.th*.45)+'" stroke="#6b4e31" stroke-width="2"/><ellipse cx="'+cx+'" cy="'+Y(g0+t.th*.64)+'" rx="'+(t.w*k).toFixed(1)+'" ry="'+(t.th*.36*k*v).toFixed(1)+'" fill="'+esc(t.col)+'" fill-opacity=".85" stroke="#2f4f22"/>';}
   const ss=[10,20,25,50,100,200,250,500].find(s=>L/s<=12)||1000;const ty=Hd-mb+17;for(let s=0;s<=L+1e-6;s+=ss)svg+='<line x1="'+X(s)+'" x2="'+X(s)+'" y1="'+(Hd-mb)+'" y2="'+(Hd-mb+5)+'" stroke="#555"/><text x="'+X(s)+'" y="'+ty+'" text-anchor="middle" font-size="11" fill="#6b6b66" font-family="monospace">'+s+' m</text>';
@@ -2318,6 +2327,7 @@ addEventListener('pointermove',e=>{if(!gdrag)return;const d=gdrag,o=d.o;if(!d.mo
   if(d.h==='z'){let dz=(d.y0-e.clientY)/d.ppm;if(o.type==='ground'||o.type==='green'||o.type==='plaza'||o.type==='water')dz/=EX;let v=d.v0+dz;
     if(o.type==='building'){v=Math.max(1,e.shiftKey?Math.round(v/FLOOR_H)*FLOOR_H:Math.round(v*10)/10);o.h=v;tip=fmt(v,1)+' m high · '+Math.max(1,Math.round(v/FLOOR_H))+' floors';}
     else if(o.type==='tree'){v=Math.max(1,Math.round(v*10)/10);o.th=v;tip='tree '+fmt(v,1)+' m high';}
+    else if(o.type==='wall'){v=Math.max(.1,Math.round(v*10)/10);o.up=v;tip='wall '+fmt(v,1)+' m above the ground';}
     else{v=Math.round(v*10)/10;o.z=v;tip=(o.type==='water'?'water level ':'height ')+(o.zm==='abs'?fmt(v,1)+' m above sea':(v>=0?'+':'')+fmt(v,1)+' m');}}
   else{const g=hitGround(e.clientX,e.clientY);if(!g)return;let dx=g[0]-d.g0[0],dy=g[1]-d.g0[1];
     if(d.h==='rot'){let a=Math.atan2(g[1]-d.c[1],g[0]-d.c[0])-Math.atan2(d.g0[1]-d.c[1],d.g0[0]-d.c[0]);if(e.shiftKey)a=Math.round(a/(15*rad))*15*rad;const cs=Math.cos(a),sn=Math.sin(a);
@@ -2329,11 +2339,11 @@ addEventListener('pointerup',e=>{if(!gdrag)return;const d=gdrag;gdrag=null;contr
   if(d.moved){refresh();return;}
   // a click on a handle: type an exact value
   const o=d.o,q={x:'Move east (+) or west (−) by how many metres?',y:'Move north (+) or south (−) by how many metres?',xy:null,rot:'Rotate by how many degrees (counter-clockwise +)?',
-    z:o.type==='building'?'Height of the building in metres?':o.type==='tree'?'Height of the tree in metres?':(o.type==='water'?'Water level':'Height')+(o.zm==='abs'?' above sea level':' above the existing ground')+' in metres?'}[d.h];
+    z:o.type==='building'?'Height of the building in metres?':o.type==='tree'?'Height of the tree in metres?':o.type==='wall'?'Height of the wall above the ground, in metres?':(o.type==='water'?'Water level':'Height')+(o.zm==='abs'?' above sea level':' above the existing ground')+' in metres?'}[d.h];
   if(!q)return;const ans=prompt(q,d.h==='z'?String(Math.round(gumVal(o,'z')*10)/10):'0');if(ans==null)return;const v=parseFloat(ans);if(!isFinite(v))return;pushUndo();
   if(d.h==='x')o.P=o.P.map(([x,y])=>[x+v,y]);else if(d.h==='y')o.P=o.P.map(([x,y])=>[x,y+v]);
   else if(d.h==='rot'){const c=centroid(o.P),a=v*rad,cs=Math.cos(a),sn=Math.sin(a);o.P=o.P.map(([x,y])=>[c[0]+(x-c[0])*cs-(y-c[1])*sn,c[1]+(x-c[0])*sn+(y-c[1])*cs]);}
-  else if(o.type==='building')o.h=Math.max(1,v);else if(o.type==='tree')o.th=Math.max(1,v);else o.z=v;refresh();});
+  else if(o.type==='building')o.h=Math.max(1,v);else if(o.type==='tree')o.th=Math.max(1,v);else if(o.type==='wall')o.up=Math.max(.1,v);else o.z=v;refresh();});
 
 /* =====================  CHANGES PANEL (right side): every change in the proposal  ===================== */
 var chOpen=(()=>{try{return localStorage.getItem('smb_ch')!=='0';}catch(e){return true;}})();
@@ -2387,7 +2397,7 @@ function dimPlace(){const r=renderer.domElement.getBoundingClientRect();for(cons
   d.el.style.display='';d.el.style.left=((v.x+1)/2*r.width+r.left)+'px';d.el.style.top=((1-v.y)/2*r.height+r.top)+'px';}}
 function dimObj(o){const zg=(x,y)=>gz(x,y)+.8;
   if(o.type==='tree'){const [x,y]=o.P[0];if(dimLen)dimAdd(x,y,zg(x,y),'Ø '+fmt((o.r||3)*2,1)+' m');if(dimHgt)dimAdd(x,y,gz(x,y)+(o.th||7)+1,'↕ '+fmt(o.th||7,1)+' m','h');return;}
-  const closed=o.type!=='path'&&!(o.type==='grade'&&o.kind==='drag'),P=o.type==='grade'&&o.kind==='drag'?o.newP:o.P;if(!P||P.length<2)return;
+  const closed=o.type!=='path'&&o.type!=='wall'&&o.type!=='stair'&&!(o.type==='grade'&&o.kind==='drag'),P=o.type==='grade'&&o.kind==='drag'?o.newP:o.P;if(!P||P.length<2)return;
   const zt=o.type==='building'?bTop(o.P,o.h||defs.building.h).z1+.6:null;
   if(dimLen){const n=closed?P.length:P.length-1,c=closed?centroid(P):null;let shown=0;
     for(let i=0;i<n&&shown<60;i++){const a=P[i],b=P[(i+1)%P.length],L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<1.5)continue;let mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;
@@ -2445,6 +2455,169 @@ function aerialTrees(){if(!S||!S.aer||S.treesAer)return 0;S.treesAer=true;const 
     out.push({x:Math.round(jx*10)/10,y:Math.round(jy*10)/10,r:Math.round((2.6+rnd(jx,jy)*1.2)*grow*10)/10,h:Math.round((5+rnd(jy,jx)*4)*Math.sqrt(grow)*10)/10,n:0,a:1});}
   return out.length-n0;}
 {const _sm=startModel;startModel=function(){_sm();try{if(aerialTrees())buildTrees();}catch(e){console.warn('aerial trees skipped',e);}};}
+
+
+/* =====================  WALLS and STAIRS  ===================== */
+OT.wall={l:'Wall',pl:'walls',col:'#b5ad9f'};OT.stair={l:'Stairs',pl:'stairs',col:'#cfc6b6'};
+const STD={rMax:.175,rMin:.15,tMin:.28,twoRT:[.62,.64],flight:12};   // Israeli practice for outdoor stairs
+function cumL(P){const c=[0];for(let i=1;i<P.length;i++)c.push(c[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]));return c;}
+function subPath(P,a,b){const c=cumL(P),L=c[c.length-1];if(a>b)[a,b]=[b,a];a=Math.max(0,Math.min(L,a));b=Math.max(0,Math.min(L,b));
+  const at=s=>{let i=1;while(i<P.length-1&&c[i]<s)i++;const t=(s-c[i-1])/((c[i]-c[i-1])||1);return [P[i-1][0]+(P[i][0]-P[i-1][0])*t,P[i-1][1]+(P[i][1]-P[i-1][1])*t];};
+  const out=[at(a)];for(let i=1;i<P.length-1;i++)if(c[i]>a&&c[i]<b)out.push(P[i]);out.push(at(b));return out;}
+function offsetLine(P,d){return P.map((q,i)=>{const a=P[Math.max(0,i-1)],b=P[Math.min(P.length-1,i+1)];let nx=-(b[1]-a[1]),ny=b[0]-a[0];const l=Math.hypot(nx,ny)||1;nx/=l;ny/=l;let m=1;
+  if(i>0&&i<P.length-1){const dx=P[i][0]-P[i-1][0],dy=P[i][1]-P[i-1][1],l1=Math.hypot(dx,dy)||1;m=1/Math.max(.5,(-dy/l1)*nx+(dx/l1)*ny);}return [q[0]+nx*d*m,q[1]+ny*d*m];});}
+function projS(P,p){const ne=nearEdge(P,false,p[0],p[1]),c=cumL(P),a=P[ne.seg],b=P[ne.seg+1];const s=c[ne.seg]+(c[ne.seg+1]-c[ne.seg])*ne.t;
+  return {s,d:ne.d,side:Math.sign((b[0]-a[0])*(p[1]-a[1])-(b[1]-a[1])*(p[0]-a[0]))||1};}
+/* ---------- walls ---------- */
+function wallLine(o){if(o.att){const p=findObj(o.att.id);if(p&&p.P&&p.P.length>1){const L=offsetLine(subPath(p.P,o.att.s0,o.att.s1),o.att.side*((+p.w||3)/2+(+o.th||.3)/2));if(L.length>1)o.P=L.map(q=>[r1(q[0]),r1(q[1])]);}else delete o.att;}return o.P;}
+function wallAttach(o,pathId){const p=findObj(pathId);if(!p||!p.P||p.P.length<2)return;const P=o.P,a=projS(p.P,P[0]),b=projS(p.P,P[P.length-1]),m=projS(p.P,P[Math.floor(P.length/2)]);
+  const L=cumL(p.P).pop();let s0=a.s,s1=b.s;if(Math.abs(s1-s0)<1){s0=0;s1=L;}o.att={id:p.id,s0:Math.min(s0,s1),s1:Math.max(s0,s1),side:m.side};o.front=o.front||'path';}
+function wallZ(o,q,n,th){const g1=elev(q[0]+n[0]*(th+.4),q[1]+n[1]*(th+.4)),g2=elev(q[0]-n[0]*(th+.4),q[1]-n[1]*(th+.4));return {top:Math.max(g1,g2)+(+o.up||0),bot:Math.min(g1,g2)-(+o.down||0)};}
+function wallGeo(acc,o){const P=wallLine(o);if(!P||P.length<2)return;const th=(+o.th||.3)/2,col=C(o.col||OT.wall.col),topc=col.clone().offsetHSL(0,0,.07);
+  const pts=[];for(let i=0;i<P.length-1;i++){const a=P[i],b=P[i+1],n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/2));for(let s=0;s<n;s++)pts.push([a[0]+(b[0]-a[0])*s/n,a[1]+(b[1]-a[1])*s/n]);}pts.push(P[P.length-1]);
+  const L=offsetLine(pts,th),R=offsetLine(pts,-th),Z=pts.map((q,i)=>{const nx=L[i][0]-q[0],ny=L[i][1]-q[1],l=Math.hypot(nx,ny)||1,g1=gz(q[0]+nx/l*(th+.4),q[1]+ny/l*(th+.4)),g2=gz(q[0]-nx/l*(th+.4),q[1]-ny/l*(th+.4));
+    return {t:Math.max(g1,g2)+(+o.up||0),b:Math.min(g1,g2)-(+o.down||0)-.05};});
+  for(let i=0;i<pts.length-1;i++){const j=i+1,lb=[L[i][0],L[i][1],Z[i].b],lt=[L[i][0],L[i][1],Z[i].t],l2b=[L[j][0],L[j][1],Z[j].b],l2t=[L[j][0],L[j][1],Z[j].t],
+      rb=[R[i][0],R[i][1],Z[i].b],rt=[R[i][0],R[i][1],Z[i].t],r2b=[R[j][0],R[j][1],Z[j].b],r2t=[R[j][0],R[j][1],Z[j].t];
+    acc.quad(l2b,lb,lt,l2t,col);acc.quad(rb,r2b,r2t,rt,col);acc.quad(lt,rt,r2t,l2t,topc);}
+  const n=pts.length-1;acc.quad([L[0][0],L[0][1],Z[0].b],[R[0][0],R[0][1],Z[0].b],[R[0][0],R[0][1],Z[0].t],[L[0][0],L[0][1],Z[0].t],col);
+  acc.quad([R[n][0],R[n][1],Z[n].b],[L[n][0],L[n][1],Z[n].b],[L[n][0],L[n][1],Z[n].t],[R[n][0],R[n][1],Z[n].t],col);}
+function applyWall(G,o){const P=wallLine(o);if(!P||P.length<2||!o.gnd||!o.gnd.on)return;const E=G.E,r=Math.max(.2,+o.gnd.bank||1.5),th=(+o.th||.3)/2,side=o.att?o.att.side:(o.gnd.side||1),b=bboxP(P);
+  const zt=(x,y)=>o.gnd.zm==='abs'?(+o.gnd.z||0):elevBase(x,y)+(+o.gnd.z||0);let md=0;for(const q of P)md=Math.max(md,Math.abs(sampleG(G,q[0],q[1])-zt(q[0],q[1])));
+  const R=th+md*r+2*G.step+1;
+  cellsIn(G,b[0]-R,b[1]-R,b[2]+R,b[3]+R,(k,x,y)=>{const ne=nearEdge(P,false,x,y);if(ne.d>R)return;const a=P[ne.seg],bb=P[ne.seg+1];
+    if(Math.sign((bb[0]-a[0])*(y-a[1])-(bb[1]-a[1])*(x-a[0]))!==side)return;const t=zt(ne.x,ne.y),d=Math.max(0,ne.d-th),e=E[k];E[k]=e>t?Math.min(e,t+d/r):Math.max(e,t-d/r);});}
+/* ---------- stairs ---------- */
+function attZ(att,p){if(!att)return null;
+  if(att.k==='bld'){const b=S.bld[att.i];return b?Math.min(...b.p.map(q=>elevBase(q[0],q[1]))):null;}
+  const o=findObj(att.id);if(!o)return null;
+  if(o.type==='path'){if(o.zOn){const {H}=pathAbs(o),ne=nearEdge(o.P,false,p[0],p[1]);return H[ne.seg]+(H[ne.seg+1]-H[ne.seg])*ne.t;}return elevBase(p[0],p[1]);}
+  if(o.type==='building')return Math.min(...o.P.map(q=>elevBase(q[0],q[1])));
+  if((o.type==='ground'||o.type==='green'||o.type==='plaza')&&terrObj(o))return areaTarget(o)(p[0],p[1]);
+  return elevBase(p[0],p[1]);}
+function attLabel(att){if(!att)return '';if(att.k==='bld'){const b=S.bld[att.i];return 'existing building'+(b&&b.name?' “'+b.name+'”':'');}const o=findObj(att.id);return o?(o.name||OT[o.type].l).toLowerCase():'';}
+function findAttach(p){const pr=propOn();
+  if(pr)for(const o of [...pr.objs].reverse()){if(o.type==='path'&&o.P.length>1&&nearEdge(o.P,false,p[0],p[1]).d<=(+o.w||3)/2+1)return {id:o.id};
+    if(['building','plaza','ground','green'].includes(o.type)&&o.P.length>2&&(ptInPoly(p[0],p[1],o.P)||nearEdge(o.P,true,p[0],p[1]).d<1.5))return {id:o.id};}
+  for(let i=0;i<S.bld.length;i++){const b=S.bld[i];if(bldGone(i))continue;if(ptInPoly(p[0],p[1],b.p)||nearEdge(b.p,true,p[0],p[1]).d<1.5)return {k:'bld',i};}return null;}
+function stairZ(o,end){const p=o.P[end?1:0],att=end?o.att1:o.att0,za=attZ(att,p);if(za!=null)return za;const v=+(end?o.z1v:o.z0v)||0;return (end?o.zm1:o.zm0)==='abs'?v:elevBase(p[0],p[1])+v;}
+function stairPlan(o){const a=o.P[0],b=o.P[1],L=Math.hypot(b[0]-a[0],b[1]-a[1])||1,z0=stairZ(o,0),z1=stairZ(o,1),H=z1-z0,rT=Math.max(.05,+o.r||.165),t=Math.max(.12,+o.t||.3),nl=Math.max(0,Math.round(+o.nl||0)),ll=Math.max(.3,+o.ll||1.5);
+  const N=Math.max(1,Math.round(Math.abs(H)/rT)),riser=H/N,fl=Math.min(nl+1,N),per=[];for(let f=0;f<fl;f++)per.push(Math.floor(N/fl)+(f<N%fl?1:0));
+  const steps=[],lands=[];let s=0,z=z0;per.forEach((m,f)=>{for(let k=0;k<m;k++){const zs=riser>0?z+riser:z;steps.push({s0:s,s1:s+t,z:zs});z+=riser;s+=t;}if(f<fl-1){lands.push({s0:s,s1:s+ll,z});s+=ll;}});
+  return {a,b,L,z0,z1,H,N,riser,t,ll,nl:fl-1,need:s,steps,lands,per,u:[(b[0]-a[0])/L,(b[1]-a[1])/L],w:Math.max(.6,+o.w||1.5)};}
+function stairTop(pl,s){if(s<0)return null;for(const q of pl.steps)if(s>=q.s0&&s<q.s1)return q.z;for(const q of pl.lands)if(s>=q.s0&&s<q.s1)return q.z;return s<=Math.max(pl.L,pl.need)?pl.z1:null;}
+function stairProfile(pl){const pts=[],H=[],Ls=Math.max(pl.L,pl.need);let s=0,z=pl.z0;const add=(ss,zz)=>{pts.push([pl.a[0]+pl.u[0]*ss,pl.a[1]+pl.u[1]*ss]);H.push(zz);};add(0,pl.z0);
+  let k=0;pl.per.forEach((m,f)=>{const s0=s;s+=m*pl.t;z+=m*pl.riser;add(s,z);if(f<pl.per.length-1){s+=pl.ll;add(s,z);}});if(Ls>s+.01)add(Ls,pl.z1);return {pts,H};}
+function applyLine(G,P,H,hw,r){if(P.length<2)return;const E=G.E,b=bboxP(P);let md=0;
+  for(let i=0;i<P.length-1;i++)for(let s=0;s<=1;s+=.25){const x=P[i][0]+(P[i+1][0]-P[i][0])*s,y=P[i][1]+(P[i+1][1]-P[i][1])*s;md=Math.max(md,Math.abs(sampleG(G,x,y)-(H[i]+(H[i+1]-H[i])*s)));}
+  const R=hw+md*r+2*G.step;
+  cellsIn(G,b[0]-R,b[1]-R,b[2]+R,b[3]+R,(k,x,y)=>{const ne=nearEdge(P,false,x,y);if(ne.d>R)return;const zc=H[ne.seg]+(H[ne.seg+1]-H[ne.seg])*ne.t;
+    if(ne.d<=hw){E[k]=zc;return;}const dd=ne.d-hw,e=E[k];E[k]=e>zc?Math.min(e,zc+dd/r):Math.max(e,zc-dd/r);});}
+function applyStair(G,o){if(!o.P||o.P.length<2)return;const pl=stairPlan(o),pr=stairProfile(pl);applyLine(G,pr.pts,pr.H.map(h=>h-.05),pl.w/2+.2,1.5);}
+function stairGeo(acc,o){const pl=stairPlan(o),u=pl.u,n=[-u[1],u[0]],hw=pl.w/2,col=C(o.col||OT.stair.col),topc=col.clone().offsetHSL(0,0,.06),pr=stairProfile(pl);
+  const prof=s=>{const P=pr.pts,c=cumL(P);for(let i=1;i<P.length;i++)if(s<=c[i]){const t=(s-c[i-1])/((c[i]-c[i-1])||1);return pr.H[i-1]+(pr.H[i]-pr.H[i-1])*t;}return pr.H[pr.H.length-1];};
+  const box=(s0,s1,zt)=>{const zb=Math.min(prof(s0),prof(s1),zt)-.35,pt=(s,side)=>[pl.a[0]+u[0]*s+n[0]*hw*side,pl.a[1]+u[1]*s+n[1]*hw*side];
+    const c=[pt(s0,1),pt(s1,1),pt(s1,-1),pt(s0,-1)],T=zt*EX,B=zb*EX;
+    acc.quad([c[0][0],c[0][1],T],[c[3][0],c[3][1],T],[c[2][0],c[2][1],T],[c[1][0],c[1][1],T],topc);
+    for(let i=0;i<4;i++){const a=c[i],b=c[(i+1)%4];acc.quad([a[0],a[1],B],[b[0],b[1],B],[b[0],b[1],T],[a[0],a[1],T],col);}};
+  for(const q of pl.steps)box(q.s0,q.s1,q.z);for(const q of pl.lands)box(q.s0,q.s1,q.z);}
+/* terrain, meshes, picking */
+{const _to=terrObj;terrObj=function(o){if(o.hidden)return false;if(o.type==='wall')return !!(o.gnd&&o.gnd.on);if(o.type==='stair')return true;return _to(o);};}
+{const _at=applyTerr;applyTerr=function(G,o){if(o.type==='wall')return applyWall(G,o);if(o.type==='stair')return applyStair(G,o);return _at(G,o);};}
+{const _bp=buildProp;buildProp=function(){_bp();if(!world)return;for(const nm of ['propwall','propstair']){const m=world.getObjectByName(nm);if(m){world.remove(m);m.geometry.dispose();m.material.dispose();}}
+  const p=propOn();if(!p)return;const wa=new Acc(),sa=new Acc(),wr=[],sr=[];
+  for(const o of p.objs){if(o.type==='wall'){const t0=wa.p.length/9;wallGeo(wa,o);wr.push([t0,wa.p.length/9,o.id]);}else if(o.type==='stair'&&o.P.length>1){const t0=sa.p.length/9;stairGeo(sa,o);sr.push([t0,sa.p.length/9,o.id]);}}
+  for(const [acc,nm,rg] of [[wa,'propwall',wr],[sa,'propstair',sr]])if(acc.p.length){const m=acc.mesh(new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}));m.name=nm;m.userData.ranges=rg;m.castShadow=m.receiveShadow=true;world.add(m);}};}
+/* ---------- drawing ---------- */
+{const _tm=traceMsg;traceMsg=function(){if(!tr||(tr.type!=='wall'&&tr.type!=='stair'))return _tm();const n=tr.pts.length;
+  if(tr.type==='stair'){actShow(n?'Now click the top end of the stairs (on a path or a building to attach it).':'Click the bottom end of the stairs. Clicking on a path or a building attaches it there.',[{l:'Stop',f:()=>setDsTool('select')}]);return;}
+  actShow('Click along the wall line. Finish: double-click or Enter. Type a number + Enter for an exact length. Drawn along a path, it attaches to it.'+(n?' ('+n+' point'+(n>1?'s':'')+')':''),
+    [{l:'↶ Point',f:()=>{tr.pts.pop();trDraw();traceMsg();},dis:!n},{l:n?'Clear':'Stop',f:()=>{if(tr.pts.length){tr.pts=[];trDraw();traceMsg();}else setDsTool('select');}},{l:'✓ Finish',f:()=>finishTrace(true),p:1,dis:n<2}]);};}
+{const _tc=traceClick;traceClick=function(p,e){if(tr&&tr.type==='stair'){tr.pts.push(p);trDraw();if(tr.pts.length>=2)finishTrace(true);else traceMsg();return;}_tc(p,e);};}
+{const _ft=finishTrace;finishTrace=function(commit){if(!tr||!commit||(tr.type!=='wall'&&tr.type!=='stair'))return _ft(commit);const P=tr.pts.slice();if(P.length<2)return;pushUndo();let o,msg='';
+  if(tr.type==='wall'){o={id:nid(),type:'wall',name:'',P,up:1.2,down:.8,th:.3,col:OT.wall.col,gnd:{on:false,zm:'rel',z:1,bank:1.5,side:1},front:'free'};
+    const pr=propOf();for(const q of pr.objs)if(q.type==='path'&&q.P.length>1){const hw=(+q.w||3)/2+2.5,a=projS(q.P,P[0]),b=projS(q.P,P[P.length-1]),m=projS(q.P,P[Math.floor(P.length/2)]);
+      if(a.d<hw&&b.d<hw&&m.d<hw&&Math.abs(b.s-a.s)>1){wallAttach(o,q.id);o.front='path';msg='Wall attached to the path. Change it in the card.';break;}}}
+  else{const a=P[0],b=P[P.length-1];o={id:nid(),type:'stair',name:'',P:[a,b],w:1.5,r:.165,t:.3,nl:0,ll:1.5,zm0:'rel',z0v:0,zm1:'rel',z1v:0,col:OT.stair.col};
+    const A0=findAttach(a),A1=findAttach(b);if(A0)o.att0=A0;if(A1)o.att1=A1;const pl=stairPlan(o);if(pl.N>STD.flight)o.nl=Math.ceil(pl.N/STD.flight)-1;
+    msg=(A0||A1?'Attached to '+[A0?attLabel(A0):'',A1?attLabel(A1):''].filter(Boolean).join(' and ')+'. ':'')+pl.N+' steps of '+fmt(Math.abs(pl.riser)*100,1)+' cm.';}
+  propOf().objs.push(o);sel={kind:'obj',id:o.id};tr.pts=[];trHover=null;typed='';trDraw();refresh();traceMsg();if(msg)alertMsg(msg);};}
+/* ---------- cards ---------- */
+function v5num(lbl,key,val,step,attr){return '<label>'+lbl+'<input class="dt" type="number" step="'+(step||0.1)+'" '+(attr||'data-wk')+'="'+key+'" value="'+val+'"></label>';}
+function wallCard(o){const P=wallLine(o);let L=0;for(let i=0;i<P.length-1;i++)L+=Math.hypot(P[i+1][0]-P[i][0],P[i+1][1]-P[i][1]);
+  const paths=(curProp()?curProp().objs:[]).filter(q=>q.type==='path'),u=slopeU==='pct'?'%':'1:x',g=o.gnd||{};let zr=[1e9,-1e9];
+  for(let i=0;i<P.length;i+=Math.max(1,Math.floor(P.length/12))){const a=P[Math.max(0,i-1)],b=P[Math.min(P.length-1,i+1)],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,z=wallZ(o,P[i],[-(b[1]-a[1])/l,(b[0]-a[0])/l],(+o.th||.3)/2);zr=[Math.min(zr[0],z.bot),Math.max(zr[1],z.top)];}
+  let h='<div class="sech"><b>Wall</b><span class="chip">proposed</span><span style="margin-left:auto"></span><button class="b" id="obClose" aria-label="Close">✕</button></div><div class="cardb">'
+   +'<input class="dt" id="obName" placeholder="Name (optional)" value="'+esc(o.name||'')+'">'
+   +'<div class="obg">'+v5num('Above ground (m)','up',r1(+o.up||0))+v5num('Below ground (m)','down',r1(+o.down||0))+'</div>'
+   +'<div class="obg">'+v5num('Thickness (m)','th',+o.th||.3,0.05)+'<label>Colour<input type="color" data-wk="col" value="'+esc(o.col||OT.wall.col)+'"></label></div>'
+   +'<label class="exrow">Attach to <select class="dt" data-ws="att"><option value="">nothing (free line)</option>'+paths.map((q,i)=>'<option value="'+q.id+'"'+(o.att&&o.att.id===q.id?' selected':'')+'>'+esc(q.name||'Path '+(i+1))+'</option>').join('')+'</select></label>';
+  if(o.att)h+='<div class="obg"><label>Side of the path<select class="dt" data-ws="aside"><option value="1"'+(o.att.side>0?' selected':'')+'>left</option><option value="-1"'+(o.att.side<0?' selected':'')+'>right</option></select></label>'
+    +'<label>Other side<select class="dt" data-ws="front"><option value="path"'+(o.front!=='free'?' selected':'')+'>follows the path</option><option value="free"'+(o.front==='free'?' selected':'')+'>free soil</option></select></label></div>';
+  h+='<div class="arh">Ground behind the wall</div><label class="archk"><input type="checkbox" data-ws="gon"'+(g.on?' checked':'')+'> Set the ground level behind the wall</label>';
+  if(g.on){h+='<div class="obg">'+v5num('Ground level (m)','gz',r1(+g.z||0))+'<label>measured<select class="dt" data-ws="gzm"><option value="rel"'+(g.zm!=='abs'?' selected':'')+'>above existing ground</option><option value="abs"'+(g.zm==='abs'?' selected':'')+'>above sea level</option></select></label></div>'
+    +'<div class="obg">'+v5num('Soil slope back ('+u+')','gb',bOut(Math.max(.2,+g.bank||1.5)))+(o.att?'<span class="note" style="align-self:end">behind = the side away from the path</span>':'<label>Behind is<select class="dt" data-ws="gside"><option value="1"'+((g.side||1)>0?' selected':'')+'>left of the line</option><option value="-1"'+((g.side||1)<0?' selected':'')+'>right of the line</option></select></label>')+'</div>';}
+  h+='<div class="note">'+fmt(L,1)+' m long · top '+fmt(zr[1],1)+' m · bottom '+fmt(zr[0],1)+' m (above sea level)</div>'
+   +'<div class="seg two"><button class="b" id="obDup">Duplicate</button><button class="b" id="obDel">Delete</button></div></div>';return h;}
+function stairCard(o){const pl=stairPlan(o),rc=Math.abs(pl.riser)*100,tc=pl.t*100,two=2*rc+tc,maxF=Math.max(...pl.per),warn=[];
+  if(Math.abs(pl.riser)>STD.rMax+1e-6)warn.push('Steps are higher than 17.5 cm: add steps or lengthen the stairs.');
+  if(Math.abs(pl.riser)<STD.rMin-1e-6&&pl.N>1)warn.push('Steps are lower than 15 cm: uncomfortable outdoors.');
+  if(pl.t<STD.tMin-1e-6)warn.push('Treads are shorter than 28 cm.');
+  if(two<62-.05||two>64+.05)warn.push('2 × step height + tread = '+fmt(two,1)+' cm; it should be 62–64 cm.');
+  if(maxF>STD.flight)warn.push(maxF+' steps in a row: add a landing (no more than 12 steps per flight).');
+  if(pl.w<1.1)warn.push('Narrower than 1.1 m.');
+  const diff=pl.need-pl.L;if(Math.abs(diff)>.05)warn.push(diff>0?'The steps need '+fmt(pl.need,2)+' m, but the stairs are drawn '+fmt(pl.L,2)+' m long.':'The steps need '+fmt(pl.need,2)+' m; the last '+fmt(-diff,2)+' m is a flat top landing.');
+  const end=(k)=>{const att=k?o.att1:o.att0,zm=k?o.zm1:o.zm0,v=k?o.z1v:o.z0v,z=stairZ(o,k);
+    return '<div class="hpr"><b>'+(k?'Top':'Bottom')+'</b>'+(att?'<span class="note">on '+esc(attLabel(att))+'</span><span class="note">'+fmt(z,2)+' m</span><span></span><button class="b" data-sx="'+k+'" title="Detach">✕</button>'
+      :'<span></span><input class="dt" type="number" step="0.05" data-sk="z'+k+'v" value="'+r1((+v||0)*10)/10+'"><select class="dt" data-sk="zm'+k+'"><option value="rel"'+(zm!=='abs'?' selected':'')+'>above ground</option><option value="abs"'+(zm==='abs'?' selected':'')+'>above sea</option></select><span class="note">'+fmt(z,2)+' m</span>')+'</div>';};
+  return '<div class="sech"><b>Stairs</b><span class="chip">proposed</span><span style="margin-left:auto"></span><button class="b" id="obClose" aria-label="Close">✕</button></div><div class="cardb">'
+   +'<input class="dt" id="obName" placeholder="Name (optional)" value="'+esc(o.name||'')+'">'+end(0)+end(1)
+   +'<div class="obg">'+v5num('Total length (m)','L',Math.round(pl.L*100)/100,0.05,'data-sk')+v5num('Total height (m)','H',Math.round(pl.H*100)/100,0.05,'data-sk')+'</div>'
+   +'<div class="obg">'+v5num('Step height (cm)','r',r1((+o.r||.165)*100),0.5,'data-sk')+v5num('Tread (cm)','t',r1((+o.t||.3)*100),1,'data-sk')+'</div>'
+   +'<div class="obg">'+v5num('Width (m)','w',+o.w||1.5,0.1,'data-sk')+v5num('Landings','nl',pl.nl,1,'data-sk')+'</div>'
+   +(pl.nl?'<div class="obg">'+v5num('Landing length (m)','ll',+o.ll||1.5,0.1,'data-sk')+'<span></span></div>':'')
+   +'<div class="note"><b>'+pl.N+' steps</b> of '+fmt(rc,1)+' cm × '+fmt(tc,0)+' cm'+(pl.nl?' · flights '+pl.per.join(' + '):'')+' · 2R+T '+fmt(two,1)+' cm '+(two>=61.95&&two<=64.05?'✓':'⚠')+'</div>'
+   +(warn.length?'<div class="note" style="color:#9a6400">'+warn.map(esc).join('<br>')+'</div>':'<div class="note" style="color:var(--ok)">✓ Within Israeli guidelines for outdoor stairs.</div>')
+   +(Math.abs(diff)>.05?'<div class="seg two"><button class="b" id="stFitL">Fit the length to the steps</button><button class="b" id="stFitT">Fit the treads to the length</button></div>':'')
+   +'<div class="seg two"><button class="b" id="obDup">Duplicate</button><button class="b" id="obDel">Delete</button></div></div>';}
+{const _roc=renderObjCard;renderObjCard=function(){const c=$('objCard'),o=editing&&sel&&sel.kind==='obj'?findObj(sel.id):null;
+  if(o&&(o.type==='wall'||o.type==='stair')){c.innerHTML=o.type==='wall'?wallCard(o):stairCard(o);c.hidden=false;placeCard();renderChanges();return;}_roc();};}
+function v5set(o,el){const v=el.type==='checkbox'?el.checked:el.value,k=el.dataset.wk||el.dataset.ws||el.dataset.sk;o.gnd=o.gnd||{on:false,zm:'rel',z:1,bank:1.5,side:1};
+  if(el.dataset.wk){if(k==='col'){o.col=v;return 'mesh';}if(k==='gz'){o.gnd.z=+v||0;return 'terr';}if(k==='gb'){o.gnd.bank=bInp(v);return 'terr';}const n=+v;if(!isFinite(n))return '';
+    if(k==='up')o.up=Math.max(0,n);else if(k==='down')o.down=Math.max(0,n);else if(k==='th')o.th=Math.max(.05,n);return terrObj(o)&&k==='th'?'terr':'mesh';}
+  if(el.dataset.ws){if(k==='att'){if(v)wallAttach(o,v);else delete o.att;return 'terr';}if(k==='aside'){if(o.att)o.att.side=+v;return 'terr';}if(k==='front'){o.front=v;return 'card';}
+    if(k==='gon'){o.gnd.on=!!v;return 'terr';}if(k==='gzm'){const m=meanBase(wallLine(o));if(v!==(o.gnd.zm==='abs'?'abs':'rel'))o.gnd.z=r1(v==='abs'?m+(+o.gnd.z||0):(+o.gnd.z||0)-m);o.gnd.zm=v;return 'terr';}
+    if(k==='gside'){o.gnd.side=+v;return 'terr';}}
+  if(el.dataset.sk){const n=parseFloat(v);
+    if(k==='zm0'||k==='zm1'){const e=k==='zm1'?1:0,p=o.P[e],b=elevBase(p[0],p[1]),key=e?'z1v':'z0v';if(v!==((e?o.zm1:o.zm0)==='abs'?'abs':'rel'))o[key]=Math.round((v==='abs'?b+(+o[key]||0):(+o[key]||0)-b)*100)/100;o[k]=v;return 'terr';}
+    if(!isFinite(n))return '';
+    if(k==='z0v'||k==='z1v'){o[k]=n;return 'terr';}
+    if(k==='r'){o.r=Math.max(5,n)/100;return 'terr';}if(k==='t'){o.t=Math.max(12,n)/100;return 'terr';}if(k==='w'){o.w=Math.max(.6,n);return 'terr';}
+    if(k==='nl'){o.nl=Math.max(0,Math.round(n));return 'terr';}if(k==='ll'){o.ll=Math.max(.3,n);return 'terr';}
+    if(k==='L'&&n>.3){const pl=stairPlan(o);o.P[1]=[r1(o.P[0][0]+pl.u[0]*n),r1(o.P[0][1]+pl.u[1]*n)];return 'terr';}
+    if(k==='H'){const z0=stairZ(o,0);delete o.att1;o.zm1='abs';o.z1v=Math.round((z0+n)*100)/100;return 'terr';}}
+  return '';}
+$('objCard').addEventListener('input',e=>{const el=e.target;if(!sel||sel.kind!=='obj'||!(el.dataset.wk||el.dataset.sk))return;const o=findObj(sel.id);if(!o)return;
+  if(el.type==='color'||el.dataset.wk==='col'){}if(!obGest){pushUndo();obGest=true;}const r=v5set(o,el);if(r==='terr')schedTerr();else if(r==='mesh'){buildProp();selDraw();}});
+$('objCard').addEventListener('change',e=>{const el=e.target;if(!sel||sel.kind!=='obj')return;const o=findObj(sel.id);if(!o||(o.type!=='wall'&&o.type!=='stair'))return;
+  if(el.dataset.ws||el.dataset.sk==='zm0'||el.dataset.sk==='zm1'){pushUndo();v5set(o,el);refresh();return;}
+  if(el.dataset.wk||el.dataset.sk){obGest=false;clearTimeout(terrT);refresh();}});
+$('objCard').addEventListener('click',e=>{const t=e.target;if(!sel||sel.kind!=='obj')return;const o=findObj(sel.id);if(!o||o.type!=='stair')return;
+  if(t.dataset.sx!=null){pushUndo();const k=+t.dataset.sx,z=stairZ(o,k),p=o.P[k];if(k){delete o.att1;o.zm1='abs';o.z1v=Math.round(z*100)/100;}else{delete o.att0;o.zm0='abs';o.z0v=Math.round(z*100)/100;}refresh();}
+  else if(t.id==='stFitL'){pushUndo();const pl=stairPlan(o);o.P[1]=[r1(o.P[0][0]+pl.u[0]*pl.need),r1(o.P[0][1]+pl.u[1]*pl.need)];refresh();}
+  else if(t.id==='stFitT'){pushUndo();const pl=stairPlan(o);o.t=Math.max(.12,(pl.L-pl.nl*pl.ll)/pl.N);refresh();}});
+/* ---------- names, sizes, gumball ---------- */
+{const _tn=terrName;terrName=function(o){if(o.type==='stair'){const pl=stairPlan(o);return o.name||('Stairs · '+pl.N+' steps · '+fmt(Math.abs(pl.H),1)+' m');}
+  if(o.type==='wall')return o.name||('Wall with ground behind · +'+fmt(+o.up||0,1)+' m');return _tn(o);};}
+{const _cn=chName;chName=function(o){if(o.type==='wall'){if(o.name)return o.name;const P=o.P;let L=0;for(let i=0;i<P.length-1;i++)L+=Math.hypot(P[i+1][0]-P[i][0],P[i+1][1]-P[i][1]);
+    return 'Wall · '+fmt(L)+' m · ↑'+fmt(+o.up||0,1)+' ↓'+fmt(+o.down||0,1)+' m'+(o.att?' · on path':'')+(o.gnd&&o.gnd.on?' · ground behind':'');}if(o.type==='stair')return terrName(o);return _cn(o);};}
+{const _do=dimObj;dimObj=function(o){_do(o);if(!dimHgt)return;
+  if(o.type==='wall'){const P=o.P,m=P[Math.floor(P.length/2)];dimAdd(m[0],m[1],gz(m[0],m[1])+(+o.up||0)+1,'↑ '+fmt(+o.up||0,1)+' · ↓ '+fmt(+o.down||0,1)+' m'+(o.gnd&&o.gnd.on?' · soil '+(o.gnd.zm==='abs'?fmt(o.gnd.z,1):((+o.gnd.z>=0?'+':'')+fmt(+o.gnd.z||0,1)))+' m':''),'h');}
+  if(o.type==='stair'){const pl=stairPlan(o),m=[(pl.a[0]+pl.b[0])/2,(pl.a[1]+pl.b[1])/2],z=(pl.z0+pl.z1)/2*EX+1.5;dimAdd(m[0],m[1],z,pl.N+' × '+fmt(Math.abs(pl.riser)*100,1)+' / '+fmt(pl.t*100,0)+' cm','h');
+    dimAdd(pl.a[0],pl.a[1],pl.z0*EX+1,'▲ '+fmt(pl.z0,2),'h');dimAdd(pl.b[0],pl.b[1],pl.z1*EX+1,'▲ '+fmt(pl.z1,2),'h');}};}
+{const _gh=gumHasZ;gumHasZ=function(o){return o.type==='wall'?true:o.type==='stair'?false:_gh(o);};}
+{const _gv=gumVal;gumVal=function(o,h){return h==='z'&&o.type==='wall'?(+o.up||0):_gv(o,h);};}
+{const _go=gumObj;gumObj=function(){const o=_go();return o&&o.type==='wall'&&o.att?null:o;};}
 
 </script>
 </body>
