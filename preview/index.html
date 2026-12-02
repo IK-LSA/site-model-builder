@@ -159,12 +159,20 @@ body.marking #stage canvas{cursor:crosshair}body.oversun #stage canvas{cursor:gr
 .chres-w{position:absolute;left:0;top:0;bottom:0;width:7px;cursor:ew-resize;touch-action:none}.chres-h{position:absolute;left:0;right:0;bottom:0;height:7px;cursor:ns-resize;touch-action:none}.chres-c{position:absolute;left:0;bottom:0;width:16px;height:16px;cursor:nesw-resize;touch-action:none}
 .dimlab{position:fixed;transform:translate(-50%,-50%);font:600 11px var(--f-mono);color:#1b2726;background:rgba(255,255,255,.8);border:1px solid rgba(0,0,0,.12);border-radius:3px;padding:0 4px;white-space:nowrap;pointer-events:none;z-index:4}
 .dimlab.h{color:#1d4f9a}.dimlab.warn{color:#9a6400;border-color:#d9a400}.dimlab.bad{color:#b3261e;border-color:#b3261e}.dimlab.live{color:#fff;background:var(--accent);border-color:var(--accent);z-index:9}
+#helpBox{position:fixed;inset:0;z-index:1500;background:rgba(10,14,15,.45);display:grid;place-items:center;padding:12px}#helpBox[hidden]{display:none}
+#helpBox .hb{background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 16px 48px rgba(0,0,0,.35);width:min(780px,100%);max-height:94vh;overflow:auto}
+#helpBox .hbb{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;padding:14px 16px;align-items:start}#helpTxt{font-size:14px;line-height:1.55;color:var(--fg);margin:0}
+#helpVids{display:grid;gap:6px;justify-items:center}#helpVids video{height:min(72vh,600px);aspect-ratio:9/16;max-width:100%;border-radius:8px;background:#141a1b;display:block}
+.hvt{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;max-width:340px}.hvt button.b{font-size:12px;padding:4px 7px}.hvt:empty{display:none}
+@media (max-width:640px){#helpBox .hbb{grid-template-columns:1fr}#helpVids video{height:auto;width:100%;max-height:70vh}}
+@media (max-width:700px){.panel:not(.min){max-height:52vh}.dsbar{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;left:8px;right:8px;transform:none;width:auto;max-width:none}.dsbar .dsg{flex-wrap:nowrap}.dsbar>*{flex:none}
+.chpanel{top:auto!important;bottom:0;left:0;right:0;width:auto!important;height:44vh!important;border-radius:12px 12px 0 0;z-index:9}.chres-w,.chres-h,.chres-c{display:none}}
 .tzb{display:grid;gap:6px;border-top:1px solid var(--line);padding-top:6px}.hpl{display:grid;gap:3px}
 .hpr{display:grid;grid-template-columns:auto auto 1fr auto auto;gap:5px;align-items:center;font-size:12px}.hpr input{min-width:0}
 .hps{display:grid;grid-template-columns:auto 70px 1fr;gap:5px;align-items:center;font-size:11px;color:var(--muted);padding-left:14px;border-left:2px solid var(--line);margin-left:4px}
 .hps .warn{color:#b8860b;font-weight:600}.hps .bad{color:var(--err);font-weight:600}
 @media (min-width:1000px){.dsbar,.actbar{left:calc(50% + 172px);max-width:calc(100% - 370px)}}
-@media (max-width:600px){.dst{display:none}.dsbar{gap:4px 6px;padding:5px}.dsbar button.b{padding:4px 6px;font-size:12px}.actbar{font-size:12.5px;padding:8px 10px}#objCard{top:auto;bottom:calc(120px + env(safe-area-inset-bottom,0px));max-height:45vh}}
+@media (max-width:600px){.dst{display:none}.dsbar{gap:4px 6px;padding:5px}.dsbar button.b{padding:4px 6px;font-size:12px}.actbar{font-size:12.5px;padding:8px 10px}#objCard{top:auto;bottom:calc(78px + env(safe-area-inset-bottom,0px));max-height:34vh}}
 </style>
 </head>
 <body>
@@ -174,7 +182,7 @@ body.marking #stage canvas{cursor:crosshair}body.oversun #stage canvas{cursor:gr
 <section id="picker">
   <div id="map"></div>
   <div class="pick">
-    <div><div class="eyebrow">Site model builder</div><h1 id="pickTitle">Choose your site</h1></div>
+    <div style="position:relative"><div class="eyebrow" style="display:flex;align-items:center;gap:6px">Site model builder <span class="qm" data-help="Choose your site" tabindex="0" role="button" aria-label="How it works">?<span class="tip" role="tooltip">Search for a place or tap the map to set the centre of your site, choose its size, then press Build 3D model. The app loads the terrain, buildings, roads, trees and an aerial photo for that square, right in your browser.</span></span></div><h1 id="pickTitle">Choose your site</h1></div>
     <div class="seg two" id="newBox" hidden><button class="b primary" id="sameSite">Same site, empty project</button><button class="b" id="backProj">Back to my project</button></div>
     <div class="note">Search a place or click the map to set the centre of your site. The square shows what will be modelled.</div>
     <form id="sForm" class="row"><input id="sq" class="dt" placeholder="Search: town, street, landmark…" autocomplete="off"><button class="b" type="submit">Search</button></form>
@@ -368,6 +376,7 @@ body.marking #stage canvas{cursor:crosshair}body.oversun #stage canvas{cursor:gr
   <button class="b" id="dsLog" aria-pressed="false" title="Show or hide the list of changes">Changes</button>
   <button class="b primary" id="dsExit">✓ Finish editing</button>
 </div>
+<div id="helpBox" hidden role="dialog" aria-modal="true" aria-labelledby="helpT"><div class="hb"><div class="sech"><b id="helpT">Help</b><span style="margin-left:auto"></span><button class="b" id="helpX" aria-label="Close help">✕</button></div><div class="hbb"><p id="helpTxt"></p><div id="helpVids"></div></div></div></div>
 <div class="actbar" id="actBar" hidden role="status" aria-live="polite"><span id="actMsg"></span><span id="actBtns"></span></div>
 <div class="card" id="objCard" hidden></div>
 <aside class="card chpanel" id="chPanel" hidden aria-label="Changes in this proposal"><div class="sech"><b>Changes</b><span id="chProp"></span><span style="margin-left:auto"></span><button class="b" id="chClose" aria-label="Close the changes list">✕</button></div><div id="chList"></div><div class="note" id="chVol"></div><div class="chres-w" id="chResW" title="Drag to resize"></div><div class="chres-h" id="chResH" title="Drag to resize"></div><div class="chres-c" id="chResC" title="Drag to resize"></div></aside>
@@ -1280,7 +1289,7 @@ $('fbOpen').onclick=fbOpen;$('fbOpen2').onclick=fbOpen;
 
 /* =====================  UPDATE NOTICE  ===================== */
 // every published version carries its number here and in version.json next to the page; when they differ, offer the update
-const APP_VERSION='2026.12.02.2';let updSeen=null,updLaterUntil=0;
+const APP_VERSION='2026.12.02.3';let updSeen=null,updLaterUntil=0;
 async function checkUpdate(){if(!/^https?:/.test(location.protocol))return;if(!S&&$('picker').hidden){setTimeout(checkUpdate,15000);return;}
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=await r.json();
     if(!v.version||v.version<=APP_VERSION||(updSeen===v.version&&Date.now()<updLaterUntil))return;
@@ -2445,6 +2454,38 @@ function aerialTrees(){if(!S||!S.aer||S.treesAer)return 0;S.treesAer=true;const 
     out.push({x:Math.round(jx*10)/10,y:Math.round(jy*10)/10,r:Math.round((2.6+rnd(jx,jy)*1.2)*grow*10)/10,h:Math.round((5+rnd(jy,jx)*4)*Math.sqrt(grow)*10)/10,n:0,a:1});}
   return out.length-n0;}
 {const _sm=startModel;startModel=function(){_sm();try{if(aerialTrees())buildTrees();}catch(e){console.warn('aerial trees skipped',e);}};}
+
+
+/* =====================  HELP: each ? opens the written explanation with its short video(s)  ===================== */
+const HELPV=[
+  ['Choose your site',[['01-choose-a-site','Choosing a site']]],
+  ['Project',[['02-project','Saving and new projects']]],
+  ['Export',[['03-export','Exporting to other programs']]],
+  ['Saved views',[['04-saved-views','Saving views']]],
+  ['View from',[['05-view-from','Corner views']]],
+  ['Vertical exaggeration',[['06-exaggeration','Stretching the hills']]],
+  ['Layers',[['07-layers','Layers on and off']]],
+  ['Your plans',[['08-place-a-scheme','Placing a plan or scheme'],['09-dxf','A DXF that places itself']]],
+  ['Design',[['10-design-draw','Drawing and editing'],['11-design-ground','Shaping the ground'],['12-colour-pick','Colour pick from a scheme']]],
+  ['AI helper',[['13-ai-helper','The AI helper']]],
+  ['Sun',[['14-sun-wind','Sun, shadows and wind']]],
+  ['Section',[['15-section','Cutting a section']]],
+  ['Area',[['16-area','Measuring an area']]]];
+function helpFor(title){const h=HELPV.find(([k])=>title.toLowerCase().startsWith(k.toLowerCase()));return h?h[1]:[];}
+function helpOpen(q){const gl=q.closest('.gl'),title=gl?(gl.firstChild&&gl.firstChild.textContent||'').trim():(q.dataset.help||'Help'),tip=q.querySelector('.tip');
+  $('helpT').textContent=title;$('helpTxt').textContent=tip?tip.textContent:'';const vids=helpFor(title),box=$('helpVids');box.innerHTML='';
+  if(vids.length){const tabs=document.createElement('div');tabs.className='hvt';const v=document.createElement('video');v.controls=true;v.muted=true;v.playsInline=true;v.preload='metadata';v.setAttribute('playsinline','');
+    const cap=document.createElement('div');cap.className='note';
+    const show=(i,play)=>{tabs.querySelectorAll('button').forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));v.src='help/'+vids[i][0]+'.mp4';cap.textContent=vids[i][1]+' · short video, no sound';if(play){const p=v.play();if(p&&p.catch)p.catch(()=>{});}};
+    if(vids.length>1)vids.forEach((x,i)=>{const b=document.createElement('button');b.type='button';b.className='b';b.textContent=(i+1)+'. '+x[1];b.onclick=()=>show(i,true);tabs.appendChild(b);});
+    box.append(tabs,v,cap);show(0,true);}
+  $('helpBox').hidden=false;$('helpX').focus();}
+function helpClose(){$('helpBox').hidden=true;const v=$('helpVids').querySelector('video');if(v){v.pause();v.removeAttribute('src');v.load();}}
+document.addEventListener('click',e=>{const q=e.target.closest('.qm');if(!q)return;e.preventDefault();e.stopPropagation();helpOpen(q);},true);
+document.addEventListener('keydown',e=>{const q=e.target.closest&&e.target.closest('.qm');if(q&&(e.key==='Enter'||e.key===' ')){e.preventDefault();helpOpen(q);}if(e.key==='Escape'&&!$('helpBox').hidden)helpClose();},true);
+$('helpX').onclick=helpClose;$('helpBox').addEventListener('click',e=>{if(e.target.id==='helpBox')helpClose();});
+/* phones: the changes list stays closed until asked for */
+{const _ee=enterEdit;enterEdit=function(){if(innerWidth<700){const keep=chOpen;chOpen=false;_ee();chOpen=keep;}else _ee();};}
 
 </script>
 </body>
