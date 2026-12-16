@@ -1,1 +1,1 @@
-{"version":"2026.12.02.5","notes":["Design: tick other proposals to see several of them together with the one you edit"]}
+{"version":"2026.12.16.3","notes":["Site size: new choices 2.5, 3, 3.5 and 4 km square","Section: choose 2 points or a polyline that follows a route (a stream, a path); the section unfolds along the whole line with a letter at every bend","Section: when Soil types is on, a thick coloured band under the ground shows the soil along the line, with names and a key (also in PNG and SVG)"]}
