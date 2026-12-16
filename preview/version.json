@@ -1,1 +1,1 @@
-{"version":"2026.12.02.5","notes":["Design: tick other proposals to see several of them together with the one you edit","Help: every ? opens the written explanation with short videos","Phones: one-row editing toolbar, menu leaves the model visible"]}
+{"version":"2026.12.16.1","notes":["Site size: new choices 2.5, 3, 3.5 and 4 km square","Big sites load buildings and roads in 4 parts, one after another, so the OpenStreetMap servers can answer","On big sites the wind shelter grid is coarser and steep terrain gets 10 m contours"]}

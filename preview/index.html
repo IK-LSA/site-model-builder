@@ -188,7 +188,7 @@ body.marking #stage canvas{cursor:crosshair}body.oversun #stage canvas{cursor:gr
     <form id="sForm" class="row"><input id="sq" class="dt" placeholder="Search: town, street, landmark…" autocomplete="off"><button class="b" type="submit">Search</button></form>
     <div class="results" id="sRes"></div>
     <div class="row"><span class="gl" style="white-space:nowrap">Site size</span>
-      <select id="sSize" class="dt"><option value="600">0.6 × 0.6 km</option><option value="1000" selected>1 × 1 km</option><option value="1500">1.5 × 1.5 km</option><option value="2000">2 × 2 km</option></select></div>
+      <select id="sSize" class="dt"><option value="600">0.6 × 0.6 km</option><option value="1000" selected>1 × 1 km</option><option value="1500">1.5 × 1.5 km</option><option value="2000">2 × 2 km</option><option value="2500">2.5 × 2.5 km</option><option value="3000">3 × 3 km</option><option value="3500">3.5 × 3.5 km</option><option value="4000">4 × 4 km</option></select></div>
     <div class="coords" id="sCentre">No centre chosen yet</div>
     <button class="b primary" id="sBuild" disabled>Build 3D model</button>
     <button class="fbbtn" id="fbOpen2" type="button" style="justify-self:start"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg> Send feedback</button>
@@ -410,7 +410,7 @@ function drawPick(){if(!pick)return;const S=+$('sSize').value,KX=111320*Math.cos
   if(pMarker)pMarker.setLatLng([pick.lat,pick.lon]);else pMarker=L.circleMarker([pick.lat,pick.lon],{radius:5,color:'#b8470f'}).addTo(map);
   $('sCentre').textContent=(pick.name?pick.name+' · ':'')+pick.lat.toFixed(5)+'° N, '+pick.lon.toFixed(5)+'° E';$('sBuild').disabled=false;}
 map.on('click',e=>{pick={lat:e.latlng.lat,lon:e.latlng.lng,name:''};drawPick();});
-$('sSize').onchange=drawPick;
+$('sSize').onchange=()=>{drawPick();if(pRect&&!map.getBounds().contains(pRect.getBounds()))map.fitBounds(pRect.getBounds(),{padding:[20,20]});};
 if(pick)drawPick();
 let lastSearch=0;
 $('sForm').onsubmit=async e=>{e.preventDefault();const q=$('sq').value.trim();if(!q)return;
@@ -434,8 +434,8 @@ async function mosaic(urlFn,z,lat0,lat1,lon0,lon1){   // returns {cv,px0,py0} co
   for(let ty=ty0;ty<=ty1;ty++)for(let tx=tx0;tx<=tx1;tx++)jobs.push(loadImg(urlFn(z,tx,ty)).then(im=>g.drawImage(im,(tx-tx0)*256,(ty-ty0)*256)));
   await Promise.all(jobs);return {cv,g,px0:tx0*256,py0:ty0*256,z};}
 const OVERPASS=['https://overpass-api.de/api/interpreter','https://maps.mail.ru/osm/tools/overpass/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://overpass.private.coffee/api/interpreter'];
-async function overpass(q){let lastErr;
-  for(const u of OVERPASS){try{const ac=new AbortController(),t=setTimeout(()=>ac.abort(),45000);
+async function overpass(q,wait){let lastErr;
+  for(const u of OVERPASS){try{const ac=new AbortController(),t=setTimeout(()=>ac.abort(),wait||45000);
       const r=await fetch(u,{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'},signal:ac.signal});clearTimeout(t);
       if(!r.ok)throw new Error('HTTP '+r.status);return await r.json();}catch(e){lastErr=e;}}
   throw lastErr;}
@@ -459,9 +459,17 @@ async function buildSite(p){
     Object.assign(site,{E,NX,NY,step,W:size,H:size});ldSet('dem',true);}
   catch(e){ldSet('dem',false,'Terrain could not be loaded ('+e.message+'). Try again in a minute.');return;}
   // 2 OpenStreetMap
-  const bb=lat0+','+lon0+','+lat1+','+lon1;
-  try{const js=await overpass('[out:json][timeout:60];(way["building"]('+bb+');relation["building"]('+bb+');way["highway"]('+bb+');way["natural"="water"]('+bb+');way["waterway"]('+bb+');'
-      +'nwr["amenity"]('+bb+');nwr["leisure"]('+bb+');nwr["landuse"]('+bb+');nwr["natural"]('+bb+');nwr["shop"]('+bb+');nwr["tourism"]('+bb+');nwr["place"]('+bb+'););out tags geom;');
+  const osmQ=(bb,t)=>'[out:json][timeout:'+t+'];(way["building"]('+bb+');relation["building"]('+bb+');way["highway"]('+bb+');way["natural"="water"]('+bb+');way["waterway"]('+bb+');'
+      +'nwr["amenity"]('+bb+');nwr["leisure"]('+bb+');nwr["landuse"]('+bb+');nwr["natural"]('+bb+');nwr["shop"]('+bb+');nwr["tourism"]('+bb+');nwr["place"]('+bb+'););out tags geom;';
+  try{let js;
+    if(size<=2000)js=await overpass(osmQ(lat0+','+lon0+','+lat1+','+lon1,60));
+    else{   // big sites: 2 x 2 parts, one after another, so no single request is larger than a 2 km site; shapes on a seam come twice and are kept once
+      const n=2,seen=new Set(),els=[],row=$('ld_osm');
+      for(let pj=0;pj<n;pj++)for(let pi=0;pi<n;pi++){if(row)row.lastChild.textContent='Buildings, roads and places (OpenStreetMap), part '+(pj*n+pi+1)+' of '+n*n;
+        const bb=(lat0+(lat1-lat0)*pj/n)+','+(lon0+(lon1-lon0)*pi/n)+','+(lat0+(lat1-lat0)*(pj+1)/n)+','+(lon0+(lon1-lon0)*(pi+1)/n);
+        let r;try{r=await overpass(osmQ(bb,90),90000);}catch(e){await new Promise(ok=>setTimeout(ok,4000));r=await overpass(osmQ(bb,90),90000);}
+        for(const el of r.elements){const k=el.type+el.id;if(seen.has(k))continue;seen.add(k);els.push(el);}}
+      js={elements:els};}
     parseOSM(js,site);ldSet('osm',true,'OpenStreetMap: '+site.bld.length+' buildings, '+site.roads.length+' roads');}
   catch(e){site.bld=[];site.roads=[];site.water=[];site.osmf=[];site.labels=[];ldSet('osm',false,'OpenStreetMap servers are busy; the model has terrain only. Choose the site again later to add buildings.');}
   // 3 wind + time zone (Open-Meteo, ERA5, 3 years)
@@ -581,7 +589,7 @@ function buildSkirt(){if(skirt){scene.remove(skirt);skirt.geometry.dispose();}co
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.computeVertexNormals();skirt=new THREE.Mesh(g,new THREE.MeshLambertMaterial({color:0x8d7a62,side:THREE.DoubleSide}));scene.add(skirt);}
 function buildContours(){if(contours){scene.remove(contours);contours.children.forEach(m=>m.geometry.dispose());}
   contours=new THREE.Group();const {E,NX,NY,step,W}=S;let lo=1e9,hi=-1e9;for(const v of E){lo=Math.min(lo,v);hi=Math.max(hi,v);}
-  const iv=hi-lo>150?5:hi-lo>40?2:1,mj=iv*5,minor=[],major=[],cand=new Map(),cell=W/5;
+  const iv=W>2000&&hi-lo>400?10:hi-lo>150?5:hi-lo>40?2:1,mj=iv*5,minor=[],major=[],cand=new Map(),cell=W/5;
   for(let j=0;j<NY-1;j++)for(let i=0;i<NX-1;i++){const k=j*NX+i,v0=E[k],v1=E[k+1],v2=E[k+NX+1],v3=E[k+NX],l=Math.min(v0,v1,v2,v3),h=Math.max(v0,v1,v2,v3);
     for(let Lv=Math.max(iv,Math.ceil(l/iv)*iv);Lv<=h;Lv+=iv){const x0=-W/2+i*step,y0=-W/2+j*step,pts=[];
       const ep=(va,vb,ax,ay,bx,by)=>{if((va<Lv)!==(vb<Lv)){const t=(Lv-va)/(vb-va);pts.push(ax+(bx-ax)*t,ay+(by-ay)*t);}};
@@ -731,7 +739,7 @@ const ilDesc=t=>String(t||'').replace(/%\s*(\d+)/g,'$1%');
 function ilSoilAt(x,y){if(!S.soil||S.soil.src!=='il')return null;for(const f of S.soil.feats){if(ptInPoly(x,y,f.rings[0])&&!f.rings.slice(1).some(h=>ptInPoly(x,y,h)))return f.a;}return null;}
 async function loadSoil(){if(!S)return;if(S.soil&&S.soil.done){renderOverlays();soilText();return;}
   if(inIsrael(S.lat,S.lon)){const run=++soilRun;try{await loadIsraelSoil(run);return;}catch(e){if(run!==soilRun)return;soilText('The Israel soil map did not answer ('+e.message+'). Trying the worldwide soil map…');}}
-  const run=++soilRun,n=S.size<=700?3:S.size<=1200?4:5,cell=S.size/n;
+  const run=++soilRun,n=S.size<=700?3:S.size<=1200?4:S.size<=2000?5:6,cell=S.size/n;
   if(!S.soil||S.soil.n!==n)S.soil={n,cells:[],done:false};
   const todo=[];for(let j=0;j<n;j++)for(let i=0;i<n;i++)if(!S.soil.cells.find(c=>c.i===i&&c.j===j))todo.push([i,j]);
   todo.sort((a,b)=>Math.hypot(a[0]-(n-1)/2,a[1]-(n-1)/2)-Math.hypot(b[0]-(n-1)/2,b[1]-(n-1)/2));   // centre first
@@ -941,7 +949,7 @@ addEventListener('pointerup',()=>{if(sunDrag){sunDrag=false;controls.enabled=!mo
 
 /* =====================  WIND  ===================== */
 let WG,OCC,SHEL,scv,stex,shelterMesh,streaks,sgeo,spos,scol,PX,PY,PA,PL;const NP=1500;let windState={};
-function initWind(){const c=4;WG={x0:-S.W/2,y0:-S.W/2,x1:S.W/2,y1:S.W/2,c};WG.nx=Math.ceil(S.W/c);WG.ny=WG.nx;OCC=new Float32Array(WG.nx*WG.ny);SHEL=new Float32Array(WG.nx*WG.ny).fill(1);
+function initWind(){const c=Math.max(4,Math.ceil(S.W/500));WG={x0:-S.W/2,y0:-S.W/2,x1:S.W/2,y1:S.W/2,c};WG.nx=Math.ceil(S.W/c);WG.ny=WG.nx;OCC=new Float32Array(WG.nx*WG.ny);SHEL=new Float32Array(WG.nx*WG.ny).fill(1);
   scv=document.createElement('canvas');scv.width=WG.nx;scv.height=WG.ny;stex=new THREE.CanvasTexture(scv);
   const g=new THREE.BufferGeometry();g.setAttribute('position',tg.attributes.position);g.setIndex(tg.index);g.setAttribute('uv',tg.attributes.uv);
   shelterMesh=new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:stex,transparent:true,depthWrite:false}));shelterMesh.renderOrder=3;shelterMesh.visible=false;scene.add(shelterMesh);
@@ -1150,7 +1158,7 @@ function exRoadLines(){const h=S.W/2-.5,out=[];for(const r of S.roads){let run=[
     const l=r.p[r.p.length-1];if(Math.abs(l[0])<=h&&Math.abs(l[1])<=h)run.push([l[0],l[1],Math.max(elev(l[0],l[1]),-1)]);push();}
   return out;}
 function exContours(){const {E,NX,NY,step,W}=S;let lo=1e9,hi=-1e9;for(const v of E){lo=Math.min(lo,v);hi=Math.max(hi,v);}
-  const iv=hi-lo>150?5:hi-lo>40?2:1,mj=iv*5,lv=new Map();
+  const iv=W>2000&&hi-lo>400?10:hi-lo>150?5:hi-lo>40?2:1,mj=iv*5,lv=new Map();
   for(let j=0;j<NY-1;j++)for(let i=0;i<NX-1;i++){const k=j*NX+i,v0=E[k],v1=E[k+1],v2=E[k+NX+1],v3=E[k+NX],l=Math.min(v0,v1,v2,v3),hh=Math.max(v0,v1,v2,v3);
     for(let L=Math.max(iv,Math.ceil(l/iv)*iv);L<=hh;L+=iv){const x0=-W/2+i*step,y0=-W/2+j*step,pts=[];
       const ep=(va,vb,ax,ay,bx,by)=>{if((va<L)!==(vb<L)){const t=(L-va)/(vb-va);pts.push([ax+(bx-ax)*t,ay+(by-ay)*t]);}};
@@ -1289,7 +1297,7 @@ $('fbOpen').onclick=fbOpen;$('fbOpen2').onclick=fbOpen;
 
 /* =====================  UPDATE NOTICE  ===================== */
 // every published version carries its number here and in version.json next to the page; when they differ, offer the update
-const APP_VERSION='2026.12.02.5';let updSeen=null,updLaterUntil=0;
+const APP_VERSION='2026.12.16.1';let updSeen=null,updLaterUntil=0;
 async function checkUpdate(){if(!/^https?:/.test(location.protocol))return;if(!S&&$('picker').hidden){setTimeout(checkUpdate,15000);return;}
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=await r.json();
     if(!v.version||v.version<=APP_VERSION||(updSeen===v.version&&Date.now()<updLaterUntil))return;
