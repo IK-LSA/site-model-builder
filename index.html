@@ -101,6 +101,12 @@ input[type=checkbox]{accent-color:var(--accent)}
 #aiCard{top:calc(12px + env(safe-area-inset-top,0px));right:max(12px,env(safe-area-inset-right,0px));width:min(440px,calc(100% - 24px));max-height:80vh}
 .sech{display:flex;align-items:center;gap:8px;padding:6px 10px;border-bottom:1px solid var(--line);font:12px var(--f-mono);color:var(--muted);position:sticky;top:0;background:var(--panel)}
 .sech b{font:700 17px var(--f-display);color:var(--fg)}.sech button.b{padding:3px 8px}
+#secMini{left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;gap:6px;padding:6px;max-width:calc(100% - 24px)}#secMini[hidden]{display:none}
+#secMini #secMiniOpen{display:flex;align-items:center;gap:6px;min-width:0;max-width:60vw}#secMini #secMiniT{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
+#osmWarn{left:50%;transform:translateX(-50%);top:calc(12px + env(safe-area-inset-top,0px));width:min(560px,calc(100% - 24px));display:flex;align-items:center;gap:8px;padding:8px 10px;border-color:#d0342c;font-size:13px}#osmWarn[hidden]{display:none}#osmWarn span{flex:1;min-width:0}
+.ssrow b{cursor:pointer}.ssrow b:hover{text-decoration:underline}.sshd{margin-top:8px;font-weight:700;font-size:12.5px}
+.sectag.ssec{font-size:13px;color:#7d241d;transform:translate(-50%,-120%)}
+@media (max-width:700px){.sech{flex-wrap:wrap}}
 .cardb{padding:8px 10px 10px;display:grid;gap:6px}
 .artab{width:100%;border-collapse:collapse;font-size:12px}
 .artab th{text-align:left;font-weight:600;color:var(--muted);padding:3px 8px 3px 0;vertical-align:top;white-space:nowrap}
@@ -213,7 +219,7 @@ body.marking #stage canvas{cursor:crosshair}body.oversun #stage canvas{cursor:gr
     <div class="grp"><div class="gl">View from<span class="qm" tabindex="0" role="button" aria-label="What is this?">?<span class="tip" role="tooltip">Look at the model from one of four corners. Drag to turn it, right-drag to move it, scroll to zoom.</span></span></div>
       <div class="seg" id="views"><button class="b" data-az="225">SW</button><button class="b" data-az="315">SE</button><button class="b" data-az="45">NE</button><button class="b" data-az="135">NW</button></div></div>
     <div class="grp"><div class="gl">Vertical exaggeration<span class="qm" tabindex="0" role="button" aria-label="What is this?">?<span class="tip" role="tooltip">Stretches the hills upward so slopes are easier to read. Buildings keep their real height.</span></span></div><div class="row"><input type="range" id="ex" min="1" max="4" step="0.25" value="1.5"><span class="val" id="exv">1.5×</span></div></div>
-    <div class="grp"><div class="gl">Layers<span class="qm" tabindex="0" role="button" aria-label="What is this?">?<span class="tip" role="tooltip">Turn parts of the model on and off: contour lines, buildings, roads, an aerial photo, labels and elevation colours.</span></span></div>
+    <div class="grp"><div class="gl">Layers<span class="qm" tabindex="0" role="button" aria-label="What is this?">?<span class="tip" role="tooltip">Turn parts of the model on and off: contour lines, buildings, roads, an aerial photo, labels and elevation colours. Sections shows or hides your saved sections; each saved section has its own box, click its name to open it. If OpenStreetMap was busy when the site opened, press "Load buildings &amp; roads again": terrain, plans and proposals stay as they are.</span></span></div>
       <div class="toggles">
         <label><input type="checkbox" id="tCont" checked> Contours</label>
         <label><input type="checkbox" id="tBld" checked> Buildings</label><label><input type="checkbox" id="tTree" checked> Trees</label>
@@ -222,7 +228,10 @@ body.marking #stage canvas{cursor:crosshair}body.oversun #stage canvas{cursor:gr
         <label><input type="checkbox" id="tLab" checked> Labels</label>
         <label><input type="checkbox" id="tElev"> Elevation colours</label>
         <label><input type="checkbox" id="tSoil"> Soil types</label>
-      </div><div class="note" id="soilInfo" hidden></div></div>
+        <label><input type="checkbox" id="tSecs" checked> Sections</label>
+      </div><div class="note" id="soilInfo" hidden></div>
+      <div class="sshd">Saved sections</div><div class="note" id="ssEmpty">None yet. Draw a section and press Save in its window.</div><div class="ovl" id="ssList"></div>
+      <div class="sshd">Buildings &amp; roads (OpenStreetMap)</div><div class="note" id="osmNote"></div><button class="b" id="osmReload">Load buildings &amp; roads again</button></div>
 
     <div class="grp"><div class="gl">Your plans, schemes &amp; sections<span class="qm" tabindex="0" role="button" aria-label="What is this?">?<span class="tip" role="tooltip">Upload an image or PDF. A plan or scheme lies on the ground: line it up with "Align 2 points" (two points on the image, then the same two on the model) or the sliders. A section stands up along a line you draw. A DXF file drawn in real coordinates is placed exactly where it belongs: choose its coordinate system and units, and each of its layers can be turned on and off.</span></span></div>
       <div class="seg three"><button class="b" id="addPlan">+ Plan</button><button class="b" id="addScheme">+ Scheme</button><button class="b" id="addSection">+ Section</button></div>
@@ -255,7 +264,7 @@ body.marking #stage canvas{cursor:crosshair}body.oversun #stage canvas{cursor:gr
           <div id="swRose"></div><div class="note" id="swWindInfo"></div></div>
       </div></div>
 
-    <div class="grp"><div class="gl">Section<span class="qm" tabindex="0" role="button" aria-label="What is this?">?<span class="tip" role="tooltip">Cut a section through the ground and buildings. 2 points: click a start point A and an end point A′. Polyline: click as many points as you need along a route (a stream, a path, a road), then press Finish or double-click; the section unfolds along the whole route, with a thin line and a letter at every bend. When Soil types is on, the section shows the soil along the line as a thick coloured band under the ground, with a key. Save it as PNG or SVG.</span></span></div>
+    <div class="grp"><div class="gl">Section<span class="qm" tabindex="0" role="button" aria-label="What is this?">?<span class="tip" role="tooltip">Cut a section through the ground and buildings. 2 points: click a start point A and an end point A′. Polyline: click as many points as you need along a route (a stream, a path, a road), then press Finish or double-click; the section unfolds along the whole route, with a thin line and a letter at every bend. When Soil types is on, the section shows the soil along the line as a thick coloured band under the ground, with a key. Save it as PNG or SVG. Save keeps the section by name; it comes back with the project and shows in Layers › Saved sections. – folds the window to a small bar so you can look at the model; click the bar to open it again.</span></span></div>
       <div class="seg two" id="secMode" role="group" aria-label="Section type"><button class="b" data-sm="line" aria-pressed="true">2 points</button><button class="b" data-sm="poly">Polyline</button></div>
       <div class="seg three"><button class="b" id="secBtn">Draw a section</button><button class="b" id="secFinish" disabled>Finish</button><button class="b" id="secClear">Clear</button></div>
       <div class="note" id="secNote">Click a start point A, then an end point A′.</div></div>
@@ -270,9 +279,11 @@ body.marking #stage canvas{cursor:crosshair}body.oversun #stage canvas{cursor:gr
 <div class="card" id="secCard" hidden>
   <div class="sech"><b id="secTitle">Section A–A′</b><span id="secInfo"></span><span style="margin-left:auto"></span>
     <button class="b" data-v="1" aria-pressed="true">1×</button><button class="b" data-v="2">2×</button><button class="b" data-v="5">5×</button>
-    <button class="b" id="secPng">Save PNG</button><button class="b" id="secSvgBtn">Save SVG</button><button class="b" id="secClose" aria-label="Close section">✕</button></div>
+    <button class="b" id="secSave" title="Keep this section by name (shown in Layers › Saved sections)">Save</button><button class="b" id="secPng">Save PNG</button><button class="b" id="secSvgBtn">Save SVG</button><button class="b" id="secMinBtn" aria-label="Minimise section" title="Minimise">–</button><button class="b" id="secClose" aria-label="Close section">✕</button></div>
   <div id="secSvg"></div>
 </div>
+<div class="card" id="secMini" hidden><button class="b" id="secMiniOpen" title="Open the section again">▲ <span id="secMiniT">Section</span></button><button class="b" id="secMiniX" aria-label="Close section">✕</button></div>
+<div class="card" id="osmWarn" hidden role="status"><span id="osmWarnT">Buildings and roads did not load: the OpenStreetMap servers were busy.</span><button class="b primary" id="osmWarnGo">Try again</button><button class="b" id="osmWarnX" aria-label="Hide this message">✕</button></div>
 <div class="card" id="arCard" hidden>
   <div class="sech"><b>Area</b><span style="margin-left:auto"></span><button class="b" id="arCopy">Copy</button><button class="b" id="arSave">Save .txt</button><button class="b" id="arClose" aria-label="Close area">✕</button></div>
   <div class="arctl">
@@ -426,11 +437,25 @@ async function mosaic(urlFn,z,lat0,lat1,lon0,lon1){   // returns {cv,px0,py0} co
   for(let ty=ty0;ty<=ty1;ty++)for(let tx=tx0;tx<=tx1;tx++)jobs.push(loadImg(urlFn(z,tx,ty)).then(im=>g.drawImage(im,(tx-tx0)*256,(ty-ty0)*256)));
   await Promise.all(jobs);return {cv,g,px0:tx0*256,py0:ty0*256,z};}
 const OVERPASS=['https://overpass-api.de/api/interpreter','https://maps.mail.ru/osm/tools/overpass/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://overpass.private.coffee/api/interpreter'];
+let ovpGood=0;   // the server that answered last is asked first next time
 async function overpass(q,wait){let lastErr;
-  for(const u of OVERPASS){try{const ac=new AbortController(),t=setTimeout(()=>ac.abort(),wait||45000);
+  for(let n=0;n<OVERPASS.length;n++){const k=(ovpGood+n)%OVERPASS.length,u=OVERPASS[k];try{const ac=new AbortController(),t=setTimeout(()=>ac.abort(),wait||45000);
       const r=await fetch(u,{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'},signal:ac.signal});clearTimeout(t);
-      if(!r.ok)throw new Error('HTTP '+r.status);return await r.json();}catch(e){lastErr=e;}}
+      if(!r.ok)throw new Error('HTTP '+r.status);const js=await r.json();
+      if(js&&js.remark&&/error|timed out|out of memory|too busy/i.test(js.remark))throw new Error(js.remark);   // a busy server can answer OK with no data and a remark
+      ovpGood=k;return js;}catch(e){lastErr=e;}}
   throw lastErr;}
+const osmQ=(bb,t)=>'[out:json][timeout:'+t+'];(way["building"]('+bb+');relation["building"]('+bb+');way["highway"]('+bb+');way["natural"="water"]('+bb+');way["waterway"]('+bb+');'
+    +'nwr["amenity"]('+bb+');nwr["leisure"]('+bb+');nwr["landuse"]('+bb+');nwr["natural"]('+bb+');nwr["shop"]('+bb+');nwr["tourism"]('+bb+');nwr["place"]('+bb+'););out tags geom;';
+// buildings, roads and places for the site square; sites over 2 km in 2 x 2 parts, one after another, so no single request is larger than a 2 km site
+async function fetchOSM(site,say){const {size,lat0,lat1,lon0,lon1}=site;
+  if(size<=2000)return await overpass(osmQ(lat0+','+lon0+','+lat1+','+lon1,60));
+  const n=2,seen=new Set(),els=[];   // shapes on a seam come twice and are kept once
+  for(let pj=0;pj<n;pj++)for(let pi=0;pi<n;pi++){if(say)say('part '+(pj*n+pi+1)+' of '+n*n);
+    const bb=(lat0+(lat1-lat0)*pj/n)+','+(lon0+(lon1-lon0)*pi/n)+','+(lat0+(lat1-lat0)*(pj+1)/n)+','+(lon0+(lon1-lon0)*(pi+1)/n);
+    let r;try{r=await overpass(osmQ(bb,90),90000);}catch(e){await new Promise(ok=>setTimeout(ok,4000));r=await overpass(osmQ(bb,90),90000);}
+    for(const el of r.elements||[]){const k=el.type+el.id;if(seen.has(k))continue;seen.add(k);els.push(el);}}
+  return {elements:els};}
 
 let S=null;   // the loaded site
 async function buildSite(p){
@@ -451,19 +476,9 @@ async function buildSite(p){
     Object.assign(site,{E,NX,NY,step,W:size,H:size});ldSet('dem',true);}
   catch(e){ldSet('dem',false,'Terrain could not be loaded ('+e.message+'). Try again in a minute.');return;}
   // 2 OpenStreetMap
-  const osmQ=(bb,t)=>'[out:json][timeout:'+t+'];(way["building"]('+bb+');relation["building"]('+bb+');way["highway"]('+bb+');way["natural"="water"]('+bb+');way["waterway"]('+bb+');'
-      +'nwr["amenity"]('+bb+');nwr["leisure"]('+bb+');nwr["landuse"]('+bb+');nwr["natural"]('+bb+');nwr["shop"]('+bb+');nwr["tourism"]('+bb+');nwr["place"]('+bb+'););out tags geom;';
-  try{let js;
-    if(size<=2000)js=await overpass(osmQ(lat0+','+lon0+','+lat1+','+lon1,60));
-    else{   // big sites: 2 x 2 parts, one after another, so no single request is larger than a 2 km site; shapes on a seam come twice and are kept once
-      const n=2,seen=new Set(),els=[],row=$('ld_osm');
-      for(let pj=0;pj<n;pj++)for(let pi=0;pi<n;pi++){if(row)row.lastChild.textContent='Buildings, roads and places (OpenStreetMap), part '+(pj*n+pi+1)+' of '+n*n;
-        const bb=(lat0+(lat1-lat0)*pj/n)+','+(lon0+(lon1-lon0)*pi/n)+','+(lat0+(lat1-lat0)*(pj+1)/n)+','+(lon0+(lon1-lon0)*(pi+1)/n);
-        let r;try{r=await overpass(osmQ(bb,90),90000);}catch(e){await new Promise(ok=>setTimeout(ok,4000));r=await overpass(osmQ(bb,90),90000);}
-        for(const el of r.elements){const k=el.type+el.id;if(seen.has(k))continue;seen.add(k);els.push(el);}}
-      js={elements:els};}
-    parseOSM(js,site);ldSet('osm',true,'OpenStreetMap: '+site.bld.length+' buildings, '+site.roads.length+' roads');}
-  catch(e){site.bld=[];site.roads=[];site.water=[];site.osmf=[];site.labels=[];ldSet('osm',false,'OpenStreetMap servers are busy; the model has terrain only. Choose the site again later to add buildings.');}
+  try{const row=$('ld_osm'),js=await fetchOSM(site,t=>{if(row)row.lastChild.textContent='Buildings, roads and places (OpenStreetMap), '+t;});
+    parseOSM(js,site);site.osmFail=false;ldSet('osm',true,'OpenStreetMap: '+site.bld.length+' buildings, '+site.roads.length+' roads');}
+  catch(e){site.bld=[];site.roads=[];site.water=[];site.osmf=[];site.labels=[];site.osmFail=true;ldSet('osm',false,'OpenStreetMap servers are busy; the model has terrain only for now. You can load buildings and roads again from the panel (Layers).');}
   // 3 wind + time zone (Open-Meteo, ERA5, 3 years)
   try{const y=new Date().getFullYear()-1;
     const r=await fetch('https://archive-api.open-meteo.com/v1/archive?latitude='+p.lat.toFixed(3)+'&longitude='+p.lon.toFixed(3)+'&start_date='+(y-2)+'-01-01&end_date='+y+'-12-31&hourly=wind_speed_10m,wind_direction_10m&timezone=auto&wind_speed_unit=ms');
@@ -1317,7 +1332,7 @@ $('fbOpen').onclick=fbOpen;$('fbOpen2').onclick=fbOpen;
 
 /* =====================  UPDATE NOTICE  ===================== */
 // every published version carries its number here and in version.json next to the page; when they differ, offer the update
-const APP_VERSION='2026.12.16.3';let updSeen=null,updLaterUntil=0;
+const APP_VERSION='2026.12.17.2';let updSeen=null,updLaterUntil=0;
 async function checkUpdate(){if(!/^https?:/.test(location.protocol))return;if(!S&&$('picker').hidden){setTimeout(checkUpdate,15000);return;}
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=await r.json();
     if(!v.version||v.version<=APP_VERSION||(updSeen===v.version&&Date.now()<updLaterUntil))return;
@@ -2686,6 +2701,103 @@ function renderShow(){const box=$('prShow');if(!box)return;box.innerHTML='';if(p
 /* objects of the other shown proposals are visible but belong to their own proposal: tapping one says so */
 {const _pa=pickAt;pickAt=function(cx,cy){const h=_pa(cx,cy);if(h&&h.kind==='obj'&&!findObj(h.id)){const q=ownerOf(h.id);if(q&&editing)alertMsg('That belongs to “'+q.name+'”. Choose it in the proposal list to edit it.');return {kind:'none',pt:h.pt};}return h;};}
 renderShow();
+
+/* =====================  OPENSTREETMAP AGAIN: load buildings and roads into an open project (terrain, plans and proposals stay)  ===================== */
+let osmBusy=false;
+function osmSync(){if(!S)return;$('osmWarn').hidden=!S.osmFail;if(osmBusy)return;
+  const nb=(S.bld||[]).length,nr=(S.roads||[]).length;
+  $('osmNote').textContent=S.osmFail?'Buildings and roads did not load when this site was opened (the OpenStreetMap servers were busy).':!nb&&!nr?'No buildings or roads from OpenStreetMap in this model.':'In the model: '+nb+' buildings, '+nr+' roads.';
+  $('osmWarnT').textContent='Buildings and roads did not load: the OpenStreetMap servers were busy.';}
+// existing buildings and trees are referred to by their number (removed in a proposal, copied, a stair landing on one); after a new load the numbers change, so match them by place
+function osmRemap(old){const nb=S.bld||[],nt=S.trees||[];let lost=0;
+  const cen=p=>{let x=0,y=0;for(const q of p){x+=q[0];y+=q[1];}return [x/p.length,y/p.length];},nc=nb.map(b=>cen(b.p)),bm=new Map(),tm=new Map();
+  const bAt=i=>{if(bm.has(i))return bm.get(i);const b=old.bld[i];let r=-1;
+    if(b&&b.p&&b.p.length){const [x,y]=cen(b.p);let best=1e9;for(let j=0;j<nb.length;j++){const d=Math.hypot(nc[j][0]-x,nc[j][1]-y);if(d<best&&(d<3||ptInPoly(x,y,nb[j].p))){best=d;r=j;}}}
+    bm.set(i,r);return r;};
+  const tAt=i=>{if(tm.has(i))return tm.get(i);const t=old.trees[i];let r=-1;if(t){let best=2;for(let j=0;j<nt.length;j++){const d=Math.hypot(nt[j].x-t.x,nt[j].y-t.y);if(d<best){best=d;r=j;}}}tm.set(i,r);return r;};
+  for(const p of (typeof props!=='undefined'?props:[])){
+    if(Array.isArray(p.demo))p.demo=[...new Set(p.demo.map(i=>{const j=bAt(i);if(j<0)lost++;return j;}).filter(j=>j>=0))];
+    if(Array.isArray(p.demoT))p.demoT=[...new Set(p.demoT.map(i=>{const j=tAt(i);if(j<0)lost++;return j;}).filter(j=>j>=0))];
+    for(const o of p.objs||[]){if(typeof o.src==='string'&&o.src.slice(0,4)==='bld:'){const j=bAt(+o.src.slice(4));if(j>=0)o.src='bld:'+j;else delete o.src;}
+      for(const k of ['att0','att1'])if(o[k]&&o[k].k==='bld'){const j=bAt(o[k].i);if(j>=0)o[k].i=j;else{delete o[k];lost++;}}}}
+  return lost;}
+async function osmReload(){if(!S||osmBusy)return;const site=S,btns=[$('osmReload'),$('osmWarnGo')];osmBusy=true;btns.forEach(b=>b.disabled=true);
+  const say=t=>{$('osmNote').textContent=t;$('osmWarnT').textContent=t;};say('Loading buildings and roads from OpenStreetMap…');
+  if(site.lat0==null){const half=site.size/2;Object.assign(site,{lat0:site.lat-half/site.KY,lat1:site.lat+half/site.KY,lon0:site.lon-half/site.KX,lon1:site.lon+half/site.KX});}
+  let js;try{js=await fetchOSM(site,t=>say('Loading buildings and roads from OpenStreetMap, '+t+'…'));}
+  catch(e){osmBusy=false;btns.forEach(b=>b.disabled=false);if(S!==site)return;
+    say('The OpenStreetMap servers are still busy, so nothing changed. Try again in a minute or two.');return;}
+  osmBusy=false;btns.forEach(b=>b.disabled=false);if(S!==site)return;   // another site or project was opened meanwhile
+  const old={bld:S.bld||[],trees:S.trees||[]};parseOSM(js,S);S.treesAer=false;try{if(S.aer)aerialTrees();}catch(e){}
+  const lost=osmRemap(old);S.osmFail=false;
+  if(typeof sel!=='undefined')sel=null;if(typeof undoS!=='undefined'){undoS=[];redoS=[];updUndo();}   // undo steps point at the old building numbers
+  if(!terrSync())buildWorld();renderOverlays();makeLabels();propSum();renderObjCard();if(typeof selDraw==='function')selDraw();swDay=null;syncSW();if(secReady()&&!$('secCard').hidden)secProfile();if(arDone)arReport();
+  $('osmWarn').hidden=true;
+  $('osmNote').textContent='Loaded '+S.bld.length+' buildings and '+S.roads.length+' roads at '+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+'.'
+    +(lost?' '+lost+' changes to existing buildings or trees in your proposals no longer match a building or tree and were dropped.':'')+' Save the project to keep them.';}
+$('osmReload').onclick=osmReload;$('osmWarnGo').onclick=osmReload;$('osmWarnX').onclick=()=>{$('osmWarn').hidden=true;};
+{const _sm=startModel;startModel=function(){_sm();osmSync();};}
+
+/* =====================  SAVED SECTIONS: minimise the section window, keep sections by name, show them from Layers  ===================== */
+let savedSecs=[],secCurId=null,secMin=false,ssGroup=null;const ssTags=[];
+const secSame=(a,b)=>a&&b&&a.length===b.length&&a.every((q,i)=>Math.abs(q[0]-b[i][0])<.05&&Math.abs(q[1]-b[i][1])<.05);
+const secCur=()=>savedSecs.find(s=>s.id===secCurId)||null;
+function secMiniSync(){const m=$('secMini');if(!secMin||!secReady()){m.hidden=true;return;}$('secMiniT').textContent=$('secTitle').textContent;m.hidden=false;}
+{const _sp=secProfile;secProfile=function(){_sp();const c=secCur();if(c&&!secSame(c.pts,secPts)){secCurId=null;renderSecList();ssDraw();}
+  const c2=secCur();if(c2)$('secTitle').textContent=c2.name+' · '+$('secTitle').textContent;
+  if(secMin){$('secCard').hidden=true;secMiniSync();}};}
+function secMinimize(){if(!secReady())return;secMin=true;$('secCard').hidden=true;secMiniSync();}
+function secRestore(){secMin=false;$('secMini').hidden=true;if(secReady())secProfile();}
+{const _sc=secClear;secClear=function(){_sc();secMin=false;secCurId=null;$('secMini').hidden=true;renderSecList();ssDraw();};}
+{const _ss=secStart;secStart=function(){secMin=false;secCurId=null;$('secMini').hidden=true;_ss();renderSecList();ssDraw();};}
+{const _sd=secDraw;secDraw=function(){_sd();ssDraw();};}
+$('secBtn').onclick=()=>secStart();$('secClear').onclick=$('secClose').onclick=$('secMiniX').onclick=()=>secClear();
+$('secMinBtn').onclick=secMinimize;$('secMiniOpen').onclick=secRestore;
+function secSaveFlash(t){const b=$('secSave');b.textContent=t;clearTimeout(b._t);b._t=setTimeout(()=>b.textContent='Save',1500);}
+$('secSave').onclick=()=>{if(!secReady())return;const c=secCur();
+  if(c&&secSame(c.pts,secPts)){c.vex=secVex;secSaveFlash('Saved ✓');return;}
+  const def='Section '+(savedSecs.length+1),n=prompt('Name of this section',def);if(n==null)return;
+  const s={id:'s'+Date.now(),name:(n.trim()||def).slice(0,60),pts:secPts.map(q=>[Math.round(q[0]*100)/100,Math.round(q[1]*100)/100]),mode:secPts.length>2?'poly':secMode,vex:secVex,on:true};
+  savedSecs.push(s);secCurId=s.id;renderSecList();ssDraw();secProfile();secSaveFlash('Saved ✓');};
+function secOpen(s){if(clickTool===secClick){setTool(null);resetButtons();}secSetMode(s.mode==='poly'?'poly':'line');
+  secPts=s.pts.map(q=>[+q[0],+q[1]]);secDone=true;secCurId=s.id;secVex=s.vex||1;secMin=false;$('secMini').hidden=true;
+  document.querySelectorAll('#secCard [data-v]').forEach(x=>x.setAttribute('aria-pressed',String(+x.dataset.v===secVex)));
+  secTagSync();renderSecList();secDraw();}
+function renderSecList(){const box=$('ssList');if(!box)return;box.innerHTML='';$('ssEmpty').hidden=savedSecs.length>0;
+  for(const s of savedSecs){const r=document.createElement('div');r.className='srow ssrow';
+    r.innerHTML='<input type="checkbox" aria-label="Show this section on the model"'+(s.on?' checked':'')+'><b title="Open this section">'+esc(s.name)+(s.id===secCurId?' ●':'')+'</b>'
+      +'<button class="b" title="Open">Open</button><button class="b" aria-label="Rename" title="Rename">✎</button><button class="b" aria-label="Delete" title="Delete">✕</button>';
+    const cb=r.querySelector('input'),nm=r.querySelector('b'),[ob,rb,db]=r.querySelectorAll('button');
+    cb.onchange=()=>{s.on=cb.checked;ssDraw();};nm.onclick=ob.onclick=()=>secOpen(s);
+    rb.onclick=()=>{const n=prompt('Name of this section',s.name);if(n&&n.trim()){s.name=n.trim().slice(0,60);renderSecList();ssDraw();if(s.id===secCurId&&secReady()&&!$('secCard').hidden)secProfile();else if(s.id===secCurId)secMiniSync();}};
+    db.onclick=()=>{if(db.dataset.sure){savedSecs.splice(savedSecs.indexOf(s),1);if(secCurId===s.id)secCurId=null;renderSecList();ssDraw();}
+      else{db.dataset.sure=1;db.textContent='Delete?';setTimeout(()=>{delete db.dataset.sure;db.textContent='✕';},3000);}};
+    box.appendChild(r);}}
+// saved sections on the model: a dark red curtain along the line with the name at its start (the open section is drawn by the section tool itself)
+function ssDraw(){if(typeof scene==='undefined'||!scene||!S)return;if(!ssGroup||ssGroup.parent!==scene){ssGroup=new THREE.Group();scene.add(ssGroup);}
+  while(ssGroup.children.length){const o=ssGroup.children.pop();o.geometry&&o.geometry.dispose();o.material&&o.material.dispose();}
+  const list=$('tSecs').checked?savedSecs.filter(s=>s.on&&!(s.id===secCurId&&secPts.length)):[],H=S.size/22;
+  for(const s of list){const P=[],I=[],T=[];let k=0;
+    for(let i=0;i<s.pts.length-1;i++){const a=s.pts[i],b=s.pts[i+1],len=Math.hypot(b[0]-a[0],b[1]-a[1]);if(len<1e-6)continue;const n=Math.max(2,Math.ceil(len/3));
+      for(let m=(k?1:0);m<=n;m++){const x=a[0]+(b[0]-a[0])*m/n,y=a[1]+(b[1]-a[1])*m/n,z=gz(x,y);P.push(x,y,z+.3,x,y,z+H);T.push(x,y,z+H);if(k){const q=(k-1)*2;I.push(q,q+2,q+3,q,q+3,q+1);}k++;}}
+    if(k<2)continue;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setIndex(I);
+    const w=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:0x7d241d,transparent:true,opacity:.13,side:THREE.DoubleSide,depthWrite:false}));w.renderOrder=5;ssGroup.add(w);
+    const lg=new THREE.BufferGeometry();lg.setAttribute('position',new THREE.Float32BufferAttribute(T,3));ssGroup.add(new THREE.Line(lg,new THREE.LineBasicMaterial({color:0x7d241d})));}
+  while(ssTags.length<list.length){const d=document.createElement('div');d.className='sectag ssec';d.dir='auto';d.hidden=true;$('labels').appendChild(d);ssTags.push({d});}
+  while(ssTags.length>list.length)ssTags.pop().d.remove();ssTags.forEach((t,i)=>{t.s=list[i];t.d.textContent=list[i].name;});}
+{const _pl=placeLabels;placeLabels=function(){_pl();if(!S)return;for(const t of ssTags){const q=t.s&&t.s.pts[0];if(!q){t.d.hidden=true;continue;}const [x,y,z]=scr(q[0],q[1],gz(q[0],q[1])+S.size/22);
+  const off=z>1||x<-80||x>innerWidth+80||y<-20||y>innerHeight+40;t.d.hidden=off;if(!off){t.d.style.left=Math.round(x)+'px';t.d.style.top=Math.round(y)+'px';}}};}
+$('tSecs').onchange=ssDraw;
+// kept with the project
+{const _se=serialize;serialize=function(){const d=_se();d.sections=savedSecs.map(s=>({id:s.id,name:s.name,pts:s.pts,mode:s.mode,vex:s.vex,on:s.on}));d.secCur=secReady()?secCurId:null;
+  if(d.ui&&d.ui.ids)d.ui.ids.tSecs=$('tSecs').checked;return d;};}
+{const _op=openProject;openProject=async function(d){await _op(d);
+  savedSecs=(Array.isArray(d.sections)?d.sections:[]).filter(s=>s&&Array.isArray(s.pts)&&s.pts.length>1).map((s,i)=>({id:String(s.id||'s'+i),name:String(s.name||'Section '+(i+1)).slice(0,60),pts:s.pts.map(q=>[+q[0],+q[1]]),mode:s.mode==='poly'?'poly':'line',vex:[1,2,5].includes(+s.vex)?+s.vex:1,on:s.on!==false}));
+  const c=savedSecs.find(s=>s.id===d.secCur);secCurId=c&&secReady()&&secSame(c.pts,secPts)?c.id:null;if(secCurId){secVex=c.vex;document.querySelectorAll('#secCard [data-v]').forEach(x=>x.setAttribute('aria-pressed',String(+x.dataset.v===secVex)));}
+  renderSecList();ssDraw();if(secCurId&&!$('secCard').hidden)secProfile();osmSync();};}
+{const _rt=resetTools;resetTools=function(){_rt();savedSecs=[];secCurId=null;secMin=false;$('secMini').hidden=true;renderSecList();ssDraw();};}
+renderSecList();
+
 
 </script>
 </body>
