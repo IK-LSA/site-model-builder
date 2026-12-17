@@ -148,8 +148,9 @@ body.marking #stage canvas{cursor:crosshair}body.oversun #stage canvas{cursor:gr
 .actbar{position:fixed;bottom:calc(14px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);z-index:8;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 12px;width:max-content;max-width:min(720px,calc(100% - 24px));box-sizing:border-box;padding:9px 12px;background:var(--fg);color:var(--bg);border-radius:10px;box-shadow:0 8px 26px rgba(0,0,0,.3);font-size:13px;line-height:1.35}
 .actbar #actBtns{display:flex;gap:6px;flex-wrap:wrap}.actbar button.b{background:transparent;color:var(--bg);border-color:rgba(127,127,127,.6)}
 .actbar button.b.primary{background:var(--accent);border-color:var(--accent);color:#fff}
-#objCard{top:calc(64px + env(safe-area-inset-top,0px));right:max(12px,env(safe-area-inset-right,0px));width:min(300px,calc(100% - 24px));max-height:calc(100% - 150px)}
+#objCard,#mdlCard{top:calc(64px + env(safe-area-inset-top,0px));right:max(12px,env(safe-area-inset-right,0px));width:min(300px,calc(100% - 24px));max-height:calc(100% - 150px)}
 .obg{display:grid;grid-template-columns:1fr 1fr;gap:6px}.obg label{display:grid;gap:2px;font-size:11.5px;color:var(--muted)}
+.mdgrp{display:grid;gap:2px;max-height:150px;overflow:auto;margin:4px 0}#mdlCard .seg{margin:4px 0}
 #objCard input[type=color]{width:100%;height:28px;border:1px solid var(--line);border-radius:4px;background:var(--chip);padding:1px}
 .dxcvb{display:grid;gap:4px;margin-top:4px}.dxcvr{display:grid;grid-template-columns:minmax(0,1fr) 108px 70px;gap:4px;align-items:center;font-size:11.5px}
 .dxcvr span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dxcvr i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;vertical-align:middle}
@@ -177,7 +178,7 @@ body.marking #stage canvas{cursor:crosshair}body.oversun #stage canvas{cursor:gr
 .hps{display:grid;grid-template-columns:auto 70px 1fr;gap:5px;align-items:center;font-size:11px;color:var(--muted);padding-left:14px;border-left:2px solid var(--line);margin-left:4px}
 .hps .warn{color:#b8860b;font-weight:600}.hps .bad{color:var(--err);font-weight:600}
 @media (min-width:1000px){.dsbar,.actbar{left:calc(50% + 172px);max-width:calc(100% - 370px)}}
-@media (max-width:600px){.dst{display:none}.dsbar{gap:4px 6px;padding:5px}.dsbar button.b{padding:4px 6px;font-size:12px}.actbar{font-size:12.5px;padding:8px 10px}#objCard{top:auto;bottom:calc(78px + env(safe-area-inset-bottom,0px));max-height:34vh}}
+@media (max-width:600px){.dst{display:none}.dsbar{gap:4px 6px;padding:5px}.dsbar button.b{padding:4px 6px;font-size:12px}.actbar{font-size:12.5px;padding:8px 10px}#objCard,#mdlCard{top:auto;bottom:calc(78px + env(safe-area-inset-bottom,0px));max-height:34vh}}
 </style>
 </head>
 <body>
@@ -226,7 +227,7 @@ body.marking #stage canvas{cursor:crosshair}body.oversun #stage canvas{cursor:gr
     <div class="grp"><div class="gl">View from<span class="qm" tabindex="0" role="button" aria-label="What is this?">?<span class="tip" role="tooltip">Look at the model from one of four corners. Drag to turn it, right-drag to move it, scroll to zoom.</span></span></div>
       <div class="seg" id="views"><button class="b" data-az="225">SW</button><button class="b" data-az="315">SE</button><button class="b" data-az="45">NE</button><button class="b" data-az="135">NW</button></div></div>
     <div class="grp"><div class="gl">Vertical exaggeration<span class="qm" tabindex="0" role="button" aria-label="What is this?">?<span class="tip" role="tooltip">Stretches the hills upward so slopes are easier to read. Buildings keep their real height.</span></span></div><div class="row"><input type="range" id="ex" min="1" max="4" step="0.25" value="1.5"><span class="val" id="exv">1.5×</span></div></div>
-    <div class="grp"><div class="gl">Layers<span class="qm" tabindex="0" role="button" aria-label="What is this?">?<span class="tip" role="tooltip">Turn parts of the model on and off: contour lines, buildings, roads, an aerial photo, labels and elevation colours. Sections shows or hides your saved sections; each saved section has its own box, click its name to open it. If OpenStreetMap was busy when the site opened, press "Load buildings &amp; roads again": terrain, plans and proposals stay as they are.</span></span></div>
+    <div class="grp"><div class="gl">Layers<span class="qm" tabindex="0" role="button" aria-label="What is this?">?<span class="tip" role="tooltip">Turn parts of the model on and off: contour lines, buildings, roads, an aerial photo, labels and elevation colours. Sections shows or hides your saved sections; each saved section has its own box, click its name to open it. 3D models shows or hides the models you brought in; click a model’s name to move or change it. If OpenStreetMap was busy when the site opened, press "Load buildings &amp; roads again": terrain, plans and proposals stay as they are.</span></span></div>
       <div class="toggles">
         <label><input type="checkbox" id="tCont" checked> Contours</label>
         <label><input type="checkbox" id="tBld" checked> Buildings</label><label><input type="checkbox" id="tTree" checked> Trees</label>
@@ -236,15 +237,19 @@ body.marking #stage canvas{cursor:crosshair}body.oversun #stage canvas{cursor:gr
         <label><input type="checkbox" id="tElev"> Elevation colours</label>
         <label><input type="checkbox" id="tSoil"> Soil types</label>
         <label><input type="checkbox" id="tSecs" checked> Sections</label>
+        <label><input type="checkbox" id="tMdl" checked> 3D models</label>
       </div><div class="note" id="soilInfo" hidden></div>
       <div class="sshd">Saved sections</div><div class="note" id="ssEmpty">None yet. Draw a section and press Save in its window.</div><div class="ovl" id="ssList"></div>
+      <div class="sshd">3D models</div><div class="note" id="mdEmpty">None yet. Add one under “Your plans, schemes &amp; sections”.</div><div class="ovl" id="mdList"></div>
       <div class="sshd">Buildings &amp; roads (OpenStreetMap)</div><div class="note" id="osmNote"></div><button class="b" id="osmReload">Load buildings &amp; roads again</button></div>
 
-    <div class="grp"><div class="gl">Your plans, schemes &amp; sections<span class="qm" tabindex="0" role="button" aria-label="What is this?">?<span class="tip" role="tooltip">Upload an image or PDF. A plan or scheme lies on the ground: line it up with "Align 2 points" (two points on the image, then the same two on the model) or the sliders. A section stands up along a line you draw. A DXF file drawn in real coordinates is placed exactly where it belongs: choose its coordinate system and units, and each of its layers can be turned on and off.</span></span></div>
+    <div class="grp"><div class="gl">Your plans, schemes &amp; sections<span class="qm" tabindex="0" role="button" aria-label="What is this?">?<span class="tip" role="tooltip">Upload an image or PDF. A plan or scheme lies on the ground: line it up with "Align 2 points" (two points on the image, then the same two on the model) or the sliders. A section stands up along a line you draw. A DXF file drawn in real coordinates is placed exactly where it belongs: choose its coordinate system and units, and each of its layers can be turned on and off. A 3D model (Rhino, IFC from Revit, glTF, OBJ, DAE, FBX) stands on the ground at its real size: click a point, give its coordinates, or mark an area and it goes to the middle, turned along the long side. Its arrows move, turn and raise it at any time.</span></span></div>
       <div class="seg three"><button class="b" id="addPlan">+ Plan</button><button class="b" id="addScheme">+ Scheme</button><button class="b" id="addSection">+ Section</button></div>
       <input type="file" id="fileIn" accept="image/*,.pdf" hidden>
       <button class="b" id="addDxf">+ DXF drawing (placed by its coordinates)</button><input type="file" id="dxfIn" accept=".dxf" hidden>
+      <button class="b" id="addMdl">+ 3D model (Rhino, Revit, SketchUp, Blender)</button><input type="file" id="mdlIn" accept=".3dm,.ifc,.glb,.gltf,.obj,.dae,.fbx,.skp,.rvt,.blend" hidden>
       <div class="note">Images (PNG/JPG) or PDF: line them up with 2 points or the sliders. A section stands up along a line you draw. A DXF drawn in real coordinates (e.g. Israel ITM) lands in its exact place by itself. From AutoCAD: Save As → DXF.</div>
+      <div class="note">3D models: Rhino .3dm as is; Revit: export IFC; SketchUp: export DAE, OBJ or glTF; Blender: export .glb. Place a model at a point, by its coordinates (e.g. ITM) or in an area you mark.</div>
       <div class="ovl" id="ovList"></div></div>
 
     <div class="grp"><div class="gl">Design: proposals<span class="qm" tabindex="0" role="button" aria-label="What is this?">?<span class="tip" role="tooltip">Draw and change things on the site without touching the existing model. Your changes go into a proposal: trace buildings, green areas, paths, water, plazas and trees on top of your plan, pick a colour from a scheme to turn whole areas into objects, or turn DXF layers into objects. Click any object to change its height, size, colour or position. Existing / Proposed / Compare switches between the site as it is and your design.</span></span></div>
@@ -378,7 +383,8 @@ body.marking #stage canvas{cursor:crosshair}body.oversun #stage canvas{cursor:gr
 </div></div>
 <div class="dsbar" id="dsBar" hidden role="toolbar" aria-label="Design tools">
   <span class="dst">Editing: <span id="dsName"></span></span>
-  <div class="dsg" id="dsTools"><button class="b" data-t="select" aria-pressed="true" title="Click an object to change it; drag it to move it">Select</button><button class="b" data-t="building" title="Trace a building">Building</button><button class="b" data-t="green" title="Trace a green area">Green</button><button class="b" data-t="path" title="Draw a path">Path</button><button class="b" data-t="water" title="Trace water">Water</button><button class="b" data-t="plaza" title="Trace a plaza">Plaza</button><button class="b" data-t="tree" title="Plant trees">Tree</button><button class="b" data-t="wall" title="Draw a wall: height above and below ground, optional ground level behind it">Wall</button><button class="b" data-t="stair" title="Stairs between two points, e.g. a path and a building">Stairs</button><button class="b" data-t="ground" title="Draw an area and raise or dig the ground">Raise / dig</button><button class="b" data-t="contour" title="Move contour lines, or redraw them inside an area">Contours</button></div>
+  <div class="dsg" id="dsTools"><button class="b" data-t="select" aria-pressed="true" title="Click an object to change it; drag it to move it">Select</button><button class="b" data-t="building" title="Trace a building">Building</button><button class="b" data-t="green" title="Trace a green area">Green</button><button class="b" data-t="path" title="Draw a path">Path</button><button class="b" data-t="water" title="Trace water">Water</button><button class="b" data-t="plaza" title="Trace a plaza">Plaza</button><button class="b" data-t="tree" title="Plant trees">Tree</button><button class="b" data-t="wall" title="Draw a wall: height above and below ground, optional ground level behind it">Wall</button><button class="b" data-t="stair" title="Stairs between two points, e.g. a path and a building">Stairs</button><button class="b" data-t="ground" title="Draw an area and raise or dig the ground">Raise / dig</button><button class="b" data-t="contour" title="Move contour lines, or redraw them inside an area">Contours</button><button class="b" data-t="remove" title="Remove existing buildings or trees, or cut a road, in this proposal. Everything can be brought back.">Remove</button></div>
+  <span class="dsg" id="dsRemOpts" hidden><button class="b" data-rm="click" aria-pressed="true" title="Click buildings or trees">Click</button><button class="b" data-rm="area" title="Mark an area: everything inside goes">Area</button><button class="b" data-rm="road" title="Cut a road between two points">Cut a road</button><label class="dsopt" id="dsRemTl" hidden><input type="checkbox" id="dsRemT" checked> trees too</label></span>
   <span class="dsg" id="dsConOpts" hidden><button class="b" data-cm="drag" aria-pressed="true">Drag a line</button><button class="b" data-cm="area">Redraw an area</button><label class="dsopt">reach <input type="range" id="dsReach" min="8" max="120" value="35" aria-label="How much of the line moves"></label></span>
   <div class="dsg"><button class="b" id="dsWand" aria-pressed="false" title="Click inside a coloured area of your plan or scheme and it becomes an object">Colour pick</button><span class="dsg" id="dsWandOpts" hidden><label class="dsopt"><input type="checkbox" id="dsAll"> every area in this colour</label><label class="dsopt">tolerance <input type="range" id="dsTol" min="8" max="100" value="36"></label></span></div>
   <div class="dsg"><button class="b" id="dsUndo" title="Undo (Ctrl+Z)" aria-label="Undo">↶</button><button class="b" id="dsRedo" title="Redo (Ctrl+Y)" aria-label="Redo">↷</button></div>
@@ -390,6 +396,7 @@ body.marking #stage canvas{cursor:crosshair}body.oversun #stage canvas{cursor:gr
 <div id="helpBox" hidden role="dialog" aria-modal="true" aria-labelledby="helpT"><div class="hb"><div class="sech"><b id="helpT">Help</b><span style="margin-left:auto"></span><button class="b" id="helpX" aria-label="Close help">✕</button></div><div class="hbb"><p id="helpTxt"></p><div id="helpVids"></div></div></div></div>
 <div class="actbar" id="actBar" hidden role="status" aria-live="polite"><span id="actMsg"></span><span id="actBtns"></span></div>
 <div class="card" id="objCard" hidden></div>
+<div class="card" id="mdlCard" hidden></div>
 <aside class="card chpanel" id="chPanel" hidden aria-label="Changes in this proposal"><div class="sech"><b>Changes</b><span id="chProp"></span><span style="margin-left:auto"></span><button class="b" id="chClose" aria-label="Close the changes list">✕</button></div><div id="chList"></div><div class="note" id="chVol"></div><div class="chres-w" id="chResW" title="Drag to resize"></div><div class="chres-h" id="chResH" title="Drag to resize"></div><div class="chres-c" id="chResC" title="Drag to resize"></div></aside>
 <div class="hud" id="hud" hidden>
   <div class="zoomctl" role="group" aria-label="Zoom"><button type="button" id="zIn" aria-label="Zoom in" title="Zoom in">+</button><button type="button" id="zOut" aria-label="Zoom out" title="Zoom out">−</button><button type="button" id="zFit" aria-label="Fit the whole site" title="Fit the whole site"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
@@ -1340,7 +1347,7 @@ $('fbOpen').onclick=fbOpen;$('fbOpen2').onclick=fbOpen;
 
 /* =====================  UPDATE NOTICE  ===================== */
 // every published version carries its number here and in version.json next to the page; when they differ, offer the update
-const APP_VERSION='2026.12.17.1';let updSeen=null,updLaterUntil=0;
+const APP_VERSION='2026.12.17.3';let updSeen=null,updLaterUntil=0;
 async function checkUpdate(){if(!/^https?:/.test(location.protocol))return;if(!S&&$('picker').hidden){setTimeout(checkUpdate,15000);return;}
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=await r.json();
     if(!v.version||v.version<=APP_VERSION||(updSeen===v.version&&Date.now()<updLaterUntil))return;
@@ -2837,6 +2844,389 @@ $('tSecs').onchange=ssDraw;
   renderSecList();ssDraw();if(secCurId&&!$('secCard').hidden)secProfile();osmSync();};}
 {const _rt=resetTools;resetTools=function(){_rt();savedSecs=[];secCurId=null;secMin=false;$('secMini').hidden=true;renderSecList();ssDraw();};}
 renderSecList();
+
+/* =====================  3D MODELS: Rhino 3dm, IFC (from Revit), GLB/glTF, OBJ, DAE, FBX  ===================== */
+/* @@PARSE-START */
+const R3_UNITS={1:1e-6,2:.001,3:.01,4:1,5:1000,6:2.54e-8,7:2.54e-5,8:.0254,9:.3048,10:1609.344,12:1e-10,13:1e-9,14:.1,15:10,16:100,19:.9144};
+const IFC_COL={WALL:'#e6e2d9',WALLSTANDARDCASE:'#e6e2d9',CURTAINWALL:'#9fbfcf',SLAB:'#c8c4bb',ROOF:'#a9574a',WINDOW:'#9cc3d6',DOOR:'#9a7b55',COLUMN:'#bdb7ab',BEAM:'#bdb7ab',MEMBER:'#b0aa9e',PLATE:'#b9c7cf',
+  STAIR:'#a8a399',STAIRFLIGHT:'#a8a399',RAMP:'#a8a399',RAMPFLIGHT:'#a8a399',RAILING:'#7d7a74',COVERING:'#d8d2c4',FURNISHINGELEMENT:'#b48a5e',FURNITURE:'#b48a5e',SITE:'#a7b58c',GEOGRAPHICELEMENT:'#a7b58c',
+  BUILDINGELEMENTPROXY:'#cfc9bd',FOOTING:'#9d988e',PILE:'#9d988e',FLOWTERMINAL:'#e0e0e0',FLOWSEGMENT:'#c9c9c9',TRANSPORTELEMENT:'#9a9a9a'};
+const IFC_SKIP=new Set(['SPACE','OPENINGELEMENT','ANNOTATION','VIRTUALELEMENT','GRID']);
+// collects triangles by group (layer / IFC type / material) and colour; keeps double precision until the centre is taken off
+function mdlAcc(){const B=new Map();let tris=0;
+  return {tris:()=>tris,
+    add(g,col,a,P,I){const n=P.length/3;if(n<3)return;const k=g+'|'+col+'|'+a;let b=B.get(k);if(!b){b={g,c:col,a,P:[],I:[],n:0};B.set(k,b);}
+      const off=b.n;b.P.push(P);if(I){const J=new Uint32Array(I.length);for(let i=0;i<I.length;i++)J[i]=I[i]+off;b.I.push(J);tris+=I.length/3;}
+      else{const J=new Uint32Array(n-n%3);for(let i=0;i<J.length;i++)J[i]=i+off;b.I.push(J);tris+=J.length/3;}
+      b.n+=n;if(tris>4e6)throw new Error('This model has more than 4 million triangles. Simplify it or export only the part you need.');},
+    out(){const mn=[Infinity,Infinity,Infinity],mx=[-Infinity,-Infinity,-Infinity];
+      for(const b of B.values())for(const P of b.P)for(let i=0;i<P.length;i+=3)for(let k=0;k<3;k++){const v=P[i+k];if(v<mn[k])mn[k]=v;if(v>mx[k])mx[k]=v;}
+      if(!isFinite(mn[0]))throw new Error('No 3D surfaces were found in this file.');
+      const o=[(mn[0]+mx[0])/2,(mn[1]+mx[1])/2,(mn[2]+mx[2])/2],parts=[];
+      for(const b of B.values()){const pos=new Float32Array(b.n*3);let j=0;for(const P of b.P)for(let i=0;i<P.length;i+=3){pos[j++]=P[i]-o[0];pos[j++]=P[i+1]-o[1];pos[j++]=P[i+2]-o[2];}
+        let L=0;for(const I of b.I)L+=I.length;const idx=new Uint32Array(L);L=0;for(const I of b.I){idx.set(I,L);L+=I.length;}
+        if(idx.length)parts.push({g:b.g,c:b.c,a:b.a,pos,idx});}
+      return {parts,o,bb:{min:[mn[0]-o[0],mn[1]-o[1],mn[2]-o[2]],max:[mx[0]-o[0],mx[1]-o[1],mx[2]-o[2]]},tris};}};}
+const hex2=v=>('0'+Math.max(0,Math.min(255,Math.round(v))).toString(16)).slice(-2);
+// Rhino .3dm, read with rhino3dm (Z up). Surfaces need the render meshes Rhino saves with the file.
+function mdlFrom3dm(rh,bytes){const doc=rh.File3dm.fromByteArray(bytes);if(!doc)throw new Error('This is not a Rhino file the app can read.');
+  const ev=v=>v&&typeof v==='object'&&'value' in v?v.value:v,T=rh.ObjectType,us=ev(doc.settings().modelUnitSystem),unit=R3_UNITS[us]||0;
+  const objs=doc.objects(),n=objs.count,lays=doc.layers(),idefs=doc.instanceDefinitions(),acc=mdlAcc(),skip={},groups={};let nObj=0;
+  const lay=i=>{try{return lays.get(i)||null;}catch(e){return null;}},layName=l=>l?(l.fullPath||l.name||'Layer'):'Default';
+  const sk=k=>{skip[k]=(skip[k]||0)+1;};
+  // a centre in double precision first, so models drawn far from 0,0 (e.g. in ITM) keep their precision
+  let cs=[0,0,0],cn=0;for(let i=0;i<n;i++){const o=objs.get(i);try{if(o.attributes().isInstanceDefinitionObject)continue;const b=o.geometry().getBoundingBox();if(b&&b.isValid!==false&&isFinite(b.min[0])&&isFinite(b.max[0])){for(let k=0;k<3;k++)cs[k]+=(b.min[k]+b.max[k])/2;cn++;}}catch(e){}}
+  const Cc=cn?cs.map(v=>v/cn):[0,0,0];
+  const meshesOf=g=>{const t=ev(g.objectType);
+    if(t===ev(T.Mesh))return [g];
+    if(t===ev(T.Brep)){const f=g.faces(),out=[];for(let k=0;k<f.count;k++){const m=f.get(k).getMesh(rh.MeshType.Any);if(m)out.push(m);}return out;}
+    if(t===ev(T.Extrusion)){const m=g.getMesh(rh.MeshType.Any);return m?[m]:[];}
+    return null;};
+  const mul=(A,B)=>{const R=new Array(16);for(let r=0;r<4;r++)for(let c=0;c<4;c++){let s=0;for(let k=0;k<4;k++)s+=A[r*4+k]*B[k*4+c];R[r*4+c]=s;}return R;};
+  const root=[1,0,0,-Cc[0],0,1,0,-Cc[1],0,0,1,-Cc[2],0,0,0,1];
+  const addMesh=(m,M,g,col)=>{if(!M)m.translate([-Cc[0],-Cc[1],-Cc[2]]);const j=m.toThreejsJSON(),d=j&&(j.data||j),at=d&&d.attributes;if(!at||!at.position)return;
+    const src=at.position.array,P=new Float64Array(src.length);
+    if(M){for(let i=0;i<src.length;i+=3){const x=src[i],y=src[i+1],z=src[i+2];P[i]=M[0]*x+M[1]*y+M[2]*z+M[3];P[i+1]=M[4]*x+M[5]*y+M[6]*z+M[7];P[i+2]=M[8]*x+M[9]*y+M[10]*z+M[11];}}
+    else P.set(src);
+    acc.add(g,col,1,P,d.index&&d.index.array&&d.index.array.length?d.index.array:null);};
+  const addObj=(o,M,depth)=>{const at=o.attributes();if(at.visible===false){sk('hidden objects');return;}const l=lay(at.layerIndex);if(l&&l.visible===false){sk('objects on hidden layers');return;}
+    const geo=o.geometry(),t=ev(geo.objectType),gname=layName(l);let col='#cfcac0';try{const c=at.drawColor(doc);if(c)col='#'+hex2(c.r)+hex2(c.g)+hex2(c.b);}catch(e){}
+    if(t===ev(T.InstanceReference)){if(depth>6)return;const d=idefs.findId(geo.parentIdefId);if(!d){sk('blocks');return;}const X=geo.xform.toFloatArray(true),MM=mul(M||root,X);
+      for(const id of d.getObjectIds()){const c=objs.findId(id);if(c)addObj(c,MM,depth+1);}return;}
+    const ms=meshesOf(geo);
+    if(ms===null){const nm={1:'points',2:'points',4:'curves',8:'surfaces',512:'texts and dimensions',8192:'text dots',65536:'hatches',262144:'SubD objects',256:'lights',32768:'details'}[t]||'other objects';sk(nm);return;}
+    if(!ms.length){sk('surfaces without a render mesh');return;}
+    nObj++;groups[gname]=(groups[gname]||0)+1;for(const m of ms)addMesh(m,M,gname,col);};
+  for(let i=0;i<n;i++){const o=objs.get(i);if(o.attributes().isInstanceDefinitionObject)continue;addObj(o,null,0);}
+  const r=acc.out();r.o=r.o.map((v,k)=>v+Cc[k]);
+  return Object.assign(r,{unit,up:'z',fmt:'Rhino',info:{objects:nObj,groups,skip}});}
+// IFC (Revit: File › Export › IFC), read with web-ifc. web-ifc gives metres, Y up: turned to Z up here.
+function mdlFromIfc(api,bytes){const id=api.OpenModel(bytes,{COORDINATE_TO_ORIGIN:false});if(id==null||id<0)throw new Error('This IFC file could not be opened.');
+  const acc=mdlAcc(),groups={},names={},tc={};let nEl=0,nNm=0;
+  const friendly=t=>{const s=t.replace(/^IFC/i,'').replace(/STANDARDCASE$|ELEMENTEDCASE$/i,'').toLowerCase();return s.charAt(0).toUpperCase()+s.slice(1);};
+  try{api.StreamAllMeshes(id,m=>{const eid=m.expressID;let code;try{code=api.GetLineType(id,eid);}catch(e){code=0;}
+      let t=tc[code];if(t===undefined){try{t=String(api.GetNameFromTypeCode(code)||'').toUpperCase();}catch(e){t='';}tc[code]=t;}
+      const key=t.replace(/^IFC/,'');if(IFC_SKIP.has(key))return;const gl=key?friendly(t):'Other';
+      let any=false;const gs=m.geometries,N=gs.size();
+      for(let i=0;i<N;i++){const pg=gs.get(i),geo=api.GetGeometry(id,pg.geometryExpressID);
+        const v=api.GetVertexArray(geo.GetVertexData(),geo.GetVertexDataSize()),ix=api.GetIndexArray(geo.GetIndexData(),geo.GetIndexDataSize()),M=pg.flatTransformation;
+        const P=new Float64Array(v.length/2);for(let j=0,k=0;j<v.length;j+=6,k+=3){const x=v[j],y=v[j+1],z=v[j+2],X=M[0]*x+M[4]*y+M[8]*z+M[12],Y=M[1]*x+M[5]*y+M[9]*z+M[13],Z=M[2]*x+M[6]*y+M[10]*z+M[14];P[k]=X;P[k+1]=-Z;P[k+2]=Y;}
+        const c=pg.color||{x:1,y:1,z:1,w:1},white=c.x>.97&&c.y>.97&&c.z>.97,col=white?(IFC_COL[key]||'#d6d1c6'):'#'+hex2(c.x*255)+hex2(c.y*255)+hex2(c.z*255);
+        const a=Math.round(Math.max(.15,Math.min(1,c.w==null?1:c.w))*20)/20;
+        acc.add(gl,col,a,P,Uint32Array.from(ix));if(geo.delete)try{geo.delete();}catch(e){}any=true;}
+      if(any){nEl++;groups[gl]=(groups[gl]||0)+1;if(nNm<4000){nNm++;try{const L=api.GetLine(id,eid,false),nm=L&&L.Name&&L.Name.value;if(nm){const s=names[gl]||(names[gl]=[]);if(s.length<12&&!s.includes(nm))s.push(String(nm).slice(0,60));}}catch(e){}}}});}
+  finally{try{api.CloseModel(id);}catch(e){}}
+  const r=acc.out();return Object.assign(r,{unit:1,up:'z',fmt:'IFC',fixedUnit:1,info:{objects:nEl,groups,names,skip:{}}});}
+// anything three.js loads (GLB/glTF, OBJ, DAE, FBX): bake each mesh into the file's own coordinates
+function mdlFromThree(root,fmt){root.updateMatrixWorld(true);const acc=mdlAcc(),groups={};let n=0;
+  const colOf=m=>{if(!m)return '#cfcac0';const c=m.color;let h=c?'#'+c.getHexString():'#cfcac0';if(m.map&&(!c||(c.r>.95&&c.g>.95&&c.b>.95)))h='#d9d4c7';return h;};
+  root.traverse(o=>{if(!o.isMesh||!o.geometry||!o.geometry.attributes.position)return;let vis=true;for(let q=o;q;q=q.parent)if(q.visible===false)vis=false;if(!vis)return;
+    const g=o.geometry,pos=g.attributes.position,E=o.matrixWorld.elements,P=new Float64Array(pos.count*3);
+    for(let i=0;i<pos.count;i++){const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i);P[i*3]=E[0]*x+E[4]*y+E[8]*z+E[12];P[i*3+1]=E[1]*x+E[5]*y+E[9]*z+E[13];P[i*3+2]=E[2]*x+E[6]*y+E[10]*z+E[14];}
+    const mats=Array.isArray(o.material)?o.material:[o.material],I=g.index?g.index.array:null;
+    const put=(m,ix)=>{const nm=(m&&m.name)||'Material',a=m&&m.transparent?Math.round(Math.max(.15,Math.min(1,m.opacity))*20)/20:1;groups[nm]=(groups[nm]||0)+1;
+      if(ix)acc.add(nm,colOf(m),a,P,ix);else acc.add(nm,colOf(m),a,P,null);};
+    if(mats.length>1&&g.groups&&g.groups.length){for(const gr of g.groups){const m=mats[gr.materialIndex]||mats[0],L=Math.min(gr.count,(I?I.length:pos.count)-gr.start);if(L<=0)continue;const ix=new Uint32Array(L);
+        for(let k=0;k<L;k++)ix[k]=I?I[gr.start+k]:gr.start+k;put(m,ix);}}
+    else put(mats[0],I);n++;});
+  const r=acc.out();return Object.assign(r,{unit:1,up:'y',fmt,info:{objects:n,groups,skip:{}}});}
+/* @@PARSE-END */
+
+const MDL_LIB='https://cdn.jsdelivr.net/npm/';
+let models=[],mdlSel=null,mdlGroup=null,mGum=null,mDrag=null,mdlBusy=false;
+const MDL_UNITS=[[1,'meters'],[.001,'millimeters'],[.01,'centimeters'],[.1,'decimeters'],[.3048,'feet'],[.0254,'inches'],[1000,'kilometers']];
+let r3Lib=null,ifcLib=null;
+async function mdlRhino(){if(!r3Lib){await exLoad(MDL_LIB+'rhino3dm@8.17.0/rhino3dm.min.js');r3Lib=rhino3dm();}return r3Lib;}
+async function mdlIfcApi(){if(!ifcLib)ifcLib=(async()=>{await exLoad(MDL_LIB+'web-ifc@0.0.81/web-ifc-api-iife.js');const api=new WebIFC.IfcAPI();api.SetWasmPath(MDL_LIB+'web-ifc@0.0.81/',true);await api.Init(undefined,true);return api;})();
+  try{return await ifcLib;}catch(e){ifcLib=null;throw e;}}
+async function mdlThree(ext,buf,name){const L=MDL_LIB+'three@0.128.0/examples/js/';
+  if(ext==='glb'||ext==='gltf'){await exLoad(L+'loaders/GLTFLoader.js');
+    const g=await new Promise((ok,no)=>new THREE.GLTFLoader().parse(ext==='gltf'?new TextDecoder().decode(buf):buf,'',ok,e=>no(new Error(/draco/i.test(String(e&&e.message||e))?'This file is Draco-compressed. Export it again without compression.':/external|uri|resource/i.test(String(e&&e.message||e))?'This glTF keeps its data in separate files. Export it as one .glb file instead.':'Could not read this glTF file.'))));
+    return mdlFromThree(g.scene,'glTF');}
+  if(ext==='obj'){await exLoad(L+'loaders/OBJLoader.js');return mdlFromThree(new THREE.OBJLoader().parse(new TextDecoder().decode(buf)),'OBJ');}
+  if(ext==='dae'){await exLoad(L+'loaders/ColladaLoader.js');const r=new THREE.ColladaLoader().parse(new TextDecoder().decode(buf),'');if(!r||!r.scene)throw new Error('Could not read this Collada file.');const m=mdlFromThree(r.scene,'Collada');m.fixedUnit=1;return m;}
+  if(ext==='fbx'){await exLoad(L+'libs/fflate.min.js');await exLoad(L+'loaders/FBXLoader.js');return mdlFromThree(new THREE.FBXLoader().parse(buf,''),'FBX');}
+  throw new Error('This kind of file can’t be read. Use .3dm, .ifc, .glb, .obj, .dae or .fbx.');}
+// unit guess for files that don't say: by the size of the numbers
+function mdlGuessUnit(r,ext){if(r.fixedUnit)return r.fixedUnit;if(ext==='3dm'&&r.unit)return r.unit;if(ext==='glb'||ext==='gltf')return 1;
+  const b=r.bb,big=Math.max(b.max[0]-b.min[0],b.max[1]-b.min[1],b.max[2]-b.min[2]);if(ext==='fbx')return big>3000?.01:1;return big>20000?.001:1;}
+function mdlUpV(m,v){return m.up==='y'?[v[0],-v[2],v[1]]:[v[0],v[1],v[2]];}
+// the model's box in metres, Z up, around its own centre; anc = middle of its base
+function mdlBox(m){const a=m.bb.min,b=m.bb.max,mn=[Infinity,Infinity,Infinity],mx=[-Infinity,-Infinity,-Infinity];
+  for(const x of [a[0],b[0]])for(const y of [a[1],b[1]])for(const z of [a[2],b[2]]){const v=mdlUpV(m,[x,y,z]);for(let k=0;k<3;k++){const q=v[k]*m.unit;if(q<mn[k])mn[k]=q;if(q>mx[k])mx[k]=q;}}
+  return {mn,mx,w:mx[0]-mn[0],d:mx[1]-mn[1],h:mx[2]-mn[2],anc:[(mn[0]+mx[0])/2,(mn[1]+mx[1])/2,mn[2]]};}
+// where the file's own coordinates put the model's base centre, in the file's metres
+function mdlFileAnchor(m){const b=mdlBox(m),o=mdlUpV(m,m.o).map(v=>v*m.unit);return [o[0]+b.anc[0],o[1]+b.anc[1],o[2]+b.anc[2]];}
+function mdlRoot(){if(typeof scene==='undefined'||!scene)return null;if(!mdlGroup||mdlGroup.parent!==scene){mdlGroup=new THREE.Group();mdlGroup.name='models';scene.add(mdlGroup);for(const m of models)m.g=null;}return mdlGroup;}
+function mdlDispose(m){if(!m.g)return;if(m.g.parent)m.g.parent.remove(m.g);m.g.traverse(o=>{o.geometry&&o.geometry.dispose();o.material&&o.material.dispose();});m.g=null;if(m.box){m.box.parent&&m.box.parent.remove(m.box);m.box.geometry.dispose();m.box=null;}}
+function mdlBuild(m){const R=mdlRoot();if(!R)return;mdlDispose(m);const g=new THREE.Group(),i1=new THREE.Group(),i2=new THREE.Group();g.name='model';g.userData.mid=m.id;
+  for(const p of m.parts){const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(p.pos,3));geo.setIndex(new THREE.BufferAttribute(p.idx,1));geo.computeVertexNormals();geo.computeBoundingBox();geo.computeBoundingSphere();
+    const mat=new THREE.MeshLambertMaterial({color:p.c,side:THREE.DoubleSide,transparent:p.a<1,opacity:p.a,depthWrite:p.a>=1});const me=new THREE.Mesh(geo,mat);me.castShadow=p.a>=1;me.receiveShadow=true;me.userData.mid=m.id;me.userData.grp=p.g;i2.add(me);}
+  i1.add(i2);g.add(i1);m.g=g;R.add(g);mdlPlace(m);}
+function mdlZ(m){const t=m.tf,b=mdlBox(m);if(!t.snap)return (+t.zAbs||0)*EX;
+  const cs=Math.cos(t.rot),sn=Math.sin(t.rot),hx=b.w/2*t.s,hy=b.d/2*t.s,h=S?S.W/2:1e9;let mn=Infinity;
+  for(const [u,v] of [[0,0],[hx,hy],[-hx,hy],[hx,-hy],[-hx,-hy],[hx,0],[-hx,0],[0,hy],[0,-hy]]){const X=t.x+u*cs-v*sn,Y=t.y+u*sn+v*cs;if(Math.abs(X)>h||Math.abs(Y)>h)continue;const z=gz(X,Y);if(isFinite(z)&&z<mn)mn=z;}
+  if(!isFinite(mn))mn=0;return mn+(+t.dz||0);}
+function mdlPlace(m){if(!m.g){mdlBuild(m);return;}const b=mdlBox(m),t=m.tf,i1=m.g.children[0],i2=i1.children[0];
+  i2.rotation.set(m.up==='y'?Math.PI/2:0,0,0);i1.scale.setScalar(m.unit);i1.position.set(-b.anc[0],-b.anc[1],-b.anc[2]);
+  m.g.position.set(t.x,t.y,mdlZ(m));m.g.rotation.set(0,0,t.rot);m.g.scale.setScalar(t.s);
+  m.g.visible=m.on&&$('tMdl').checked;for(const me of i2.children)me.visible=!(m.off||[]).includes(me.userData.grp);
+  m.g.updateMatrixWorld(true);if(mdlSel===m)mdlSelDraw();}
+function mdlPlaceAll(){if(!mdlRoot())return;for(const m of models)mdlPlace(m);}
+/* selection: an outline box and a gumball on the model */
+function mdlSelDraw(){const m=mdlSel;if(!m||!m.g||!m.g.visible){if(mGum)mGum.visible=false;if(m&&m.box)m.box.visible=false;return;}
+  if(!m.box){m.box=new THREE.BoxHelper(m.g,0xe8c547);m.box.material.depthTest=false;m.box.renderOrder=998;mdlRoot().add(m.box);}m.box.visible=true;m.box.update();
+  if(!mGum||mGum.parent!==scene)mGum=gumBuild();const b=mdlBox(m);mGum.position.set(m.tf.x,m.tf.y,m.g.position.z+b.h*m.tf.s+.3);mGum.visible=true;
+  mGum.children.forEach(ch=>{ch.visible=true;});mdlGumScale();}
+function mdlGumScale(){if(!mGum||!mGum.visible||!renderer)return;const h=renderer.domElement.clientHeight||1,upp=(cam.top-cam.bottom)/cam.zoom/h;mGum.scale.setScalar(upp*95);}
+requestAnimationFrame(function mdlGumLoop(){requestAnimationFrame(mdlGumLoop);if(mGum&&mGum.visible)mdlGumScale();});
+function mdlSelect(m){if(mdlSel&&mdlSel!==m&&mdlSel.box)mdlSel.box.visible=false;mdlSel=m||null;
+  if(m&&editing&&sel){sel=null;renderObjCard();selDraw();}
+  if(!m&&mGum)mGum.visible=false;mdlSelDraw();renderMdlCard();renderMdlList();}
+function mdlHit(cx,cy){const R=mdlRoot();if(!R||!renderer)return null;const r=renderer.domElement.getBoundingClientRect();mouse.set((cx-r.left)/r.width*2-1,-(cy-r.top)/r.height*2+1);ray.setFromCamera(mouse,cam);
+  const ms=[];for(const m of models)if(m.g&&m.g.visible)m.g.traverse(o=>{if(o.isMesh&&o.visible)ms.push(o);});const h=ray.intersectObjects(ms,false)[0];return h?models.find(m=>m.id===h.object.userData.mid)||null:null;}
+function mGumHit(e){if(!mGum||!mGum.visible)return null;const r=renderer.domElement.getBoundingClientRect();mouse.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(mouse,cam);
+  const hs=ray.intersectObjects(mGum.children,true).filter(h=>h.object.userData.h&&h.object.visible!==false&&h.object.parent.visible!==false);return hs.length?hs[0].object.userData.h:null;}
+function mdlSnap(m,tf){return JSON.stringify({tf:tf||m.tf,unit:m.unit,up:m.up});}
+function mdlPush(m){m.hist=m.hist||[];m.hist.push(mdlSnap(m));if(m.hist.length>40)m.hist.shift();}
+addEventListener('pointerdown',e=>{if(!mdlSel||!renderer||e.target!==renderer.domElement||e.button!==0||clickTool)return;const h=mGumHit(e);if(!h)return;e.stopPropagation();e.preventDefault();
+  const m=mdlSel,t=m.tf,z=mGum.position.z,v=new THREE.Vector3(t.x,t.y,z+1).project(cam),v0=new THREE.Vector3(t.x,t.y,z).project(cam),rr=renderer.domElement.getBoundingClientRect();
+  mDrag={h,m,t0:Object.assign({},t),g0:hitGround(e.clientX,e.clientY)||[t.x,t.y],x0:e.clientX,y0:e.clientY,ppm:Math.max(.05,Math.abs((v.y-v0.y)/2*rr.height)),moved:false};controls.enabled=false;document.body.classList.add('dragov');},true);
+addEventListener('pointermove',e=>{if(!mDrag)return;const d=mDrag,m=d.m,t=m.tf,t0=d.t0;if(!d.moved){if(Math.hypot(e.clientX-d.x0,e.clientY-d.y0)<3)return;m.hist=m.hist||[];m.hist.push(mdlSnap(m,t0));d.moved=true;}
+  let tip='';
+  if(d.h==='z'){const dw=(d.y0-e.clientY)/d.ppm;if(t.snap){t.dz=Math.round(((+t0.dz||0)+dw)*10)/10;tip='raised '+(t.dz>=0?'+':'')+fmt(t.dz,1)+' m above the ground';}else{t.zAbs=Math.round(((+t0.zAbs||0)+dw/EX)*10)/10;tip='base '+fmt(t.zAbs,1)+' m above sea level';}}
+  else{const g=hitGround(e.clientX,e.clientY);if(!g)return;let dx=g[0]-d.g0[0],dy=g[1]-d.g0[1];
+    if(d.h==='rot'){let a=Math.atan2(g[1]-t0.y,g[0]-t0.x)-Math.atan2(d.g0[1]-t0.y,d.g0[0]-t0.x);if(e.shiftKey)a=Math.round(a/(15*rad))*15*rad;t.rot=t0.rot+a;let deg=Math.round(t.rot/rad);deg=((deg+540)%360)-180;tip='rotation '+deg+'°';}
+    else{if(d.h==='x')dy=0;if(d.h==='y')dx=0;if(e.shiftKey){dx=Math.round(dx);dy=Math.round(dy);}t.x=t0.x+dx;t.y=t0.y+dy;tip=(d.h==='x'?'east ':d.h==='y'?'north ':'')+'moved '+fmt(Math.hypot(dx,dy),1)+' m';}}
+  gumTip(tip,e);mdlPlace(m);});
+addEventListener('pointerup',e=>{if(!mDrag)return;const d=mDrag;mDrag=null;controls.enabled=true;document.body.classList.remove('dragov');gumTip(null);const m=d.m;
+  if(d.moved){renderMdlCard();return;}
+  const q={x:'Move east (+) or west (−) by how many metres?',y:'Move north (+) or south (−) by how many metres?',rot:'Rotate by how many degrees (counter-clockwise +)?',
+    z:m.tf.snap?'Raise the model above the ground by how many metres (− to sink it)?':'Height of the model’s base above sea level, in metres?'}[d.h];
+  if(!q)return;const ans=prompt(q,d.h==='z'?String(m.tf.snap?(+m.tf.dz||0):(+m.tf.zAbs||0)):'0');if(ans==null)return;const v=parseFloat(ans);if(!isFinite(v))return;mdlPush(m);const t=m.tf;
+  if(d.h==='x')t.x+=v;else if(d.h==='y')t.y+=v;else if(d.h==='rot')t.rot+=v*rad;else if(t.snap)t.dz=v;else t.zAbs=v;mdlPlace(m);renderMdlCard();});
+// a click on a model picks it (outside the drawing tools)
+addEventListener('pointerup',e=>{if(mDrag||!downAt||!renderer||e.target!==renderer.domElement||e.button!==0||clickTool)return;if(Math.hypot(e.clientX-downAt[0],e.clientY-downAt[1])>5)return;
+  if(editing&&dsTool!=='select')return;const m=mdlHit(e.clientX,e.clientY);if(m){e.stopPropagation();mdlSelect(m);return;}if(mdlSel&&!editing)mdlSelect(null);},true);
+/* ---------- import ---------- */
+async function mdlImport(f){if(!S||mdlBusy)return;const ext=(f.name.split('.').pop()||'').toLowerCase(),name=f.name.replace(/\.[^.]+$/,'');
+  if(ext==='skp'){alertMsg('SketchUp files can’t be read directly. In SketchUp: File › Export › 3D Model › DAE, OBJ or glTF.');return;}
+  if(ext==='rvt'){alertMsg('Revit files can’t be read directly. In Revit: File › Export › IFC.');return;}
+  if(ext==='blend'){alertMsg('Blender files can’t be read directly. In Blender: File › Export › glTF 2.0 (.glb).');return;}
+  mdlBusy=true;actShow('Reading “'+name+'”…',[]);
+  try{const buf=await f.arrayBuffer();let r;
+    if(ext==='3dm')r=mdlFrom3dm(await mdlRhino(),new Uint8Array(buf));
+    else if(ext==='ifc')r=mdlFromIfc(await mdlIfcApi(),new Uint8Array(buf));
+    else r=await mdlThree(ext,buf,name);
+    const m=mdlNew(r,name,ext);models.push(m);actHide();mdlBuild(m);await mdlAutoPlace(m);mdlSelect(m);
+    const sk=Object.entries(r.info.skip||{}).map(([k,n])=>n+' '+k).join(', ');if(sk)alertMsg('Not shown: '+sk+'.'+(/render mesh/.test(sk)?' In Rhino, save without “Save small” so surfaces keep their render meshes.':''));}
+  catch(e){actHide();alertMsg('Could not read this model: '+(e&&e.message||e));}
+  finally{mdlBusy=false;}}
+function mdlNew(r,name,ext){const m={id:'md'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),name:name.slice(0,60),fmt:r.fmt,ext,parts:r.parts,o:r.o,bb:r.bb,info:r.info,fixed:!!r.fixedUnit,
+    unit:mdlGuessUnit(r,ext),up:r.up,on:true,off:[],area:null,place:'',hist:[],tf:{x:0,y:0,rot:0,s:1,snap:true,dz:0,zAbs:0}};
+  // start in the middle of the view
+  if(renderer){const rr=renderer.domElement.getBoundingClientRect(),g=hitGround(rr.left+rr.width/2,rr.top+rr.height/2);if(g){m.tf.x=g[0];m.tf.y=g[1];}}return m;}
+// a model drawn in real coordinates (ITM, UTM) lands in its place by itself
+async function mdlAutoPlace(m){const a=mdlFileAnchor(m);let crs=null;
+  if(a[0]>100000&&a[0]<300000&&a[1]>350000&&a[1]<1400000&&inIsrael(S.lat,S.lon))crs='itm';else if(a[0]>160000&&a[0]<840000&&Math.abs(a[1])>1000000)crs='utm';
+  if(!crs)return;try{await mdlByCoords(m,crs,0,0,false);m.place='auto-'+crs;}catch(e){}}
+async function mdlByCoords(m,crsId,E0,N0,useZ){exFillCrs();const c=exCrsList.find(o=>o.id===crsId);if(!c||c.id==='epsg')throw new Error('Choose a coordinate system.');
+  const a=mdlFileAnchor(m),um=c.um||1,E=(a[0]+E0)/um,N=(a[1]+N0)/um;let x,y,x2,y2;
+  if(c.id==='local'){x=E;y=N;x2=E;y2=N+100;}else{const conv=await exConv(c);let q=conv.inverse([E,N]);[x,y]=S.ll2xy(q[1],q[0]);q=conv.inverse([E,N+100/um]);[x2,y2]=S.ll2xy(q[1],q[0]);}
+  mdlPush(m);const t=m.tf;t.x=x;t.y=y;t.rot=Math.atan2(y2-y,x2-x)-Math.PI/2;t.s=1;if(useZ){t.snap=false;t.zAbs=Math.round(a[2]*100)/100;}m.place='coords';m.crs=crsId;m.E0=E0;m.N0=N0;mdlPlace(m);
+  return {x,y,inside:Math.abs(x)<=S.W/2&&Math.abs(y)<=S.W/2,dist:Math.hypot(x,y)};}
+/* ---------- areas: a rectangle (3 clicks) or a polygon, shared with the removal tool ---------- */
+let pk=null,pkObj=null;
+function pkDraw(P,closed){if(pkObj){pkObj.parent&&pkObj.parent.remove(pkObj);pkObj.traverse(o=>{o.geometry&&o.geometry.dispose();o.material&&o.material.dispose();});pkObj=null;}if(!P||!P.length||!scene)return;
+  const g=new THREE.Group(),pts=closed?P.concat([P[0]]):P,L=[];for(const q of pts)L.push(q[0],q[1],gz(q[0],q[1])+1.2);
+  if(pts.length>1){const lg=new THREE.BufferGeometry();lg.setAttribute('position',new THREE.Float32BufferAttribute(L,3));const ln=new THREE.Line(lg,new THREE.LineBasicMaterial({color:0xe8892a,depthTest:false}));ln.renderOrder=999;g.add(ln);}
+  const r=Math.max(.6,(S.size||S.W)/400);for(const q of P){const s=new THREE.Mesh(new THREE.SphereGeometry(r,8,6),new THREE.MeshBasicMaterial({color:0xe8892a,depthTest:false}));s.position.set(q[0],q[1],gz(q[0],q[1])+1.2);s.renderOrder=1000;g.add(s);}
+  scene.add(g);pkObj=g;}
+function pickArea(mode,msg,done,cancel){pk={mode,pts:[],done,msg,cancel};setTool(pkClick);pkMsg();}
+function pkDrop(){if(pk)pk.cancel=null;pkCancel();}
+function pkCancel(){if(pk){const c=pk.cancel;pk=null;if(clickTool===pkClick)setTool(null);actHide();if(c)c();}pkDraw(null);}
+function pkMsg(){if(!pk)return;const n=pk.pts.length,t=pk.mode==='rect'?(n===0?pk.msg+' Click the first corner.':n===1?'Click the second corner, along one side of the area.':'Click to set the width of the area.'):pk.msg+(n>2?' Click the first point or ✓ Done to close it.':'');
+  actShow(t,[{l:'↶',t:'Undo the last point',dis:!n,f:()=>{if(!pk)return;pk.pts.pop();pkDraw(pk.pts,false);pkMsg();}},{l:'Cancel',f:pkCancel}].concat(pk.mode==='poly'?[{l:'✓ Done',p:1,dis:n<3,f:pkFinish}]:[]));}
+function pkClick(p,e){if(!pk)return;if(pk.mode==='poly'&&pk.pts.length>2&&e){const s=scrOf(pk.pts[0]);if(Math.hypot(s[0]-e.clientX,s[1]-e.clientY)<12){pkFinish();return;}}
+  pk.pts.push(p);
+  if(pk.mode==='rect'&&pk.pts.length===3){const [a,b,c]=pk.pts,dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1,nx=-dy/L,ny=dx/L,w=(c[0]-a[0])*nx+(c[1]-a[1])*ny;pk.pts=[a,b,[b[0]+nx*w,b[1]+ny*w],[a[0]+nx*w,a[1]+ny*w]];pkFinish();return;}
+  pkDraw(pk.pts,false);pkMsg();}
+function pkFinish(){if(!pk)return;const P=pk.pts,d=pk.done;pk=null;if(clickTool===pkClick)setTool(null);actHide();pkDraw(null);if(P.length<3||polyArea(P)<1){alertMsg('That area is too small.');return;}d(P);}
+addEventListener('keydown',e=>{if(e.key==='Escape'&&pk)pkCancel();});
+// the smallest rectangle around an area: its centre, the direction of its long side, length and width
+function areaBox(P){const s=P.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]),cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]),lo=[],hi=[];
+  for(const p of s){while(lo.length>1&&cr(lo[lo.length-2],lo[lo.length-1],p)<=0)lo.pop();lo.push(p);}for(const p of s.slice().reverse()){while(hi.length>1&&cr(hi[hi.length-2],hi[hi.length-1],p)<=0)hi.pop();hi.push(p);}
+  const H=lo.slice(0,-1).concat(hi.slice(0,-1));let best=null;
+  for(let i=0;i<H.length;i++){const a=H[i],b=H[(i+1)%H.length],ang=Math.atan2(b[1]-a[1],b[0]-a[0]),cs=Math.cos(ang),sn=Math.sin(ang);let u0=Infinity,u1=-Infinity,v0=Infinity,v1=-Infinity;
+    for(const p of H){const u=p[0]*cs+p[1]*sn,v=-p[0]*sn+p[1]*cs;u0=Math.min(u0,u);u1=Math.max(u1,u);v0=Math.min(v0,v);v1=Math.max(v1,v);}
+    const A=(u1-u0)*(v1-v0);if(!best||A<best.A-1e-9){const uc=(u0+u1)/2,vc=(v0+v1)/2;best={A,c:[uc*cs-vc*sn,uc*sn+vc*cs],ang,L:u1-u0,W:v1-v0};}}
+  if(best.W>best.L){best.ang+=Math.PI/2;const t=best.L;best.L=best.W;best.W=t;}best.ang=Math.atan2(Math.sin(best.ang),Math.cos(best.ang));return best;}
+function mdlToArea(m,P){const o=areaBox(P),b=mdlBox(m);mdlPush(m);const t=m.tf;t.x=o.c[0];t.y=o.c[1];t.rot=o.ang-(b.d>b.w?Math.PI/2:0);m.area={P,c:o.c,ang:o.ang,L:o.L,W:o.W};m.place='area';mdlPlace(m);renderMdlCard();}
+function mdlFit(m){if(!m.area)return;const b=mdlBox(m),l=Math.max(b.w,b.d),w=Math.min(b.w,b.d);if(l<=0)return;mdlPush(m);m.tf.s=Math.round(Math.min(m.area.L/l,w>0?m.area.W/w:Infinity)*10000)/10000;mdlPlace(m);renderMdlCard();}
+function mdlPickPoint(m){if(editing&&dsTool!=='select')setDsTool('select');setTool(p=>{setTool(null);actHide();mdlPush(m);m.tf.x=p[0];m.tf.y=p[1];m.place='point';mdlPlace(m);renderMdlCard();});
+  actShow('Click on the model where “'+m.name+'” should stand (the middle of its base goes there).',[{l:'Cancel',f:()=>{setTool(null);actHide();}}]);}
+function mdlArea(m,mode){if(editing&&dsTool!=='select')setDsTool('select');pickArea(mode,'Mark the area for “'+m.name+'”.',P=>mdlToArea(m,P));}
+/* ---------- the model card ---------- */
+const fm1=v=>fmt(v,Math.abs(v-Math.round(v))<.05?0:1);
+function mdlSizeTxt(m){const b=mdlBox(m),s=m.tf.s;return fm1(b.w*s)+' × '+fm1(b.d*s)+' m, '+fm1(b.h*s)+' m high';}
+function renderMdlCard(){const c=$('mdlCard');if(!c)return;const m=mdlSel;if(!m){c.hidden=true;return;}const t=m.tf,inf=m.info||{},grp=Object.keys(inf.groups||{});
+  const unitOpts=MDL_UNITS.some(u=>Math.abs(u[0]-m.unit)<1e-12)?MDL_UNITS:MDL_UNITS.concat([[m.unit,m.unit+' m']]);
+  exFillCrs();const crsOpts=exCrsList.filter(o=>o.id!=='epsg').map(o=>'<option value="'+o.id+'"'+((m.crs||(exCrsList.some(q=>q.id==='itm')?'itm':'local'))===o.id?' selected':'')+'>'+esc(o.name)+'</option>').join('');
+  const where={coords:'Placed by its coordinates.','auto-itm':'Placed by its ITM coordinates from the file.','auto-utm':'Placed by its UTM coordinates from the file.',area:'Placed in the area you marked.',point:'Placed at the point you clicked.'}[m.place]||'Placed in the middle of the view. Choose how to place it:';
+  let h='<div class="sech"><b>3D model</b><span class="chip">'+esc(m.fmt)+'</span><span style="margin-left:auto"></span><button class="b" id="mdX" aria-label="Close">✕</button></div><div class="cardb">'
+   +'<input class="dt" id="mdName" aria-label="Name of the model" value="'+esc(m.name)+'">'
+   +'<div class="note">'+(inf.objects||0).toLocaleString()+' '+(m.fmt==='IFC'?'element':'object')+(inf.objects===1?'':'s')+' · '+mdlSizeTxt(m)+'</div>'
+   +'<div class="obg"><label>Units'+(m.fixed?' (from the file)':'')+'<select class="dt" id="mdUnit"'+(m.fixed?' disabled':'')+'>'+unitOpts.map(u=>'<option value="'+u[0]+'"'+(Math.abs(u[0]-m.unit)<1e-12?' selected':'')+'>'+u[1]+'</option>').join('')+'</select></label>'
+   +'<label>Up axis<select class="dt" id="mdUp"'+(m.fmt==='IFC'||m.fmt==='Collada'?' disabled':'')+'><option value="z"'+(m.up==='z'?' selected':'')+'>Z (Rhino, CAD)</option><option value="y"'+(m.up==='y'?' selected':'')+'>Y (glTF, OBJ, FBX)</option></select></label></div>'
+   +'<div class="arh">Place it</div><div class="note" id="mdWhere">'+esc(where)+'</div>'
+   +'<div class="seg three"><button class="b" id="mdPt">Click a point</button><button class="b" id="mdCo" aria-pressed="'+(m.ui==='co')+'">Coordinates</button><button class="b" id="mdAr" aria-pressed="'+(m.ui==='ar')+'">In an area</button></div>'
+   +'<div id="mdCoBox"'+(m.ui==='co'?'':' hidden')+'><label class="exrow">Coordinate system <select class="dt" id="mdCrs">'+crsOpts+'</select></label>'
+     +'<div class="note">Where is the file’s 0,0? Leave 0, 0 if the model was drawn in these coordinates.</div>'
+     +'<div class="obg"><label>East (X)<input class="dt" type="number" id="mdE" step="0.01" value="'+(m.E0||0)+'"></label><label>North (Y)<input class="dt" type="number" id="mdN" step="0.01" value="'+(m.N0||0)+'"></label></div>'
+     +'<label class="dsopt"><input type="checkbox" id="mdUseZ"> use the heights in the file (above sea level)</label>'
+     +'<button class="b primary" id="mdCoGo">Place by coordinates</button><div class="note" id="mdCoFit"></div></div>'
+   +'<div id="mdArBox"'+(m.ui==='ar'?'':' hidden')+'><div class="seg two"><button class="b" id="mdRect">Rectangle (3 clicks)</button><button class="b" id="mdPoly">Polygon</button></div>'
+     +'<div class="note">The model goes to the middle of the area, turned along its long side, at its real size.</div>'
+     +(m.area?'<div class="note">Area '+fm1(m.area.L)+' × '+fm1(m.area.W)+' m.</div><button class="b" id="mdFit">Fit the model to the area</button>':'')+'</div>'
+   +'<div class="obg"><label>Rotation (°)<input class="dt" type="number" id="mdRot" step="1" value="'+Math.round(((t.rot/rad)%360+540)%360-180)+'"></label><label>Size (%)<input class="dt" type="number" id="mdScale" min="1" max="100000" step="1" value="'+Math.round(t.s*10000)/100+'"></label></div>'
+   +'<label class="dsopt"><input type="checkbox" id="mdSnap"'+(t.snap?' checked':'')+'> stand on the ground</label>'
+   +'<div class="obg"><label>'+(t.snap?'Raise / sink (m)':'Base above sea level (m)')+'<input class="dt" type="number" id="mdZ" step="0.1" value="'+(t.snap?(+t.dz||0):(+t.zAbs||0))+'"></label></div>'
+   +(grp.length>1?'<div class="arh">'+(m.fmt==='IFC'?'Element types':m.fmt==='Rhino'?'Layers':'Materials')+'</div><div class="mdgrp">'+grp.map(g=>{const nm=inf.names&&inf.names[g];return '<label class="dsopt" title="'+esc(nm?nm.join(', '):'')+'"><input type="checkbox" data-g="'+esc(g)+'"'+((m.off||[]).includes(g)?'':' checked')+'> '+esc(g)+' ('+inf.groups[g]+')</label>';}).join('')+'</div>':'')
+   +'<div class="seg three"><button class="b" id="mdUndo"'+((m.hist||[]).length?'':' disabled')+'>↶ Undo</button><button class="b" id="mdHide">'+(m.on?'Hide':'Show')+'</button><button class="b" id="mdDel">Delete</button></div>'
+   +'<div class="note">Drag the arrows on the model to move it, the ring to turn it, the blue arrow to raise it. Click an arrow to type an exact value. Shift snaps.</div></div>';
+  c.innerHTML=h;c.hidden=false;
+  const re=()=>{mdlPlace(m);renderMdlCard();},num=id=>parseFloat($(id).value);
+  $('mdX').onclick=()=>mdlSelect(null);
+  $('mdName').onchange=()=>{const v=$('mdName').value.trim();if(v){m.name=v.slice(0,60);renderMdlList();}};
+  $('mdUnit').onchange=()=>{mdlPush(m);m.unit=+$('mdUnit').value;re();};
+  $('mdUp').onchange=()=>{mdlPush(m);m.up=$('mdUp').value;re();};
+  $('mdPt').onclick=()=>mdlPickPoint(m);
+  $('mdCo').onclick=()=>{m.ui=m.ui==='co'?'':'co';renderMdlCard();};
+  $('mdAr').onclick=()=>{m.ui=m.ui==='ar'?'':'ar';renderMdlCard();};
+  if($('mdCoGo'))$('mdCoGo').onclick=async()=>{const box=$('mdCoFit');box.textContent='Placing…';
+    try{const r=await mdlByCoords(m,$('mdCrs').value,num('mdE')||0,num('mdN')||0,$('mdUseZ').checked);renderMdlCard();const f=$('mdCoFit');
+      f.innerHTML=r.inside?'<b style="color:var(--ok)">✓ The model is inside your site.</b>':'<b style="color:var(--err)">The model lands '+(r.dist>2000?fmt(r.dist/1000,1)+' km':fmt(r.dist)+' m')+' from the site centre, outside your site.</b> Check the units, the coordinate system and the 0,0 point.';}
+    catch(e){box.textContent=e.message||String(e);}};
+  if($('mdRect'))$('mdRect').onclick=()=>mdlArea(m,'rect');if($('mdPoly'))$('mdPoly').onclick=()=>mdlArea(m,'poly');if($('mdFit'))$('mdFit').onclick=()=>mdlFit(m);
+  $('mdRot').onchange=()=>{const v=num('mdRot');if(!isFinite(v))return;mdlPush(m);m.tf.rot=v*rad;re();};
+  $('mdScale').onchange=()=>{const v=num('mdScale');if(!isFinite(v)||v<=0)return;mdlPush(m);m.tf.s=v/100;re();};
+  $('mdSnap').onchange=()=>{mdlPush(m);const t=m.tf;if($('mdSnap').checked){t.snap=true;}else{t.zAbs=Math.round(mdlZ(m)/EX*10)/10;t.snap=false;}re();};
+  $('mdZ').onchange=()=>{const v=num('mdZ');if(!isFinite(v))return;mdlPush(m);if(m.tf.snap)m.tf.dz=v;else m.tf.zAbs=v;re();};
+  c.querySelectorAll('[data-g]').forEach(cb=>cb.onchange=()=>{const g=cb.dataset.g;m.off=(m.off||[]).filter(x=>x!==g);if(!cb.checked)m.off.push(g);mdlPlace(m);});
+  $('mdUndo').onclick=()=>{const s=(m.hist||[]).pop();if(!s)return;const q=JSON.parse(s);m.tf=q.tf;m.unit=q.unit;m.up=q.up;re();};
+  $('mdHide').onclick=()=>{m.on=!m.on;mdlPlace(m);if(!m.on&&mGum)mGum.visible=false;renderMdlCard();renderMdlList();};
+  const db=$('mdDel');db.onclick=()=>{if(db.dataset.sure){mdlRemove(m);return;}db.dataset.sure=1;db.textContent='Delete?';setTimeout(()=>{if(db.isConnected){delete db.dataset.sure;db.textContent='Delete';}},3000);};}
+function mdlRemove(m){const i=models.indexOf(m);if(i<0)return;models.splice(i,1);mdlDispose(m);if(mdlSel===m)mdlSelect(null);else renderMdlList();}
+/* ---------- the list in Layers ---------- */
+function renderMdlList(){const box=$('mdList');if(!box)return;box.innerHTML='';$('mdEmpty').hidden=models.length>0;
+  for(const m of models){const r=document.createElement('div');r.className='srow ssrow';
+    r.innerHTML='<input type="checkbox" aria-label="Show this model"'+(m.on?' checked':'')+'><b title="Select it to move or change it">'+esc(m.name)+(m===mdlSel?' ●':'')+'</b>'
+      +'<button class="b" title="Move or change it">Edit</button><button class="b" aria-label="Rename" title="Rename">✎</button><button class="b" aria-label="Delete" title="Delete">✕</button>';
+    const cb=r.querySelector('input'),nm=r.querySelector('b'),[eb,rb,db]=r.querySelectorAll('button');
+    cb.onchange=()=>{m.on=cb.checked;mdlPlace(m);if(mdlSel===m)renderMdlCard();};nm.onclick=eb.onclick=()=>{if(!m.on){m.on=true;mdlPlace(m);}mdlSelect(m);};
+    rb.onclick=()=>{const n=prompt('Name of this model',m.name);if(n&&n.trim()){m.name=n.trim().slice(0,60);renderMdlList();if(mdlSel===m)renderMdlCard();}};
+    db.onclick=()=>{if(db.dataset.sure){mdlRemove(m);return;}db.dataset.sure=1;db.textContent='Delete?';setTimeout(()=>{if(db.isConnected){delete db.dataset.sure;db.textContent='✕';}},3000);};
+    box.appendChild(r);}}
+$('tMdl').onchange=()=>{mdlPlaceAll();if(!$('tMdl').checked&&mGum)mGum.visible=false;};
+$('addMdl').onclick=()=>{if(!S)return;$('mdlIn').value='';$('mdlIn').click();};
+$('mdlIn').onchange=()=>{const f=$('mdlIn').files[0];if(f)mdlImport(f);};
+/* ---------- kept with the project ---------- */
+function b64e(a){const u=new Uint8Array(a.buffer,a.byteOffset,a.byteLength);let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s);}
+function b64d(s,T){const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new T(u.buffer);}
+function mdlSer(m){return {id:m.id,name:m.name,fmt:m.fmt,ext:m.ext,o:m.o,bb:m.bb,info:m.info,fixed:m.fixed,unit:m.unit,up:m.up,on:m.on,off:m.off,area:m.area,place:m.place,crs:m.crs,E0:m.E0,N0:m.N0,tf:m.tf,
+  parts:m.parts.map(p=>({g:p.g,c:p.c,a:p.a,pos:b64e(p.pos),idx:b64e(p.idx)}))};}
+function mdlDeser(q){if(!q||!Array.isArray(q.parts)||!q.tf)throw new Error('bad model');
+  return {id:String(q.id),name:String(q.name||'Model').slice(0,60),fmt:String(q.fmt||''),ext:q.ext,o:q.o||[0,0,0],bb:q.bb,info:q.info||{},fixed:!!q.fixed,unit:+q.unit||1,up:q.up==='y'?'y':'z',on:q.on!==false,off:Array.isArray(q.off)?q.off:[],
+    area:q.area||null,place:q.place||'',crs:q.crs,E0:+q.E0||0,N0:+q.N0||0,hist:[],tf:Object.assign({x:0,y:0,rot:0,s:1,snap:true,dz:0,zAbs:0},q.tf),
+    parts:q.parts.map(p=>({g:String(p.g||''),c:/^#[0-9a-f]{6}$/i.test(p.c)?p.c:'#cfcac0',a:+p.a||1,pos:b64d(p.pos,Float32Array),idx:b64d(p.idx,Uint32Array)}))};}
+function mdlClear(){for(const m of models)mdlDispose(m);models=[];mdlSel=null;if(mGum)mGum.visible=false;renderMdlCard();renderMdlList();}
+{const _se=serialize;serialize=function(){const d=_se();d.models=models.map(mdlSer);if(d.ui&&d.ui.ids)d.ui.ids.tMdl=$('tMdl').checked;return d;};}
+{const _op=openProject;openProject=async function(d){await _op(d);mdlClear();for(const q of (Array.isArray(d.models)?d.models:[])){try{models.push(mdlDeser(q));}catch(e){}}for(const m of models)mdlBuild(m);renderMdlList();};}
+{const _rt=resetTools;resetTools=function(){_rt();pkDrop();mdlClear();};}
+// the ground or the vertical exaggeration changed: models follow
+{const _bw=buildWorld;buildWorld=function(){_bw();mdlPlaceAll();};}
+// one card at a time on the right
+{const _roc=renderObjCard;renderObjCard=function(){_roc();if(!$('objCard').hidden&&mdlSel)mdlSelect(null);};}
+renderMdlList();
+
+/* =====================  REMOVE: existing buildings and trees by click or area, cut roads (per proposal, always restorable)  ===================== */
+let remMode='click',remCut=null,remMk=null;
+// nearest point of a line to p: distance, distance along the line, the point itself
+function projLine(p,P){let best={d:Infinity,s:0,q:P[0]},acc=0;
+  for(let i=0;i<P.length-1;i++){const a=P[i],b=P[i+1],dx=b[0]-a[0],dy=b[1]-a[1],L2=dx*dx+dy*dy,L=Math.sqrt(L2);let t=L2?((p[0]-a[0])*dx+(p[1]-a[1])*dy)/L2:0;t=Math.max(0,Math.min(1,t));
+    const q=[a[0]+dx*t,a[1]+dy*t],d=Math.hypot(p[0]-q[0],p[1]-q[1]);if(d<best.d)best={d,s:acc+L*t,q};acc+=L;}return best;}
+function lineLen(P){let L=0;for(let i=0;i<P.length-1;i++)L+=Math.hypot(P[i+1][0]-P[i][0],P[i+1][1]-P[i][1]);return L;}
+// the part of a line between two distances along it
+function subLine(P,s0,s1){const out=[];let acc=0;
+  for(let i=0;i<P.length-1;i++){const a=P[i],b=P[i+1],L=Math.hypot(b[0]-a[0],b[1]-a[1]),e=acc+L;
+    if(e>=s0&&acc<=s1&&L>0){const t0=Math.max(0,(s0-acc)/L),t1=Math.min(1,(s1-acc)/L),A=[a[0]+(b[0]-a[0])*t0,a[1]+(b[1]-a[1])*t0],B=[a[0]+(b[0]-a[0])*t1,a[1]+(b[1]-a[1])*t1];
+      if(!out.length||Math.hypot(out[out.length-1][0]-A[0],out[out.length-1][1]-A[1])>1e-6)out.push(A);out.push(B);}
+    acc=e;}return out;}
+// the roads as the proposal shows them: each cut takes a stretch out of the road it lies on
+function roadsCut(roads,cuts){if(!cuts||!cuts.length)return {roads,gone:[]};let list=roads.slice();const gone=[];
+  for(const c of cuts){let bi=-1,bd=Infinity,A,B;
+    list.forEach((r,i)=>{if(!r.p||r.p.length<2)return;const a=projLine(c.a,r.p),b=projLine(c.b,r.p),d=Math.max(a.d,b.d)+(c.c&&r.c!==c.c?2:0);if(d<bd){bd=d;bi=i;A=a;B=b;}});
+    if(bi<0||bd>20)continue;const r=list[bi],s0=Math.min(A.s,B.s),s1=Math.max(A.s,B.s),L=lineLen(r.p);
+    gone.push({id:c.id,c:r.c,p:subLine(r.p,s0,s1)});
+    const keep=[subLine(r.p,0,s0),subLine(r.p,s1,L)].filter(q=>q.length>1&&lineLen(q)>.3).map(q=>Object.assign({},r,{p:q}));list.splice(bi,1,...keep);}
+  return {roads:list,gone};}
+function remMark(p){if(remMk){remMk.parent&&remMk.parent.remove(remMk);remMk.geometry.dispose();remMk.material.dispose();remMk=null;}if(!p||!scene)return;
+  remMk=new THREE.Mesh(new THREE.SphereGeometry(Math.max(1,(S.size||S.W)/300),10,8),new THREE.MeshBasicMaterial({color:0xd0342c,depthTest:false}));remMk.renderOrder=1000;remMk.position.set(p[0],p[1],gz(p[0],p[1])+1.5);scene.add(remMk);}
+function remStart(){pkDrop();remCut=null;remMark(null);document.querySelectorAll('#dsRemOpts [data-rm]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.rm===remMode)));$('dsRemTl').hidden=remMode!=='area';
+  const done={l:'✓ Done',p:1,f:()=>setDsTool('select')};
+  if(remMode==='click'){setTool(remClick);actShow('Click an existing building or tree to remove it from this proposal. Click a red one to bring it back.',[done]);}
+  else if(remMode==='area'){pickArea('poly','Click around the area to clear: buildings'+($('dsRemT').checked?' and trees':'')+' inside it are removed from this proposal.',P=>{remArea(P);if(dsTool==='remove')remStart();},()=>{if(dsTool==='remove')setDsTool('select');});}
+  else{setTool(remRoad);actShow('Click the road where the cut starts. A red stretch is a cut: click it to bring the road back.',[done]);}}
+function remClick(p,e){const h=pickAt(e.clientX,e.clientY),pr=propOf();
+  if(h&&h.kind==='bld'){pushUndo();const i=h.i,had=pr.demo.includes(i);pr.demo=had?pr.demo.filter(x=>x!==i):pr.demo.concat(i);refresh(true);alertMsg(had?'Building brought back.':'Building removed in this proposal. Click it again to bring it back.');}
+  else if(h&&h.kind==='otree'){pushUndo();const i=h.i;pr.demoT=pr.demoT||[];const had=pr.demoT.includes(i);pr.demoT=had?pr.demoT.filter(x=>x!==i):pr.demoT.concat(i);refresh(true);alertMsg(had?'Tree brought back.':'Tree removed in this proposal.');}
+  else if(h&&h.kind==='obj')alertMsg('That is part of your proposal. Use Select to change or delete it.');
+  else alertMsg('Click on an existing building or tree.');}
+function remArea(P){const pr=propOf(),inB=[],inT=[];
+  (S.bld||[]).forEach((b,i)=>{if(pr.demo.includes(i)||!b.p||b.p.length<3)return;const c=centroid(b.p);if(ptInPoly(c[0],c[1],P))inB.push(i);});
+  if($('dsRemT').checked)(S.trees||[]).forEach((t,i)=>{if((pr.demoT||[]).includes(i))return;if(ptInPoly(t.x,t.y,P))inT.push(i);});
+  if(!inB.length&&!inT.length){alertMsg('Nothing to remove in that area.');return;}
+  pushUndo();pr.demo=pr.demo.concat(inB);if(inT.length)pr.demoT=(pr.demoT||[]).concat(inT);refresh(true);
+  alertMsg('Removed '+inB.length+' building'+(inB.length===1?'':'s')+(inT.length?' and '+inT.length+' tree'+(inT.length===1?'':'s'):'')+' in this proposal. Ctrl+Z brings them back.');}
+function remRoad(p){const pr=propOf(),view=roadsCut(S.roads||[],(propOn()||{}).roadCut);
+  if(!remCut){const mine=roadsCut(S.roads||[],pr.roadCut||[]);for(const g of mine.gone)if(g.p.length>1&&projLine(p,g.p).d<6){pushUndo();pr.roadCut=pr.roadCut.filter(c=>c.id!==g.id);refresh(true);alertMsg('Road brought back.');return;}
+    let best=null;for(const r of view.roads){if(!r.p||r.p.length<2)continue;const q=projLine(p,r.p);if(!best||q.d<best.q.d)best={r,q};}
+    if(!best||best.q.d>15){alertMsg('Click on a road, close to its middle.');return;}
+    remCut={a:best.q.q,r:best.r};remMark(best.q.q);actShow('Now click where the cut ends, on the same road.',[{l:'Cancel',f:()=>{remCut=null;remMark(null);remStart();}}]);return;}
+  const q=projLine(p,remCut.r.p);if(q.d>25){alertMsg('Click on the same road.');return;}
+  const a=remCut.a,b=q.q,len=Math.abs(q.s-projLine(a,remCut.r.p).s),r=remCut.r;remCut=null;remMark(null);
+  if(len<1){alertMsg('The two points are too close.');remStart();return;}
+  pushUndo();pr.roadCut=(pr.roadCut||[]).concat([{id:'rc'+Date.now().toString(36),a:[+a[0].toFixed(2),+a[1].toFixed(2)],b:[+b[0].toFixed(2),+b[1].toFixed(2)],c:r.c||'',name:r.name||'',len:Math.round(len)}]);
+  refresh(true);alertMsg('Cut '+fmt(len)+' m of '+(r.name?'“'+r.name+'”':'the road')+' in this proposal.');remStart();}
+document.querySelectorAll('#dsRemOpts [data-rm]').forEach(b=>b.onclick=()=>{remMode=b.dataset.rm;if(dsTool==='remove')remStart();});
+$('dsRemT').onchange=()=>{if(dsTool==='remove'&&remMode==='area')remStart();};
+{const _st=setDsTool;setDsTool=function(t){pkDrop();remCut=null;remMark(null);$('dsRemOpts').hidden=t!=='remove';if(t!=='remove'){_st(t);return;}
+  _st('select');dsTool='remove';document.querySelectorAll('#dsTools [data-t]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.t==='remove')));
+  if(typeof gum!=='undefined'&&gum)gum.visible=false;if(sel){sel=null;renderObjCard();selDraw();}if(mdlSel)mdlSelect(null);
+  if(propView==='proposed'){setPropView('both');alertMsg('Compare view: what you remove shows in red.');}remStart();};}
+{const _xe=exitEdit;exitEdit=function(){pkDrop();remCut=null;remMark(null);$('dsRemOpts').hidden=true;_xe();};}
+addEventListener('keydown',e=>{if(e.key==='Escape'&&remCut){remCut=null;remMark(null);}});
+// kept with each proposal and its undo
+{const _sp=snapP;snapP=function(){const s=_sp();if(s==null)return s;const d=JSON.parse(s);d.roadCut=curProp().roadCut||[];return JSON.stringify(d);};}
+{const _rp=restoreP;restoreP=function(s){const p=curProp();if(p){const d=JSON.parse(s);p.roadCut=d.roadCut||[];}_rp(s);};}
+{const _po=propOn;propOn=function(){const p=_po();if(!p)return p;const others=props.filter((q,i)=>i!==propCur&&q.show&&q.roadCut&&q.roadCut.length);if(!others.length)return p;
+  return Object.assign({},p,{roadCut:(p.roadCut||[]).concat(...others.map(q=>q.roadCut))});};}
+// draw: the proposal's roads without the cut stretches; Compare shows them in red
+{const _bw=buildWorld;buildWorld=function(){const p=S&&typeof propOn==='function'?propOn():null,cuts=p&&p.roadCut;if(!cuts||!cuts.length){_bw();return;}
+  const keep=S.roads,R=roadsCut(keep,cuts);S.roads=R.roads;try{_bw();}finally{S.roads=keep;}
+  if(propView==='both'&&R.gone.length&&world){const a=new Acc(),col=C('#d0342c'),RW={main:7,street:5,path:2.2};
+    for(const g of R.gone){const w=(RW[g.c]||5)/2;for(let i=0;i<g.p.length-1;i++){const A=g.p[i],B=g.p[i+1],dx=B[0]-A[0],dy=B[1]-A[1],l=Math.hypot(dx,dy)||1,n=Math.max(1,Math.ceil(l/4));
+      for(let s=0;s<n;s++){const a0=[A[0]+dx*s/n,A[1]+dy*s/n],b0=[A[0]+dx*(s+1)/n,A[1]+dy*(s+1)/n],nx=-dy/l*w,ny=dx/l*w,za=gz(a0[0],a0[1])+.7,zb=gz(b0[0],b0[1])+.7;
+        a.quad([a0[0]+nx,a0[1]+ny,za],[a0[0]-nx,a0[1]-ny,za],[b0[0]-nx,b0[1]-ny,zb],[b0[0]+nx,b0[1]+ny,zb],col);}}}
+    if(a.p.length){const m=a.mesh(new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.55,side:THREE.DoubleSide,depthWrite:false}));m.name='roadcut';m.visible=$('tRoad').checked;world.add(m);}}};}
+{const _er=exRoadLines;exRoadLines=function(){const p=propOn(),cuts=p&&p.roadCut;if(!cuts||!cuts.length)return _er();const keep=S.roads;S.roads=roadsCut(keep,cuts).roads;try{return _er();}finally{S.roads=keep;}};}
+// summary and the changes list
+{const _ps=propSum;propSum=function(){_ps();const p=curProp(),el=$('prSum'),n=p&&p.roadCut?p.roadCut.length:0;if(!el||!n)return;const t=n+' road cut'+(n>1?'s':'');el.textContent=el.textContent==='Empty proposal.'?t:el.textContent+' · '+t;};}
+{const _rc=renderChanges;renderChanges=function(){_rc();const box=$('chList'),p=curProp();if(!box||!p||!p.roadCut||!p.roadCut.length)return;
+  if(box.children.length===1&&box.firstElementChild.classList.contains('note'))box.innerHTML='';
+  const hd=document.createElement('div');hd.className='chh';hd.textContent='Road cuts ('+p.roadCut.length+')';box.appendChild(hd);
+  for(const c of p.roadCut){const r=document.createElement('div');r.className='chr';r.innerHTML='<i style="background:#d0342c"></i><span>'+(c.name?esc(c.name):'Road')+' · '+fmt(c.len||0)+' m cut</span><button class="b" aria-label="Bring back" title="Bring the road back">↺</button>';
+    r.querySelector('button').onclick=()=>{pushUndo();p.roadCut=p.roadCut.filter(x=>x.id!==c.id);refresh(true);};box.appendChild(r);}};}
 
 </script>
 </body>
