@@ -198,6 +198,12 @@ body.marking #stage canvas{cursor:crosshair}body.oversun #stage canvas{cursor:gr
 .hps .warn{color:#b8860b;font-weight:600}.hps .bad{color:var(--err);font-weight:600}
 @media (min-width:1000px){.dsbar,.actbar{left:calc(50% + 172px);max-width:calc(100% - 370px)}}
 @media (max-width:600px){.dst{display:none}.dsbar{gap:4px 6px;padding:5px}.dsbar button.b{padding:4px 6px;font-size:12px}.actbar{font-size:12.5px;padding:8px 10px}#objCard,#mdlCard{top:auto;bottom:calc(78px + env(safe-area-inset-bottom,0px));max-height:34vh}}
+#shCard{top:calc(12px + env(safe-area-inset-top,0px));right:max(12px,env(safe-area-inset-right,0px));width:min(420px,calc(100% - 24px));max-height:86vh}
+#vNew{top:calc(12px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);padding:8px 10px;gap:8px;align-items:center;max-width:calc(100% - 24px);font-size:13px}#vNew:not([hidden]){display:flex}
+#vHead{display:grid;gap:4px;padding:2px 0 8px;border-bottom:1px solid var(--line);margin-bottom:4px}#vHead .vby{font-weight:600}#vHead a{color:var(--accent)}
+.vonly{display:none}body.vmode .vonly{display:block}
+body.vmode .vhide,body.vmode #updBox,body.vmode #osmWarn,body.vmode #secSave,body.vmode #viewSave,body.vmode #dsStart,body.vmode #chToggle,body.vmode #ssList .b[aria-label],body.vmode #viewList .b[aria-label],body.vmode #mdList .b{display:none!important}
+body.vmode #mdList b{cursor:default}
 </style>
 </head>
 <body>
@@ -219,7 +225,7 @@ body.marking #stage canvas{cursor:crosshair}body.oversun #stage canvas{cursor:gr
     <button class="fbbtn" id="fbOpen2" type="button" style="justify-self:start"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg> Send feedback</button>
     <div class="grp" id="savedBox"><div class="gl">Your saved projects</div><div class="ovl" id="savedList"></div>
       <button class="b" id="openFile">Open a project file…</button>
-      <button class="b" id="fsOpen0">Open from my projects folder…</button><div class="note" id="fsMsg0"></div><div class="ovl" id="fsList0"></div><input type="file" id="projIn" accept=".json,application/json" hidden></div>
+      <button class="b" id="fsOpen0">Open from my projects folder…</button><div class="note" id="fsMsg0"></div><div class="ovl" id="fsList0"></div><input type="file" id="projIn" accept=".json,application/json,.html,text/html" hidden></div>
     <div class="note">Data: terrain from AWS Terrain Tiles, buildings and roads from OpenStreetMap, wind from Open-Meteo (ERA5). Everything is fetched live for the place you choose; nothing you upload leaves your browser.</div>
   </div>
 </section>
@@ -232,15 +238,16 @@ body.marking #stage canvas{cursor:crosshair}body.oversun #stage canvas{cursor:gr
     <button class="b" id="collapse" aria-label="Collapse panel" style="height:28px;width:28px;padding:0">–</button>
   </div>
   <div class="pb">
+    <div id="vHead" hidden><div class="vby" id="vBy"></div><div class="note" id="vDesc"></div><div class="note" id="vVer"></div><div class="note">View only: turn and zoom the model, switch layers and proposals, open saved sections, and use sun, wind, rain, slope and sections. Nothing you do here changes the project.</div><div class="note" id="vOnline" hidden></div></div>
     <div class="grp"><div class="gl">Project<span class="qm" tabindex="0" role="button" aria-label="What is this?">?<span class="tip" role="tooltip">Save everything you did here (site, plans, AI layers, sections, areas, sun settings, saved views) in this browser, or as a file you can open on another computer or send to a teammate. Screenshot saves the model as a picture, without the panels. New project starts an empty project, on the same site or a new one.</span></span></div>
-      <input id="projName" class="dt" placeholder="Project name">
-      <div class="seg three"><button class="b primary" id="projSave">Save</button><button class="b" id="projFile">Save as file</button><button class="b" id="newSite">New project</button></div>
-      <div class="note" id="projMsg">Not saved yet.</div>
-      <div class="seg two"><button class="b" id="fsSave" title="Save into your projects folder (e.g. inside OneDrive or Google Drive)">Save to folder</button><button class="b" id="fsPick" title="Choose the folder your projects are kept in">Projects folder…</button></div>
-      <div class="note" id="fsMsg"></div><div class="ovl" id="fsList"></div>
+      <input id="projName" class="dt vhide" placeholder="Project name">
+      <div class="seg three vhide"><button class="b primary" id="projSave">Save</button><button class="b" id="projFile">Save as file</button><button class="b" id="newSite">New project</button></div>
+      <div class="note vhide" id="projMsg">Not saved yet.</div>
+      <div class="seg two vhide"><button class="b" id="fsSave" title="Save into your projects folder (e.g. inside OneDrive or Google Drive)">Save to folder</button><button class="b" id="fsPick" title="Choose the folder your projects are kept in">Projects folder…</button></div>
+      <div class="note vhide" id="fsMsg"></div><div class="ovl vhide" id="fsList"></div>
       <div class="seg three"><button class="b" id="resetView">Reset view</button><button class="b" id="shotBtn">Screenshot</button><button class="b" id="recBtn" aria-pressed="false" title="Record a video of the model view: rain, wind, sun and shadows, camera moves">&#9679; Record</button></div><div class="note" id="recMsg"></div></div>
-    <div class="grp"><div class="gl">Export<span class="qm" tabindex="0" role="button" aria-label="What is this?">?<span class="tip" role="tooltip">Save the model as files for Rhino, SketchUp, Revit, AutoCAD / Civil 3D, ArcGIS / QGIS, Blender or a 3D printer, placed in the coordinate system you choose so it sits on your other drawings.</span></span></div>
-      <button class="b" id="exOpen">Export the model…</button></div>
+    <div class="grp vhide"><div class="gl">Export<span class="qm" tabindex="0" role="button" aria-label="What is this?">?<span class="tip" role="tooltip">Save the model as files for Rhino, SketchUp, Revit, AutoCAD / Civil 3D, ArcGIS / QGIS, Blender or a 3D printer, placed in the coordinate system you choose so it sits on your other drawings. Share a view-only page makes a link that anyone can open to look at the model, layers, proposals and saved sections and use sun, rain, slope and sections, without changing anything; Update puts your latest changes on the same link. Or download it as one file that works without internet.</span></span></div>
+      <button class="b" id="exOpen">Export the model…</button><button class="b" id="shOpen">Share a view-only page…</button></div>
     <div class="grp"><div class="gl">Saved views<span class="qm" tabindex="0" role="button" aria-label="What is this?">?<span class="tip" role="tooltip">Turn and zoom the model to a view you like, then press "Save this view". Click a saved view to jump straight back to it. Views are kept with the project.</span></span></div>
       <button class="b" id="viewSave">Save this view</button><div class="ovl" id="viewList"></div></div>
     <div class="grp"><div class="gl">View from<span class="qm" tabindex="0" role="button" aria-label="What is this?">?<span class="tip" role="tooltip">Look at the model from one of four corners. Drag to turn it, right-drag to move it, scroll to zoom.</span></span></div>
@@ -260,9 +267,9 @@ body.marking #stage canvas{cursor:crosshair}body.oversun #stage canvas{cursor:gr
       </div><div class="note" id="soilInfo" hidden></div>
       <div class="sshd">Saved sections</div><div class="note" id="ssEmpty">None yet. Draw a section and press Save in its window.</div><div class="ovl" id="ssList"></div>
       <div class="sshd">3D models</div><div class="note" id="mdEmpty">None yet. Add one under “Your plans, schemes &amp; sections”.</div><div class="ovl" id="mdList"></div>
-      <div class="sshd">Buildings &amp; roads (OpenStreetMap)</div><div class="note" id="osmNote"></div><button class="b" id="osmReload">Load buildings &amp; roads again</button></div>
+      <div class="sshd vhide">Buildings &amp; roads (OpenStreetMap)</div><div class="note vhide" id="osmNote"></div><button class="b vhide" id="osmReload">Load buildings &amp; roads again</button></div>
 
-    <div class="grp"><div class="gl">Your plans, schemes &amp; sections<span class="qm" tabindex="0" role="button" aria-label="What is this?">?<span class="tip" role="tooltip">Upload an image or PDF. A plan or scheme lies on the ground: line it up with "Align 2 points" (two points on the image, then the same two on the model) or the sliders. A section stands up along a line you draw. A DXF file drawn in real coordinates is placed exactly where it belongs: choose its coordinate system and units, and each of its layers can be turned on and off. A 3D model (Rhino, IFC from Revit, glTF, OBJ, DAE, FBX) stands on the ground at its real size: click a point, give its coordinates, or mark an area and it goes to the middle, turned along the long side. Its arrows move, turn and raise it at any time.</span></span></div>
+    <div class="grp vhide"><div class="gl">Your plans, schemes &amp; sections<span class="qm" tabindex="0" role="button" aria-label="What is this?">?<span class="tip" role="tooltip">Upload an image or PDF. A plan or scheme lies on the ground: line it up with "Align 2 points" (two points on the image, then the same two on the model) or the sliders. A section stands up along a line you draw. A DXF file drawn in real coordinates is placed exactly where it belongs: choose its coordinate system and units, and each of its layers can be turned on and off. A 3D model (Rhino, IFC from Revit, glTF, OBJ, DAE, FBX) stands on the ground at its real size: click a point, give its coordinates, or mark an area and it goes to the middle, turned along the long side. Its arrows move, turn and raise it at any time.</span></span></div>
       <div class="seg three"><button class="b" id="addPlan">+ Plan</button><button class="b" id="addScheme">+ Scheme</button><button class="b" id="addSection">+ Section</button></div>
       <input type="file" id="fileIn" accept="image/*,.pdf" hidden>
       <button class="b" id="addDxf">+ DXF drawing (placed by its coordinates)</button><input type="file" id="dxfIn" accept=".dxf" hidden>
@@ -274,12 +281,12 @@ body.marking #stage canvas{cursor:crosshair}body.oversun #stage canvas{cursor:gr
     <div class="grp"><div class="gl">Design: proposals<span class="qm" tabindex="0" role="button" aria-label="What is this?">?<span class="tip" role="tooltip">Draw and change things on the site without touching the existing model. Your changes go into a proposal: trace buildings, green areas, paths, water, plazas and trees on top of your plan, pick a colour from a scheme to turn whole areas into objects, or turn DXF layers into objects. Click any object to change its height, size, colour or position. Existing / Proposed / Compare switches between the site as it is and your design.</span></span></div>
       <div class="note">The existing site (terrain, soil, buildings) never changes. Everything you draw goes into a proposal, so you can always compare.</div>
       <div class="row"><select id="prSel" class="dt" aria-label="Proposal you edit"></select></div><div id="prShow" style="display:grid;gap:2px"></div>
-      <div class="seg"><button class="b" id="prNew" title="A new empty proposal">+ New</button><button class="b" id="prDup" title="Copy this proposal">Copy</button><button class="b" id="prRen">Rename</button><button class="b" id="prDel" aria-label="Delete this proposal">✕</button></div>
+      <div class="seg vhide"><button class="b" id="prNew" title="A new empty proposal">+ New</button><button class="b" id="prDup" title="Copy this proposal">Copy</button><button class="b" id="prRen">Rename</button><button class="b" id="prDel" aria-label="Delete this proposal">✕</button></div>
       <div class="seg three" id="prView" role="group" aria-label="Show"><button class="b" data-v="existing">Existing</button><button class="b" data-v="proposed" aria-pressed="true">Proposed</button><button class="b" data-v="both">Compare</button></div>
       <button class="b primary" id="dsStart">✏ Start editing</button>
       <div class="note" id="prSum"></div><div class="ovl" id="prTerr"></div><button class="b" id="chToggle">Show the changes list</button></div>
 
-    <div class="grp"><div class="gl">AI helper (any AI: ChatGPT, Gemini, Claude…)<span class="qm" tabindex="0" role="button" aria-label="What is this?">?<span class="tip" role="tooltip">Works with any AI chat. Copy the prompt (and the image), paste them into your AI, then paste its answer back here. The app draws the areas, paths and buildings it describes on the model.</span></span></div>
+    <div class="grp vhide"><div class="gl">AI helper (any AI: ChatGPT, Gemini, Claude…)<span class="qm" tabindex="0" role="button" aria-label="What is this?">?<span class="tip" role="tooltip">Works with any AI chat. Copy the prompt (and the image), paste them into your AI, then paste its answer back here. The app draws the areas, paths and buildings it describes on the model.</span></span></div>
       <button class="b" id="aiOpen">Open AI helper</button>
       <div class="note">Copy a ready-made prompt, paste it with your image into your own AI, then paste its answer back. The app draws the result on the model.</div></div>
 
@@ -299,7 +306,7 @@ body.marking #stage canvas{cursor:crosshair}body.oversun #stage canvas{cursor:gr
     <div class="grp"><div class="gl">Section<span class="qm" tabindex="0" role="button" aria-label="What is this?">?<span class="tip" role="tooltip">Cut a section through the ground and buildings. 2 points: click a start point A and an end point A′. Polyline: click as many points as you need along a route (a stream, a path, a road), then press Finish or double-click; the section unfolds along the whole route, with a thin line and a letter at every bend. When Soil types is on, the section shows the soil along the line as a thick coloured band under the ground, with a key. Save it as PNG or SVG. Save keeps the section by name; it comes back with the project and shows in Layers › Saved sections. – folds the window to a small bar so you can look at the model; click the bar to open it again.</span></span></div>
       <div class="seg two" id="secMode" role="group" aria-label="Section type"><button class="b" data-sm="line" aria-pressed="true">2 points</button><button class="b" data-sm="poly">Polyline</button></div>
       <div class="seg three"><button class="b" id="secBtn">Draw a section</button><button class="b" id="secFinish" disabled>Finish</button><button class="b" id="secClear">Clear</button></div>
-      <div class="note" id="secNote">Click a start point A, then an end point A′.</div></div>
+      <div class="note" id="secNote">Click a start point A, then an end point A′.</div><div class="note vonly">To measure a distance, draw a section: its window shows the length of the line.</div></div>
 
     <div class="grp"><div class="gl">Area<span class="qm" tabindex="0" role="button" aria-label="What is this?">?<span class="tip" role="tooltip">Draw an area to get its size, perimeter, slope (arrows and colour zones), buildings and roads inside, what OpenStreetMap maps there, and links to Google Maps.</span></span></div>
       <button class="b" id="arBtn">Draw an area</button>
@@ -327,6 +334,31 @@ body.marking #stage canvas{cursor:crosshair}body.oversun #stage canvas{cursor:gr
   </div>
   <div class="cardb" id="arBody"></div>
 </div>
+<div class="card" id="shCard" hidden>
+  <div class="sech"><b>Share a view-only page</b><span style="margin-left:auto"></span><button class="b" id="shClose" aria-label="Close sharing">✕</button></div>
+  <div class="cardb">
+    <div class="note">People with the page can turn the model, switch layers and proposals, open saved sections, and use sun, wind, rain, slope and sections. They cannot change anything.</div>
+    <div class="arh">1 · Page header</div>
+    <input id="shName" class="dt" placeholder="Project name" maxlength="200" aria-label="Project name">
+    <input id="shAuthor" class="dt" placeholder="Author (your name)" maxlength="200" aria-label="Author">
+    <textarea id="shDesc" class="dt" rows="3" placeholder="Short description" maxlength="2000" aria-label="Description"></textarea>
+    <div class="arh">2 · A link that stays the same</div>
+    <div id="shInBox" style="display:grid;gap:6px"><div class="note">Sign in with your email to publish. You get a sign-in link by email; no password.</div>
+      <div class="row"><input id="shEmail" class="dt" type="email" placeholder="you@example.com" autocomplete="email" aria-label="Your email"><button class="b" id="shSend">Email me a link</button></div></div>
+    <div id="shOutBox" class="row" hidden><span class="note" id="shWho" style="flex:1"></span><button class="b" id="shOut">Sign out</button></div>
+    <div class="note" id="shAuthMsg" role="status"></div>
+    <button class="b primary" id="shPub">Publish</button>
+    <div class="note" id="shVer"></div>
+    <div class="row" id="shLinkRow" hidden><input id="shLink" class="dt" readonly aria-label="Link to the page"><button class="b" id="shCopy">Copy</button><button class="b" id="shGo">Open</button></div>
+    <div class="note" id="shPubMsg" role="status"></div>
+    <div class="note">The page loads the aerial photo live. Update puts your latest changes on the same link; people who have the page open see a note that a newer version is out.</div>
+    <div class="arh">3 · One file, works without internet</div>
+    <button class="b" id="shDl">Download the page (.html)</button>
+    <div class="note" id="shDlMsg" role="status"></div>
+    <div class="note">Everything is inside it, aerial photo and terrain too, so it is larger. To keep working on it, open it here with "Open a project file".</div>
+  </div>
+</div>
+<div class="card" id="vNew" hidden role="status"><span id="vNewT">A newer version of this page was published.</span><button class="b primary" id="vNewGo">Show it</button><button class="b" id="vNewX" aria-label="Hide this message">✕</button></div>
 <div class="card" id="exCard" hidden>
   <div class="sech"><b>Export</b><span style="margin-left:auto"></span><button class="b" id="exClose" aria-label="Close export">✕</button></div>
   <div class="cardb">
@@ -1377,7 +1409,7 @@ $('fbOpen').onclick=fbOpen;$('fbOpen2').onclick=fbOpen;
 
 /* =====================  UPDATE NOTICE  ===================== */
 // every published version carries its number here and in version.json next to the page; when they differ, offer the update
-const APP_VERSION='2026.12.18.3';let updSeen=null,updLaterUntil=0;
+const APP_VERSION='2026.12.18.4';let updSeen=null,updLaterUntil=0;
 async function checkUpdate(){if(!/^https?:/.test(location.protocol))return;if(!S&&$('picker').hidden){setTimeout(checkUpdate,15000);return;}
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=await r.json();
     if(!v.version||v.version<=APP_VERSION||(updSeen===v.version&&Date.now()<updLaterUntil))return;
@@ -3395,6 +3427,168 @@ function recStop(){if(!rec)return;const r=rec;rec=null;try{r.mr.state!=='inactiv
 $('recBtn').onclick=()=>rec?recStop():recStart();$('recStop').onclick=recStop;
 {const _pl=placeLabels;placeLabels=function(){_pl.apply(this,arguments);if(rec)recFrame();};}
 {const _rt=resetTools;resetTools=function(){recStop();_rt();};}
+
+/* =====================  SHARE A VIEW-ONLY PAGE: a link that stays the same (Supabase) and one offline file  ===================== */
+const SB_URL='https://ntcshqbtbjctemxrbyeh.supabase.co',SB_KEY='sb_publishable_4Bpx9NeYdXX50fgprIiQkw_NaYVeBOa',SB_BUCKET='projects',SH_MAX=15*1024*1024;
+const SB_JS='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js';
+const AER_URL=(z,x,y)=>'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/'+z+'/'+y+'/'+x;
+let VIEW=null;   // view-only page: {slug, version, at, embedded, head}
+const shBlank=()=>({author:'',desc:'',slug:null,owner:null,ver:null,at:null});
+let shInfo=shBlank();   // header text and the page link, kept with the project
+let sbc=null;
+async function sbClient(){if(sbc)return sbc;await exLoad(SB_JS);if(!window.supabase||!window.supabase.createClient)throw new Error('the sign-in service did not load');
+  sbc=window.supabase.createClient(SB_URL,SB_KEY,{auth:{flowType:'implicit',persistSession:true,detectSessionInUrl:true,autoRefreshToken:true,storageKey:'smb-auth'}});return sbc;}
+async function sbUser(){const c=await sbClient();const r=await c.auth.getSession();return r&&r.data&&r.data.session?r.data.session.user:null;}
+function shSlug(){const a='abcdefghijkmnpqrstuvwxyz23456789',r=crypto.getRandomValues(new Uint8Array(12));return Array.from(r,v=>a[v%32]).join('');}
+const shLink=slug=>location.origin+location.pathname+'?view='+slug;
+const shMB=n=>(n/1048576).toFixed(n<1048576?2:1)+' MB';
+async function shGzip(str){if(typeof CompressionStream==='undefined')return null;return await new Response(new Blob([str]).stream().pipeThrough(new CompressionStream('gzip'))).blob();}
+async function shGunzip(res){return await new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).text();}
+// the light copy for the link: no aerial photo inside (the page loads it live, like the app does)
+function shLight(d){return Object.assign({},d,{aer:null,aerLive:!!d.aer});}
+
+/* ---------- the Share card (Export › Share a view-only page) ---------- */
+function shSync(u){const has=!!shInfo.slug,other=has&&u&&shInfo.owner&&u.id!==shInfo.owner;
+  $('shLinkRow').hidden=!has;if(has)$('shLink').value=shLink(shInfo.slug);
+  $('shPub').textContent=!has||other?(other?'Publish as a new page':'Publish'):'Update the page';
+  $('shVer').textContent=has?'Online: version '+(shInfo.ver||1)+(shInfo.at?' · '+new Date(shInfo.at).toLocaleString([], {dateStyle:'medium',timeStyle:'short'}):''):'Not published yet.';}
+async function shAuthSync(){let u=null;$('shAuthMsg').textContent='';
+  try{u=await sbUser();}catch(e){$('shAuthMsg').textContent='Could not reach the sign-in service ('+(e.message||e)+'). Check the internet connection and try again.';}
+  $('shInBox').hidden=!!u;$('shOutBox').hidden=!u;if(u)$('shWho').textContent='Signed in as '+(u.email||'you')+'.';shSync(u);return u;}
+function shOpen(){if(!S)return;$('shCard').hidden=false;$('exCard').hidden=true;
+  $('shName').value=$('projName').value.trim()||S.name;$('shAuthor').value=shInfo.author||'';$('shDesc').value=shInfo.desc||'';$('shPubMsg').textContent='';$('shDlMsg').textContent='';shSync();shAuthSync();}
+$('shOpen').onclick=shOpen;$('shClose').onclick=()=>{$('shCard').hidden=true;};
+$('shName').oninput=()=>{$('projName').value=$('shName').value;};
+$('shAuthor').oninput=()=>{shInfo.author=$('shAuthor').value.slice(0,200);};
+$('shDesc').oninput=()=>{shInfo.desc=$('shDesc').value.slice(0,2000);};
+$('shCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('shLink').value);$('shCopy').textContent='Copied ✓';}catch(e){$('shLink').select();$('shCopy').textContent='Press Ctrl+C';}setTimeout(()=>{$('shCopy').textContent='Copy';},1600);};
+$('shGo').onclick=()=>{if(shInfo.slug)window.open(shLink(shInfo.slug),'_blank','noopener');};
+$('shSend').onclick=async()=>{const em=$('shEmail').value.trim(),msg=t=>{$('shAuthMsg').textContent=t;};
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){msg('Enter your email address.');$('shEmail').focus();return;}
+  $('shSend').disabled=true;msg('Sending…');
+  try{if(!projId)projId='p'+Date.now();await $('projSave').onclick();localStorage.setItem('smb_pubPending',projId);   // the project waits in this browser while you open the email
+    const c=await sbClient(),r=await c.auth.signInWithOtp({email:em,options:{emailRedirectTo:location.origin+location.pathname+'?pub=1',shouldCreateUser:true}});
+    if(r.error)throw r.error;msg('Sent to '+em+'. Open the email on this computer and press its link: the app opens again with this project, signed in. (The project is saved in this browser.)');}
+  catch(e){msg('Could not send the sign-in email: '+(e.message||e)+(/rate|limit|seconds/i.test(e.message||'')?' Wait a while and try again.':''));}
+  $('shSend').disabled=false;};
+$('shOut').onclick=async()=>{try{const c=await sbClient();await c.auth.signOut();}catch(e){}shAuthSync();};
+async function shPublish(){if(!S)return;const msg=t=>{$('shPubMsg').textContent=t;},btn=$('shPub');let u=null;
+  try{u=await sbUser();}catch(e){msg('Could not reach the sharing service ('+(e.message||e)+').');return;}
+  if(!u){msg('Sign in first: enter your email above and open the link it sends.');$('shEmail').focus();return;}
+  btn.disabled=true;let path=null,c=null;
+  try{msg('Preparing the project…');
+    if($('shName').value.trim())$('projName').value=$('shName').value.trim();
+    const d=serialize(),json=JSON.stringify(shLight(d)),gz=await shGzip(json),body=gz||new Blob([json],{type:'application/json'});
+    if(body.size>SH_MAX)throw new Error('the project is '+shMB(body.size)+' and a page can hold 15 MB. Plans and 3D models take the most room.');
+    c=await sbClient();let row=null;
+    if(shInfo.slug&&shInfo.owner===u.id){const r=await c.from('published').select('slug,version,path,owner').eq('slug',shInfo.slug).maybeSingle();if(r.error)throw r.error;if(r.data&&r.data.owner===u.id)row=r.data;}
+    const slug=row?row.slug:shSlug(),ver=row?row.version+1:1,oldPath=row&&row.path;path=u.id+'/'+slug+'/'+ver+(gz?'.json.gz':'.json');
+    msg((row?'Uploading version '+ver:'Uploading')+' ('+shMB(body.size)+')…');
+    const up=await c.storage.from(SB_BUCKET).upload(path,body,{contentType:gz?'application/gzip':'application/json',upsert:false,cacheControl:'31536000'});
+    if(up.error)throw up.error;
+    const meta={name:(d.name||S.name).slice(0,200),author:(shInfo.author||'').slice(0,200),description:(shInfo.desc||'').slice(0,2000),path,version:ver,size_bytes:body.size,app_version:APP_VERSION};
+    const q=row?await c.from('published').update(meta).eq('slug',slug).select('version,updated_at').single()
+               :await c.from('published').insert(Object.assign({slug},meta)).select('version,updated_at').single();
+    if(q.error)throw q.error;path=null;
+    if(oldPath&&oldPath!==meta.path)c.storage.from(SB_BUCKET).remove([oldPath]).catch(()=>{});   // the old version's file, no longer used
+    Object.assign(shInfo,{slug,owner:u.id,ver:q.data.version,at:q.data.updated_at});
+    await $('projSave').onclick();   // keep the link with the project, so Update finds it next time
+    shSync(u);msg((row?'Updated to version '+q.data.version:'Published')+'. Anyone with the link sees it now. The project is also saved in this browser.');}
+  catch(e){if(path&&c)c.storage.from(SB_BUCKET).remove([path]).catch(()=>{});msg('Could not publish: '+(e.message||e));}
+  btn.disabled=false;}
+$('shPub').onclick=shPublish;
+
+/* ---------- download: one page with everything inside (aerial photo, terrain), works without internet ---------- */
+const SH_EMB='<script type="application/json" id="'+'smbEmbed">';   // written in two parts so this line never looks like a page's project
+const SH_LIBS=[['https://unpkg.com/leaflet@1.9.4/dist/leaflet.js','js'],['https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js','js'],
+  ['https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js','js'],['https://unpkg.com/leaflet@1.9.4/dist/leaflet.css','css'],['https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js','drop']];
+async function shBuildHtml(d){let html=await (await fetch(location.pathname,{cache:'no-cache'})).text();const miss=[];
+  html=html.replace(/<script type="application\/json" id="smbEmbed">[\s\S]*?<\/script>\n?/,'');
+  for(const [url,kind] of SH_LIBS){const tag=kind==='css'?'<link rel="stylesheet" href="'+url+'">':'<script src="'+url+'"><\/script>';if(!html.includes(tag))continue;
+    if(kind==='drop'){html=html.replace(tag,()=>'');continue;}   // the PDF reader is only for uploading plans
+    try{const r=await fetch(url);if(!r.ok)throw 0;const t=await r.text();
+      html=html.replace(tag,()=>kind==='css'?'<style>'+t.replace(/<\/style/gi,'<\\/style')+'</style>':'<script>'+t.replace(/<\/script/gi,'<\\/script')+'<\/script>');}
+    catch(e){miss.push(url.split('/').pop());}}
+  const emb=JSON.stringify(d).replace(/</g,'\\u003c');   // safe inside a script element
+  html=html.replace('</head>',()=>SH_EMB+emb+'<\/script>\n</head>');
+  return {html,miss};}
+async function shDownload(){if(!S)return;const msg=t=>{$('shDlMsg').textContent=t;};$('shDl').disabled=true;msg('Building the file…');
+  try{if($('shName').value.trim())$('projName').value=$('shName').value.trim();
+    const d=serialize();d.share=Object.assign({},d.share,{url:shInfo.slug?shLink(shInfo.slug):null});
+    const {html,miss}=await shBuildHtml(d),b=new Blob([html],{type:'text/html'});
+    saveBlob(((d.name||'site').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-')||'site')+'-view.html',b);
+    msg('Saved ('+shMB(b.size)+'). It opens in any browser, also without internet. To change it, open it here with "Open a project file".'+(miss.length?' Without internet it still needs: '+miss.join(', ')+'.':''));}
+  catch(e){msg('Could not build the file: '+(e.message||e));}
+  $('shDl').disabled=false;}
+$('shDl').onclick=shDownload;
+// a downloaded page opens back in the app for editing
+{const _pc=$('projIn').onchange;$('projIn').onchange=async e=>{const f=e.target.files&&e.target.files[0];
+  if(!f||!/\.html?$/i.test(f.name))return _pc(e);
+  try{const d=shFromHtml(await f.text());await openProject(d);}catch(err){$('sRes').innerHTML='<div class="note">That file could not be opened: '+esc(err.message)+'</div>';}};}
+function shFromHtml(t){const m=t.match(/<script type="application\/json" id="smbEmbed">([\s\S]*?)<\/script>/);if(!m)throw new Error('this page has no project inside');
+  const d=JSON.parse(m[1]);if(!d||d.app!=='site-model-builder')throw new Error('not a Site Model Builder project');return d;}
+
+/* ---------- the share settings travel with the project ---------- */
+{const _se=serialize;serialize=function(){const d=_se();d.share={author:shInfo.author||'',desc:shInfo.desc||'',slug:shInfo.slug,owner:shInfo.owner,ver:shInfo.ver,at:shInfo.at};return d;};}
+{const _op=openProject;openProject=async function(d){const r=await _op.apply(this,arguments);const s=d&&d.share||{};
+  shInfo={author:String(s.author||'').slice(0,200),desc:String(s.desc||'').slice(0,2000),slug:/^[a-z0-9]{10,32}$/.test(s.slug||'')?s.slug:null,owner:s.owner||null,ver:s.ver||null,at:s.at||null};return r;};}
+{const _rt=resetTools;resetTools=function(){_rt.apply(this,arguments);shInfo=shBlank();if($('shCard'))$('shCard').hidden=true;};}
+
+/* ---------- coming back from the sign-in email ---------- */
+async function shBack(){const h=location.hash||'',q=new URLSearchParams(location.search);
+  if(VIEW||!(/access_token=|error_description=/.test(h)||q.get('pub')==='1'))return;
+  const err=new URLSearchParams(h.replace(/^#/,'')).get('error_description');let u=null;
+  try{u=await sbUser();}catch(e){}
+  history.replaceState(null,'',location.pathname);   // take the sign-in details out of the address
+  const pid=localStorage.getItem('smb_pubPending');
+  if(pid){let d=null;try{d=await idbDo('readonly',st=>st.get(pid));}catch(e){}if(d){localStorage.removeItem('smb_pubPending');await openProject(d);}}
+  const m=err?'The sign-in link did not work ('+err+'). Send a new one.':u?'Signed in as '+(u.email||'you')+'. Press '+(shInfo.slug?'Update the page':'Publish')+' to put the page online.':'Sign-in did not finish. Send a new link.';
+  if(S){shOpen();$('shPubMsg').textContent=m;}else $('sRes').innerHTML='<div class="note">'+esc(m)+'</div>';}
+
+/* =====================  VIEW-ONLY PAGE: ?view=<link id>, or a downloaded page with the project inside  ===================== */
+async function viewRow(slug,cols){const r=await fetch(SB_URL+'/rest/v1/published?slug=eq.'+encodeURIComponent(slug)+'&select='+cols,{headers:{apikey:SB_KEY,Accept:'application/json'},cache:'no-store'});
+  if(!r.ok)throw new Error('the sharing service answered '+r.status);const a=await r.json();return a&&a[0]||null;}
+const vDate=t=>t?new Date(t).toLocaleString([], {dateStyle:'medium',timeStyle:'short'}):'';
+function viewHead(){const h=VIEW.head||{};document.title=(h.name||'Site model')+' · view only';
+  const eb=document.querySelector('#ph .eyebrow');if(eb)eb.textContent='View only';$('siteName').textContent=h.name||S.name;
+  $('vBy').textContent=h.author?'By '+h.author:'';$('vBy').hidden=!h.author;$('vDesc').textContent=h.desc||'';$('vDesc').hidden=!h.desc;
+  $('vVer').textContent=(VIEW.version?'Version '+VIEW.version+' · ':'')+(VIEW.embedded?'saved ':'updated ')+vDate(VIEW.at);
+  const url=VIEW.embedded&&h.url&&/^https:\/\/[^\s"<>]+\?view=[a-z0-9]{10,32}$/.test(h.url)?h.url:null;$('vOnline').hidden=!url;
+  if(url)$('vOnline').innerHTML='This is a downloaded copy. <a href="'+esc(url)+'" target="_blank" rel="noopener">The page online</a> shows the latest version.';
+  $('vHead').hidden=false;}
+async function viewPoll(){if(!VIEW||!VIEW.slug||!VIEW.version)return;
+  try{const r=await viewRow(VIEW.slug,'version,updated_at');if(r&&r.version>VIEW.version){$('vNewT').textContent='A newer version of this page was published ('+vDate(r.updated_at)+').';$('vNew').hidden=false;}}catch(e){}}
+async function viewBoot(){const emb=document.getElementById('smbEmbed'),slug=new URLSearchParams(location.search).get('view');
+  if(!emb&&slug==null)return false;
+  document.body.classList.add('vmode');VIEW={slug:emb?null:slug,embedded:!!emb};
+  $('picker').hidden=true;$('loader').hidden=false;
+  $('ldList').innerHTML='<b>Opening the shared site model…</b><div class="st" id="ld_vp"><i>…</i> Project</div>'+(emb?'':'<div class="st" id="ld_vaer"><i>…</i> Aerial photo (Esri World Imagery)</div>');
+  try{let d,row=null;
+    if(emb)d=JSON.parse(emb.textContent);
+    else{if(!/^[a-z0-9]{10,32}$/.test(slug))throw new Error('The link is not complete. Ask for the link again.');
+      row=await viewRow(slug,'slug,name,author,description,path,version,updated_at');if(!row)throw new Error('This page was not found. It may have been deleted, or the link is not complete.');
+      const r=await fetch(SB_URL+'/storage/v1/object/public/'+SB_BUCKET+'/'+row.path.split('/').map(encodeURIComponent).join('/'));
+      if(!r.ok)throw new Error('The project file could not be loaded (HTTP '+r.status+'). Try again in a minute.');
+      const buf=new Uint8Array(await r.arrayBuffer());   // gzip by its first two bytes, in case the browser has already unpacked it
+      d=JSON.parse(buf[0]===0x1f&&buf[1]===0x8b?await shGunzip(new Response(buf)):new TextDecoder().decode(buf));}
+    if(!d||d.app!=='site-model-builder'||!d.site)throw new Error('This is not a Site Model Builder project.');
+    ldSet('vp',true);
+    if(!d.aer&&d.aerLive){const s=d.site;
+      try{const z=s.size<=1000?17:16,M=await mosaic(AER_URL,z,s.lat0,s.lat1,s.lon0,s.lon1);d.aer={url:M.cv.toDataURL('image/jpeg',.9),px0:M.px0,py0:M.py0,z};ldSet('vaer',true);}
+      catch(e){ldSet('vaer',false,'Aerial photo unavailable just now.');}}
+    const s=d.share||{};
+    VIEW.version=row?row.version:(s.ver||null);VIEW.at=row?row.updated_at:(d.saved||s.at);
+    VIEW.head=row?{name:row.name,author:row.author,desc:row.description}:{name:d.name,author:s.author,desc:s.desc,url:s.url};
+    await openProject(d);viewHead();setTimeout(()=>{$('loader').hidden=true;},400);
+    if(VIEW.slug){setInterval(viewPoll,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)viewPoll();});}}
+  catch(e){$('ldList').innerHTML='<b>This page could not be opened</b><div class="note">'+esc(e.message||String(e))+'</div>';}
+  return true;}
+$('vNewGo').onclick=()=>location.reload();$('vNewX').onclick=()=>{$('vNew').hidden=true;};
+// nothing on a view-only page changes the project
+{const _ee=enterEdit;enterEdit=function(){if(VIEW)return;return _ee.apply(this,arguments);};}
+{const _ms=mdlSelect;mdlSelect=function(m){if(VIEW&&m)return;return _ms.apply(this,arguments);};}
+{const _rv=renderViews;renderViews=function(){_rv.apply(this,arguments);if(VIEW)$('viewList').querySelectorAll('input').forEach(i=>{i.readOnly=true;});};}
+viewBoot().then(v=>{if(!v)shBack();});
 
 </script>
 </body>
