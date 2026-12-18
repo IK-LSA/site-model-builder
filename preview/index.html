@@ -130,6 +130,23 @@ body.marking #stage canvas{cursor:crosshair}body.oversun #stage canvas{cursor:gr
   background:var(--panel);border:1px solid var(--line);border-radius:6px;box-shadow:0 6px 24px rgba(0,0,0,.18);padding:14px;display:grid;gap:10px}
 .pick h1{font-size:30px}
 .results{display:grid;gap:2px;max-height:34vh;overflow:auto}
+/* phone: the site picker becomes a bottom sheet (portrait) or a side column (landscape) so the map stays visible and tappable */
+.pkTog{display:none}
+@media (max-width:700px) and (min-height:501px){
+  .pick{top:auto;bottom:0;left:0;right:0;width:auto;max-height:46vh;max-height:46dvh;overflow:auto;border-radius:12px 12px 0 0;border-width:1px 0 0;
+    padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));gap:8px;box-shadow:0 -6px 24px rgba(0,0,0,.18);overscroll-behavior:contain}
+  #picker .leaflet-bottom.leaflet-right{top:0;bottom:auto}
+  .pick .results{max-height:none}}
+@media (max-height:500px){
+  .pick{top:0;bottom:0;left:0;width:min(330px,46vw);max-height:none;overflow:auto;border-radius:0 12px 12px 0;border-width:0 1px 0 0;
+    padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));gap:8px;overscroll-behavior:contain}
+  #picker .leaflet-top.leaflet-left{left:min(330px,46vw)}
+  .pick .results{max-height:none}}
+@media (max-width:700px),(max-height:500px){
+  .pick h1{font-size:22px}
+  .pkTog{display:block;position:absolute;top:0;right:0;padding:4px 10px;font-size:12.5px}
+  .pick.min>*:not(.pkk){display:none}
+  .pick.min{gap:6px}}
 .results button{text-align:left;border:0;background:none;color:var(--fg);padding:6px 4px;border-radius:4px;cursor:pointer;font:13px var(--f-body)}
 .results button:hover{background:var(--chip)}
 #loader{position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:color-mix(in srgb,var(--bg) 85%,transparent)}
@@ -187,16 +204,16 @@ body.marking #stage canvas{cursor:crosshair}body.oversun #stage canvas{cursor:gr
 <!-- STEP 1: choose a place -->
 <section id="picker">
   <div id="map"></div>
-  <div class="pick">
-    <div style="position:relative"><div class="eyebrow" style="display:flex;align-items:center;gap:6px">Site model builder <span class="qm" data-help="Choose your site" tabindex="0" role="button" aria-label="How it works">?<span class="tip" role="tooltip">Search for a place or tap the map to set the centre of your site, choose its size, then press Build 3D model. The app loads the terrain, buildings, roads, trees and an aerial photo for that square, right in your browser.</span></span></div><h1 id="pickTitle">Choose your site</h1></div>
-    <div class="seg two" id="newBox" hidden><button class="b primary" id="sameSite">Same site, empty project</button><button class="b" id="backProj">Back to my project</button></div>
+  <div class="pick" id="pickBox">
+    <div class="pkk" style="position:relative"><div class="eyebrow" style="display:flex;align-items:center;gap:6px">Site model builder <span class="qm" data-help="Choose your site" tabindex="0" role="button" aria-label="How it works">?<span class="tip" role="tooltip">Search for a place or tap the map to set the centre of your site, choose its size, then press Build 3D model. The app loads the terrain, buildings, roads, trees and an aerial photo for that square, right in your browser.</span></span></div><h1 id="pickTitle">Choose your site</h1><button class="b pkTog" id="pkTog" type="button" aria-expanded="true" aria-controls="sForm" title="Show or hide the search and saved projects, to see more of the map">Less</button></div>
+    <div class="seg two pkk" id="newBox" hidden><button class="b primary" id="sameSite">Same site, empty project</button><button class="b" id="backProj">Back to my project</button></div>
     <div class="note">Search a place or click the map to set the centre of your site. The square shows what will be modelled.</div>
     <form id="sForm" class="row"><input id="sq" class="dt" placeholder="Search: town, street, landmark…" autocomplete="off"><button class="b" type="submit">Search</button></form>
     <div class="results" id="sRes"></div>
-    <div class="row"><span class="gl" style="white-space:nowrap">Site size</span>
+    <div class="row pkk"><span class="gl" style="white-space:nowrap">Site size</span>
       <select id="sSize" class="dt"><option value="600">0.6 × 0.6 km</option><option value="1000" selected>1 × 1 km</option><option value="1500">1.5 × 1.5 km</option><option value="2000">2 × 2 km</option><option value="2500">2.5 × 2.5 km</option><option value="3000">3 × 3 km</option><option value="3500">3.5 × 3.5 km</option><option value="4000">4 × 4 km</option></select></div>
-    <div class="coords" id="sCentre">No centre chosen yet</div>
-    <button class="b primary" id="sBuild" disabled>Build 3D model</button>
+    <div class="coords pkk" id="sCentre">No centre chosen yet</div>
+    <button class="b primary pkk" id="sBuild" disabled>Build 3D model</button>
     <button class="fbbtn" id="fbOpen2" type="button" style="justify-self:start"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg> Send feedback</button>
     <div class="grp" id="savedBox"><div class="gl">Your saved projects</div><div class="ovl" id="savedList"></div>
       <button class="b" id="openFile">Open a project file…</button>
@@ -429,6 +446,14 @@ function drawPick(){if(!pick)return;const S=+$('sSize').value,KX=111320*Math.cos
   if(pMarker)pMarker.setLatLng([pick.lat,pick.lon]);else pMarker=L.circleMarker([pick.lat,pick.lon],{radius:5,color:'#b8470f'}).addTo(map);
   $('sCentre').textContent=(pick.name?pick.name+' · ':'')+pick.lat.toFixed(5)+'° N, '+pick.lon.toFixed(5)+'° E';$('sBuild').disabled=false;}
 map.on('click',e=>{pick={lat:e.latlng.lat,lon:e.latlng.lng,name:''};drawPick();});
+const pkPhone=()=>matchMedia('(max-width:700px),(max-height:500px)').matches;
+function pkFold(on){$('pickBox').classList.toggle('min',on);const t=$('pkTog');t.textContent=on?'More':'Less';t.setAttribute('aria-expanded',String(!on));}
+$('pkTog').onclick=()=>pkFold(!$('pickBox').classList.contains('min'));
+// on a phone the sheet covers part of the map: nudge the view so the chosen place sits in the middle of what is still visible
+function pkCentre(){if(!pick||!pkPhone())return;const m=$('map').getBoundingClientRect(),p=$('pickBox').getBoundingClientRect();
+  let dx=0,dy=0;if(p.width<m.width*.7)dx=-p.width/2;else dy=p.height/2;
+  map.setView([pick.lat,pick.lon],map.getZoom(),{animate:false});if(dx||dy)map.panBy([dx,dy],{animate:false});}
+map.on('click',()=>{if(pkPhone()){pkFold(true);}});
 $('sSize').onchange=()=>{drawPick();if(pRect&&!map.getBounds().contains(pRect.getBounds()))map.fitBounds(pRect.getBounds(),{padding:[20,20]});};
 if(pick)drawPick();
 let lastSearch=0;
@@ -437,7 +462,7 @@ $('sForm').onsubmit=async e=>{e.preventDefault();const q=$('sq').value.trim();if
   $('sRes').innerHTML='<div class="note">Searching…</div>';
   try{const r=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=6&q='+encodeURIComponent(q));const js=await r.json();
     $('sRes').innerHTML='';if(!js.length){$('sRes').innerHTML='<div class="note">No places found. Try a different spelling or click the map.</div>';return;}
-    for(const p of js){const b=document.createElement('button');b.textContent=p.display_name;b.onclick=()=>{pick={lat:+p.lat,lon:+p.lon,name:p.display_name.split(',')[0]};map.setView([pick.lat,pick.lon],15);drawPick();$('sRes').innerHTML='';};$('sRes').appendChild(b);}}
+    for(const p of js){const b=document.createElement('button');b.textContent=p.display_name;b.onclick=()=>{pick={lat:+p.lat,lon:+p.lon,name:p.display_name.split(',')[0]};map.setView([pick.lat,pick.lon],15);drawPick();$('sRes').innerHTML='';if(pkPhone()){pkFold(true);setTimeout(pkCentre,0);}};$('sRes').appendChild(b);}}
   catch(err){$('sRes').innerHTML='<div class="note">Search failed. Check your connection, or click the map instead.</div>';}};
 $('sBuild').onclick=()=>{$('newBox').hidden=true;$('pickTitle').textContent='Choose your site';pick.size=+$('sSize').value;store.set('smb_site',pick);projId=null;$('projName').value='';$('projMsg').textContent='Not saved yet.';buildSite(pick);};
 
@@ -683,7 +708,7 @@ function setView(a,anim=true){az=a;document.querySelectorAll('#views .b').forEac
   cam.zoom=Math.min(innerWidth,innerHeight*1.3)/(S.size*1.05);cam.updateProjectionMatrix();}
 document.querySelectorAll('#views .b').forEach(b=>b.onclick=()=>setView(+b.dataset.az));
 $('resetView').onclick=()=>setView(225);
-$('newSite').onclick=()=>{$('pickTitle').textContent='New project';$('newBox').hidden=false;listSaved();$('picker').hidden=false;$('panel').hidden=true;$('hud').hidden=true;['secCard','arCard','aiCard'].forEach(i=>$(i).hidden=true);setTimeout(()=>map.invalidateSize(),50);};
+$('newSite').onclick=()=>{pkFold(false);$('pickTitle').textContent='New project';$('newBox').hidden=false;listSaved();$('picker').hidden=false;$('panel').hidden=true;$('hud').hidden=true;['secCard','arCard','aiCard'].forEach(i=>$(i).hidden=true);setTimeout(()=>map.invalidateSize(),50);};
 let exT;$('ex').oninput=e=>{EX=+e.target.value;$('exv').textContent=EX+'×';clearTimeout(exT);exT=setTimeout(applyEx,80);};
 $('tCont').onchange=e=>contours.visible=e.target.checked;
 $('tBld').onchange=e=>{const m=world.getObjectByName('bld');if(m)m.visible=e.target.checked;};
@@ -1349,7 +1374,7 @@ $('fbOpen').onclick=fbOpen;$('fbOpen2').onclick=fbOpen;
 
 /* =====================  UPDATE NOTICE  ===================== */
 // every published version carries its number here and in version.json next to the page; when they differ, offer the update
-const APP_VERSION='2026.12.17.5';let updSeen=null,updLaterUntil=0;
+const APP_VERSION='2026.12.18.1';let updSeen=null,updLaterUntil=0;
 async function checkUpdate(){if(!/^https?:/.test(location.protocol))return;if(!S&&$('picker').hidden){setTimeout(checkUpdate,15000);return;}
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=await r.json();
     if(!v.version||v.version<=APP_VERSION||(updSeen===v.version&&Date.now()<updLaterUntil))return;
