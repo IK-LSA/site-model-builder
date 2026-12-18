@@ -120,6 +120,8 @@ input[type=checkbox]{accent-color:var(--accent)}
 .zleg{display:flex;flex-wrap:wrap;gap:3px 10px;font-size:11.5px}.zleg i{display:inline-block;width:12px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
 .rosekey{font:10px var(--f-mono);color:var(--muted);text-align:center;line-height:1.6}.rosekey span{display:inline-block;width:10px;height:10px;border-radius:2px;margin:0 3px 0 6px;vertical-align:-1px}
 .hud{position:fixed;right:max(12px,env(safe-area-inset-right,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none;z-index:4}
+#rainTag{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:4;pointer-events:none;font:600 13px var(--f-body);white-space:nowrap;max-width:calc(100% - 24px);overflow:hidden;text-overflow:ellipsis}
+#recBar{pointer-events:auto;align-items:center;gap:8px}#recBar:not([hidden]){display:flex}#recBar .b{padding:2px 8px}
 .hcard{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px 9px;font:11.5px var(--f-mono)}
 .credit{font:10.5px var(--f-body);color:var(--muted);max-width:360px;text-align:right}
 body.marking #stage canvas{cursor:crosshair}body.oversun #stage canvas{cursor:grab}body.dragsun #stage canvas,body.dragov #stage canvas{cursor:grabbing}
@@ -199,7 +201,7 @@ body.marking #stage canvas{cursor:crosshair}body.oversun #stage canvas{cursor:gr
 </style>
 </head>
 <body>
-<div id="stage"></div><div id="labels"></div>
+<div id="stage"></div><div id="labels"></div><div class="hcard" id="rainTag" hidden></div>
 
 <!-- STEP 1: choose a place -->
 <section id="picker">
@@ -236,7 +238,7 @@ body.marking #stage canvas{cursor:crosshair}body.oversun #stage canvas{cursor:gr
       <div class="note" id="projMsg">Not saved yet.</div>
       <div class="seg two"><button class="b" id="fsSave" title="Save into your projects folder (e.g. inside OneDrive or Google Drive)">Save to folder</button><button class="b" id="fsPick" title="Choose the folder your projects are kept in">Projects folder…</button></div>
       <div class="note" id="fsMsg"></div><div class="ovl" id="fsList"></div>
-      <div class="seg two"><button class="b" id="resetView">Reset view</button><button class="b" id="shotBtn">Screenshot</button></div></div>
+      <div class="seg three"><button class="b" id="resetView">Reset view</button><button class="b" id="shotBtn">Screenshot</button><button class="b" id="recBtn" aria-pressed="false" title="Record a video of the model view: rain, wind, sun and shadows, camera moves">&#9679; Record</button></div><div class="note" id="recMsg"></div></div>
     <div class="grp"><div class="gl">Export<span class="qm" tabindex="0" role="button" aria-label="What is this?">?<span class="tip" role="tooltip">Save the model as files for Rhino, SketchUp, Revit, AutoCAD / Civil 3D, ArcGIS / QGIS, Blender or a 3D printer, placed in the coordinate system you choose so it sits on your other drawings.</span></span></div>
       <button class="b" id="exOpen">Export the model…</button></div>
     <div class="grp"><div class="gl">Saved views<span class="qm" tabindex="0" role="button" aria-label="What is this?">?<span class="tip" role="tooltip">Turn and zoom the model to a view you like, then press "Save this view". Click a saved view to jump straight back to it. Views are kept with the project.</span></span></div>
@@ -281,7 +283,7 @@ body.marking #stage canvas{cursor:crosshair}body.oversun #stage canvas{cursor:gr
       <button class="b" id="aiOpen">Open AI helper</button>
       <div class="note">Copy a ready-made prompt, paste it with your image into your own AI, then paste its answer back. The app draws the result on the model.</div></div>
 
-    <div class="grp"><div class="gl">Sun, wind &amp; rain<span class="qm" tabindex="0" role="button" aria-label="What is this?">?<span class="tip" role="tooltip">Real shadows and the sun path for any date and time, night with the moon, and typical wind with sheltered zones behind buildings. Drag the sun along its arc to change the time. Rain by month shows the average rainfall of each month and the year, from the nearest Israel Meteorological Service rain station (or a model estimate where no station is close).</span></span></div>
+    <div class="grp"><div class="gl">Sun, wind &amp; rain<span class="qm" tabindex="0" role="button" aria-label="What is this?">?<span class="tip" role="tooltip">Real shadows and the sun path for any date and time, night with the moon, and typical wind with sheltered zones behind buildings. Drag the sun along its arc to change the time. Rain by month shows the average rainfall of each month and the year, and lets rain fall on the model in the amount of the month you choose (a dry month stays clear); Play runs the year from September to August. Record (under Project) saves a video of the model view, from the nearest Israel Meteorological Service rain station (or a model estimate where no station is close).</span></span></div>
       <div class="toggles"><label><input type="checkbox" id="tSun"> Sun &amp; shadows</label><label><input type="checkbox" id="tWind"> Wind</label><label><input type="checkbox" id="tPath" checked> Sun path arc</label><label><input type="checkbox" id="tRain"> Rain by month</label></div>
       <div id="swBox" hidden style="display:grid;gap:6px">
         <div class="row"><input type="date" id="swDate" class="dt" value="2026-06-21"><button class="b" id="swPlay">&#9654; Play</button></div>
@@ -292,7 +294,7 @@ body.marking #stage canvas{cursor:crosshair}body.oversun #stage canvas{cursor:gr
           <select id="swDir" class="dt"><option value="auto">Wind: typical for this date &amp; time</option><option value="0">Test: from N</option><option value="45">Test: from NE</option><option value="90">Test: from E</option><option value="135">Test: from SE</option><option value="180">Test: from S</option><option value="225">Test: from SW</option><option value="270">Test: from W</option><option value="315">Test: from NW</option></select>
           <div id="swRose"></div><div class="note" id="swWindInfo"></div></div>
       </div>
-      <div id="rainBox" hidden style="display:grid;gap:6px"><div id="rainChart"></div><div class="note" id="rainInfo"></div></div></div>
+      <div id="rainBox" hidden style="display:grid;gap:6px"><div class="toggles"><label><input type="checkbox" id="rainFx" checked> Rain falling on the model</label></div><div class="row"><input type="range" id="rainMon" min="0" max="11" step="1" value="4" aria-label="Month"><span class="val" id="rainMonV">Jan</span><button class="b" id="rainPlay">&#9654; Play the year</button></div><div id="rainChart"></div><div class="note" id="rainInfo"></div></div></div>
 
     <div class="grp"><div class="gl">Section<span class="qm" tabindex="0" role="button" aria-label="What is this?">?<span class="tip" role="tooltip">Cut a section through the ground and buildings. 2 points: click a start point A and an end point A′. Polyline: click as many points as you need along a route (a stream, a path, a road), then press Finish or double-click; the section unfolds along the whole route, with a thin line and a letter at every bend. When Soil types is on, the section shows the soil along the line as a thick coloured band under the ground, with a key. Save it as PNG or SVG. Save keeps the section by name; it comes back with the project and shows in Layers › Saved sections. – folds the window to a small bar so you can look at the model; click the bar to open it again.</span></span></div>
       <div class="seg two" id="secMode" role="group" aria-label="Section type"><button class="b" data-sm="line" aria-pressed="true">2 points</button><button class="b" data-sm="poly">Polyline</button></div>
@@ -419,6 +421,7 @@ body.marking #stage canvas{cursor:crosshair}body.oversun #stage canvas{cursor:gr
 <div class="hud" id="hud" hidden>
   <div class="zoomctl" role="group" aria-label="Zoom"><button type="button" id="zIn" aria-label="Zoom in" title="Zoom in">+</button><button type="button" id="zOut" aria-label="Zoom out" title="Zoom out">−</button><button type="button" id="zFit" aria-label="Fit the whole site" title="Fit the whole site"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
   <button class="fbbtn" id="fbOpen" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg> Feedback</button>
+  <div class="hcard" id="recBar" hidden><span style="color:#d0342c">&#9679;</span> REC <span id="recTime">0:00</span><button class="b" id="recStop" type="button">Stop</button></div>
   <div class="hcard" id="readout">Hover the model for elevation</div>
   <div class="credit hcard">Terrain © AWS Terrain Tiles (SRTM/others) · Buildings, roads © OpenStreetMap contributors · Wind © Open-Meteo / ERA5 · Aerial © Esri, Maxar, Earthstar</div>
 </div>
@@ -1374,7 +1377,7 @@ $('fbOpen').onclick=fbOpen;$('fbOpen2').onclick=fbOpen;
 
 /* =====================  UPDATE NOTICE  ===================== */
 // every published version carries its number here and in version.json next to the page; when they differ, offer the update
-const APP_VERSION='2026.12.18.1';let updSeen=null,updLaterUntil=0;
+const APP_VERSION='2026.12.18.3';let updSeen=null,updLaterUntil=0;
 async function checkUpdate(){if(!/^https?:/.test(location.protocol))return;if(!S&&$('picker').hidden){setTimeout(checkUpdate,15000);return;}
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=await r.json();
     if(!v.version||v.version<=APP_VERSION||(updSeen===v.version&&Date.now()<updLaterUntil))return;
@@ -3299,6 +3302,99 @@ $('tRain').addEventListener('change',renderRain);
 {const _op=openProject;openProject=async function(d){const r=await _op.apply(this,arguments);renderRain();return r;};}
 {const _sm=startModel;startModel=function(){const r=_sm.apply(this,arguments);renderRain();return r;};}
 {const _se=serialize;serialize=function(){const d=_se();if(d.ui&&d.ui.ids)d.ui.ids.tRain=$('tRain').checked;return d;};}
+
+/* =====================  RAIN · animation over the model  =====================
+   Rain falls over the site as thin streaks. How much falls follows the site's average rainfall for the chosen month
+   (the same station or model figures as the chart); a month with no rain shows a clear sky. Play runs September to August. */
+const RAIN_FULL=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const RFX_N=9000,RFX_STEP=1.6;   // most streaks on screen; seconds per month when playing
+let rainMon=null,rainPlaying=false,rainPlayT=0,rfx=null,rfxLast=0;
+function rainMonDefault(R){let best=0;for(let m=1;m<12;m++)if(R.m[m]>R.m[best])best=m;return best;}   // the wettest month
+function rainShare(mm){return mm<0.5?0:Math.max(.04,Math.min(1,Math.pow(mm/200,.75)));}   // share of the streaks for a month's rain
+function rfxInit(){if(rfx||!S||!scene)return;const pos=new Float32Array(RFX_N*6),g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setDrawRange(0,0);
+  const L=new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:0x4f7fae,transparent:true,opacity:.6,depthWrite:false}));
+  L.frustumCulled=false;L.renderOrder=4;L.visible=false;scene.add(L);
+  rfx={L,g,pos,X:new Float32Array(RFX_N),Y:new Float32Array(RFX_N),Z:new Float32Array(RFX_N),G:new Float32Array(RFX_N),n:0,want:0,H:Math.max(120,S.size*.2)};
+  for(let k=0;k<RFX_N;k++){rfxSpawn(k);rfx.Z[k]=rfx.G[k]+Math.random()*rfx.H;}}
+function rfxSpawn(k){const W=S.W/2,x=-W+Math.random()*2*W,y=-W+Math.random()*2*W;rfx.X[k]=x;rfx.Y[k]=y;rfx.G[k]=gz(x,y);rfx.Z[k]=rfx.G[k]+rfx.H;}
+function rfxDrop(){if(rfx){scene&&scene.remove(rfx.L);rfx.g.dispose();rfx.L.material.dispose();rfx=null;}}
+function rfxStep(dt){if(!rfx||!rfx.L.visible)return;rfx.n+=(rfx.want-rfx.n)*Math.min(1,dt*3);if(Math.abs(rfx.want-rfx.n)<20)rfx.n=rfx.want;const n=Math.round(rfx.n);
+  const v=rfx.H/0.9,len=v*.05;let sx=0,sy=0;   // about a second to fall; with Wind on, the drops lean with the wind
+  if($('tWind').checked&&windState&&windState.from!=null){const a=(windState.from+180)*rad,s=Math.min(.6,(windState.spd||0)/12);sx=Math.sin(a)*s;sy=Math.cos(a)*s;}
+  const P=rfx.pos;for(let k=0;k<n;k++){rfx.Z[k]-=v*dt;rfx.X[k]+=sx*v*dt;rfx.Y[k]+=sy*v*dt;if(rfx.Z[k]<=rfx.G[k])rfxSpawn(k);
+    const o=k*6;P[o]=rfx.X[k];P[o+1]=rfx.Y[k];P[o+2]=rfx.Z[k];P[o+3]=rfx.X[k]-sx*len;P[o+4]=rfx.Y[k]-sy*len;P[o+5]=rfx.Z[k]+len;}
+  rfx.g.setDrawRange(0,n*2);rfx.g.attributes.position.needsUpdate=true;}
+function rainTagTxt(){const R=S&&S.rain;if(!R||rainMon==null)return '';const mm=R.m[rainMon];
+  return RAIN_FULL[rainMon]+' · '+(mm<0.5?'no rain':fmt(mm,mm<10?1:0)+' mm average')+(R.src==='ims'?' · station '+R.name:' · model estimate');}
+function rainFxSync(){const on=!!(S&&S.rain&&$('tRain').checked&&$('rainFx').checked);if(on&&rainMon==null)rainMon=rainMonDefault(S.rain);
+  if(on&&!rfx)rfxInit();if(rfx){rfx.L.visible=on;rfx.want=on?Math.round(RFX_N*rainShare(S.rain.m[rainMon])):0;if(!on)rfx.n=0;}
+  const tag=$('rainTag');if(tag){tag.hidden=!on;if(on)tag.textContent=rainTagTxt();}
+  if(!on&&rainPlaying)rainPlayStop();}
+function rainSetMon(m){rainMon=m;if($('rainMon'))$('rainMon').value=RAIN_ORD.indexOf(m);if($('rainMonV'))$('rainMonV').textContent=RAIN_MON[m];
+  if(S&&S.rain&&$('rainChart'))$('rainChart').innerHTML=rainSvg(S.rain,m);rainFxSync();}
+function rainPlayStop(){rainPlaying=false;if($('rainPlay'))$('rainPlay').textContent='▶ Play the year';}
+// the chart marks the chosen month, and a click on a bar picks it
+{const _rs=rainSvg;rainSvg=function(R,hi){let s=_rs(R);if(hi==null)return s;let i=0;
+  return s.replace(/<rect /g,()=>{const m=RAIN_ORD[i++];return '<rect data-m="'+m+'" style="cursor:pointer" '+(m===hi?'stroke="#7a2e0a" stroke-width="1" ':'');})
+    .replace(/(<rect data-m="(\d+)"[^>]*?)fill="#2c6aa8"/g,(a,pre,m)=>pre+'fill="'+(+m===hi?'#e0782f':'#2c6aa8')+'"');};}
+{const _rr=renderRain;renderRain=function(){_rr();if(S&&S.rain){if(rainMon==null)rainMon=rainMonDefault(S.rain);rainSetMon(rainMon);}else rainFxSync();};}
+$('rainMon').addEventListener('input',()=>{rainPlayStop();rainSetMon(RAIN_ORD[+$('rainMon').value]);});
+$('rainChart').addEventListener('click',e=>{const r=e.target.closest&&e.target.closest('rect[data-m]');if(r){rainPlayStop();rainSetMon(+r.dataset.m);}});
+$('rainFx').addEventListener('change',rainFxSync);
+$('tRain').addEventListener('change',()=>{if(S&&S.rain&&$('tRain').checked){if(rainMon==null)rainMon=rainMonDefault(S.rain);rainSetMon(rainMon);}else rainFxSync();});
+$('rainPlay').onclick=()=>{if(!S||!S.rain)return;if(rainPlaying){rainPlayStop();return;}
+  rainPlaying=true;rainPlayT=0;$('rainPlay').textContent='❚❚ Pause';if(!$('rainFx').checked)$('rainFx').checked=true;
+  if(rainMon==null||RAIN_ORD.indexOf(rainMon)===11)rainSetMon(RAIN_ORD[0]);else rainFxSync();};
+{const _t=tick;tick=function(now){_t(now);const dt=Math.min(.1,(now-(rfxLast||now))/1000);rfxLast=now;
+  if(rainPlaying){rainPlayT+=dt;if(rainPlayT>=RFX_STEP){rainPlayT=0;const i=RAIN_ORD.indexOf(rainMon);if(i>=11)rainPlayStop();else rainSetMon(RAIN_ORD[i+1]);}}
+  rfxStep(dt);};}
+{const _rt=resetTools;resetTools=function(){_rt();rainPlayStop();rfxDrop();rainMon=null;if($('rainTag'))$('rainTag').hidden=true;};}
+{const _se=serialize;serialize=function(){const d=_se();if(d.ui){if(d.ui.ids)d.ui.ids.rainFx=$('rainFx').checked;d.ui.rainMon=rainMon;}return d;};}
+{const _op=openProject;openProject=async function(d){const um=d&&d.ui&&d.ui.rainMon;const r=await _op.apply(this,arguments);if(um!=null&&um>=0&&um<12){rainMon=um;renderRain();}return r;};}
+
+/* =====================  RECORD: a video of the 3D view  =====================
+   Records what the model view shows (rain, wind, sun and shadows, moving the camera…) into a video file:
+   MP4 where the browser can make one (Safari, newer Chrome and Edge), WebM otherwise. The labels on the model,
+   a line with the month / date / wind, and the data credits are drawn into every frame, as in Screenshot. */
+const REC_MAX=300;   // seconds; recording stops by itself after this
+let rec=null;
+function recMime(){if(!window.MediaRecorder||!MediaRecorder.isTypeSupported)return null;
+  for(const t of ['video/mp4;codecs=avc1.42E01E','video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'])try{if(MediaRecorder.isTypeSupported(t))return t;}catch(e){}return null;}
+function recInfo(){const L=[];if(rfx&&rfx.L.visible)L.push('Rain: '+rainTagTxt());
+  if($('tSun').checked)L.push('Sun: '+$('swDate').value+' '+$('swTimeV').textContent);
+  if($('tWind').checked&&windState&&windState.from!=null)L.push('Wind: from the '+dirName(windState.from)+', '+(windState.spd||0).toFixed(1)+' m/s');return L;}
+function recCredits(){return S.name+'  ·  Terrain: AWS Terrain Tiles · Buildings: © OpenStreetMap contributors'+($('tAer').checked?' · Aerial © Esri':'')+($('tSoil').checked&&S.soil&&S.soil.src==='il'?' · Soil: Israel soil map':'')
+  +($('tWind').checked?' · Wind: Open-Meteo / ERA5':'')+(rfx&&rfx.L.visible&&S.rain?(S.rain.src==='ims'?' · Rain: Israel Meteorological Service':' · Rain: Open-Meteo / ERA5'):'');}
+function recFrame(){if(!rec)return;const c=rec.cv,g=rec.g,src=renderer.domElement,sx=c.width/innerWidth;
+  g.drawImage(src,0,0,c.width,c.height);g.textAlign='center';g.textBaseline='middle';
+  for(const el of document.querySelectorAll('#labels .lab, #labels .clab, #labels .hourtag, #labels .sectag')){if(el.hidden||!el.style.left)continue;
+    const cs=getComputedStyle(el),fs=parseFloat(cs.fontSize)*sx,x=parseFloat(el.style.left)*sx,y=parseFloat(el.style.top)*sx;
+    const yy=el.classList.contains('clab')?y:el.classList.contains('hourtag')?y-fs*1.3:y-fs*.6;
+    g.font=cs.fontWeight+' '+fs+'px '+cs.fontFamily;g.lineWidth=Math.max(2,fs/4);g.strokeStyle='#fff';g.strokeText(el.textContent,x,yy);g.fillStyle=cs.color;g.fillText(el.textContent,x,yy);}
+  g.textAlign='left';const info=recInfo(),fs=Math.round(15*sx),pad=8*sx;
+  if(info.length){g.font='600 '+fs+'px IBM Plex Sans, system-ui, sans-serif';g.textBaseline='top';const w=Math.max(...info.map(t=>g.measureText(t).width));
+    g.fillStyle='rgba(255,255,255,.88)';g.fillRect(12*sx,12*sx,w+pad*2,info.length*fs*1.4+pad*1.2);g.fillStyle='#1b2726';info.forEach((t,i)=>g.fillText(t,12*sx+pad,12*sx+pad*.8+i*fs*1.4));}
+  const cap=recCredits(),cs=Math.round(11*sx);g.font='500 '+cs+'px IBM Plex Mono, monospace';g.textBaseline='bottom';const w=g.measureText(cap).width;
+  g.fillStyle='rgba(255,255,255,.85)';g.fillRect(8*sx,c.height-cs*2-8*sx,w+16*sx,cs*2);g.fillStyle='#1b2726';g.fillText(cap,16*sx,c.height-cs*.6-8*sx);
+  const t=(performance.now()-rec.t0)/1000;$('recTime').textContent=Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');if(t>=REC_MAX)recStop();}
+function recStart(){if(!S||rec)return;const mime=recMime(),src=renderer.domElement;
+  if(!mime||!HTMLCanvasElement.prototype.captureStream){$('recMsg').textContent='This browser cannot record video. Try Chrome, Edge or Safari (iPhone: iOS 14.5 or newer).';return;}
+  let w=src.width,h=src.height;const k=Math.min(1,1920/w);w=Math.round(w*k/2)*2;h=Math.round(h*k/2)*2;
+  const cv=document.createElement('canvas');cv.width=w;cv.height=h;const g=cv.getContext('2d');
+  let mr;const stream=cv.captureStream(30);try{mr=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:8e6});}catch(e){try{mr=new MediaRecorder(stream);}catch(e2){$('recMsg').textContent='Recording could not start: '+e2.message;return;}}
+  const chunks=[],type=(mr.mimeType||mime).split(';')[0],ext=type==='video/mp4'?'mp4':'webm';
+  mr.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data);};
+  mr.onstop=()=>{stream.getTracks().forEach(t=>t.stop());if(!chunks.length){$('recMsg').textContent='Nothing was recorded.';return;}
+    const name=(($('projName').value||S.name).replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-')||'site')+'-'+new Date().toISOString().slice(0,16).replace(/[:T]/g,'-')+'.'+ext;
+    saveBlob(name,new Blob(chunks,{type}));$('recMsg').textContent='Saved '+name+(ext==='webm'?'. WebM plays in Chrome, Firefox and VLC; PowerPoint and Premiere may need it converted to MP4.':'.');};
+  rec={cv,g,mr,t0:performance.now()};recFrame();mr.start(1000);
+  $('recBtn').textContent='■ Stop';$('recBtn').setAttribute('aria-pressed','true');$('recBar').hidden=false;$('recMsg').textContent='Recording the model view… Move the camera or press Play; press Stop to save the video.';}
+function recStop(){if(!rec)return;const r=rec;rec=null;try{r.mr.state!=='inactive'&&r.mr.stop();}catch(e){}
+  $('recBtn').textContent='● Record';$('recBtn').setAttribute('aria-pressed','false');$('recBar').hidden=true;}
+$('recBtn').onclick=()=>rec?recStop():recStart();$('recStop').onclick=recStop;
+{const _pl=placeLabels;placeLabels=function(){_pl.apply(this,arguments);if(rec)recFrame();};}
+{const _rt=resetTools;resetTools=function(){recStop();_rt();};}
 
 </script>
 </body>
