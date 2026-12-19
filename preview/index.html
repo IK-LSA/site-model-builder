@@ -1411,7 +1411,7 @@ $('fbOpen').onclick=fbOpen;$('fbOpen2').onclick=fbOpen;
 
 /* =====================  UPDATE NOTICE  ===================== */
 // every published version carries its number here and in version.json next to the page; when they differ, offer the update
-const APP_VERSION='2026.12.19.1';let updSeen=null,updLaterUntil=0;
+const APP_VERSION='2026.12.19.2';let updSeen=null,updLaterUntil=0;
 async function checkUpdate(){if(!/^https?:/.test(location.protocol))return;if(!S&&$('picker').hidden){setTimeout(checkUpdate,15000);return;}
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=await r.json();
     if(!v.version||v.version<=APP_VERSION||(updSeen===v.version&&Date.now()<updLaterUntil))return;
@@ -3450,7 +3450,8 @@ async function sbUser(){const c=await sbClient();const r=await c.auth.getSession
 function shSlug(){const a='abcdefghijkmnpqrstuvwxyz23456789',r=crypto.getRandomValues(new Uint8Array(12));return Array.from(r,v=>a[v%32]).join('');}
 const shLink=slug=>location.origin+location.pathname+'?view='+slug;
 const shMB=n=>(n/1048576).toFixed(n<1048576?2:1)+' MB';
-async function shGzip(str){if(typeof CompressionStream==='undefined')return null;return await new Response(new Blob([str]).stream().pipeThrough(new CompressionStream('gzip'))).blob();}
+async function shGzip(str){if(typeof CompressionStream==='undefined')return null;const b=await new Response(new Blob([str]).stream().pipeThrough(new CompressionStream('gzip'))).blob();
+  return new Blob([b],{type:'application/gzip'});}   // the upload sends the file's own type (not the contentType option), and the storage only takes gzip or json
 async function shGunzip(res){return await new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).text();}
 // the light copy for the link: no aerial photo inside (the page loads it live, like the app does)
 function shLight(d){return Object.assign({},d,{aer:null,aerLive:!!d.aer});}
