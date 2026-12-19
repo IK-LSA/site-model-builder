@@ -199,6 +199,10 @@ body.marking #stage canvas{cursor:crosshair}body.oversun #stage canvas{cursor:gr
 @media (min-width:1000px){.dsbar,.actbar{left:calc(50% + 172px);max-width:calc(100% - 370px)}}
 @media (max-width:600px){.dst{display:none}.dsbar{gap:4px 6px;padding:5px}.dsbar button.b{padding:4px 6px;font-size:12px}.actbar{font-size:12.5px;padding:8px 10px}#objCard,#mdlCard{top:auto;bottom:calc(78px + env(safe-area-inset-bottom,0px));max-height:34vh}}
 @media (pointer:coarse){#shCard .dt{font-size:16px}}
+#scCard{top:calc(12px + env(safe-area-inset-top,0px));right:max(12px,env(safe-area-inset-right,0px));width:min(660px,calc(100% - 24px));max-height:90vh}
+#scOv{width:100%;max-width:240px;aspect-ratio:1;display:block;margin:2px auto;touch-action:none;border:1px solid var(--line);border-radius:4px;cursor:crosshair}
+#scPv{width:100%;display:block;touch-action:none;border:1px solid var(--line);background:#fff;cursor:move}
+.scrow{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;font-size:12.5px}.scrow label{display:flex;gap:6px;align-items:center}.scrow .dt{width:auto}
 #shCard{top:calc(12px + env(safe-area-inset-top,0px));right:max(12px,env(safe-area-inset-right,0px));width:min(420px,calc(100% - 24px));max-height:86vh}
 #vNew{top:calc(12px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);padding:8px 10px;gap:8px;align-items:center;max-width:calc(100% - 24px);font-size:13px}#vNew:not([hidden]){display:flex}
 #vHead{display:grid;gap:4px;padding:2px 0 8px;border-bottom:1px solid var(--line);margin-bottom:4px}#vHead .vby{font-weight:600}#vHead a{color:var(--accent)}
@@ -248,7 +252,7 @@ body.vmode #mdList b{cursor:default}
       <div class="note vhide" id="fsMsg"></div><div class="ovl vhide" id="fsList"></div>
       <div class="seg three"><button class="b" id="resetView">Reset view</button><button class="b" id="shotBtn">Screenshot</button><button class="b" id="recBtn" aria-pressed="false" title="Record a video of the model view: rain, wind, sun and shadows, camera moves">&#9679; Record</button></div><div class="note" id="recMsg"></div></div>
     <div class="grp vhide"><div class="gl">Export<span class="qm" tabindex="0" role="button" aria-label="What is this?">?<span class="tip" role="tooltip">Save the model as files for Rhino, SketchUp, Revit, AutoCAD / Civil 3D, ArcGIS / QGIS, Blender or a 3D printer, placed in the coordinate system you choose so it sits on your other drawings. Share a view-only page makes a link that anyone can open to look at the model, layers, proposals and saved sections and use sun, rain, slope and sections, without changing anything; Update puts your latest changes on the same link. Or download it as one file that works without internet.</span></span></div>
-      <button class="b" id="exOpen">Export the model…</button><button class="b" id="shOpen">Share a view-only page…</button></div>
+      <button class="b" id="exOpen">Export the model…</button><button class="b" id="scOpen">Export to scale (plan sheet)…</button><button class="b" id="shOpen">Share a view-only page…</button></div>
     <div class="grp"><div class="gl">Saved views<span class="qm" tabindex="0" role="button" aria-label="What is this?">?<span class="tip" role="tooltip">Turn and zoom the model to a view you like, then press "Save this view". Click a saved view to jump straight back to it. Views are kept with the project.</span></span></div>
       <button class="b" id="viewSave">Save this view</button><div class="ovl" id="viewList"></div></div>
     <div class="grp"><div class="gl">View from<span class="qm" tabindex="0" role="button" aria-label="What is this?">?<span class="tip" role="tooltip">Look at the model from one of four corners. Drag to turn it, right-drag to move it, scroll to zoom.</span></span></div>
@@ -361,6 +365,44 @@ body.vmode #mdList b{cursor:default}
   </div>
 </div>
 <div class="card" id="vNew" hidden role="status"><span id="vNewT">A newer version of this page was published.</span><button class="b primary" id="vNewGo">Show it</button><button class="b" id="vNewX" aria-label="Hide this message">✕</button></div>
+<div class="card" id="scCard" hidden>
+  <div class="sech"><b>Export to scale</b><span style="margin-left:auto"></span><button class="b" id="scClose" aria-label="Close export to scale">✕</button></div>
+  <div class="cardb">
+    <div class="note">A flat plan seen from above, on a sheet at a true scale. Print the PDF at 100% (actual size), not “fit to page”.</div>
+    <div class="arh">1 · Sheet and scale</div>
+    <div class="scrow"><label>Sheet <select id="scPaper" class="dt"><option>A4</option><option selected>A3</option><option>A2</option><option>A1</option><option>A0</option></select></label>
+      <label><select id="scOrient" class="dt" aria-label="Orientation"><option value="L">Landscape</option><option value="P">Portrait</option></select></label>
+      <label>Scale 1: <select id="scScale" class="dt"><option>100</option><option>200</option><option>250</option><option selected>500</option><option>1000</option><option>2500</option><option value="c">Other…</option></select></label>
+      <input id="scScaleC" class="dt" inputmode="numeric" placeholder="e.g. 750" aria-label="Other scale, 1:" hidden style="width:90px"></div>
+    <div class="arh">2 · Where on the site</div>
+    <div class="note">The orange frame is the sheet. Press or drag on the small map to move it; turn it with the slider. You can also drag the plan in the preview below.</div>
+    <canvas id="scOv" aria-label="Site with the sheet frame"></canvas>
+    <div class="row"><span class="note">Turn</span><input type="range" id="scRot" min="-180" max="180" step="1" value="0" aria-label="Turn the sheet"><input id="scRotN" class="dt" inputmode="numeric" style="width:58px" aria-label="Turn, degrees"><span class="note">°</span><button class="b" id="scFit">Centre</button></div>
+    <div class="arh">3 · What to show</div>
+    <label class="exrow">Proposal <select id="scProp" class="dt"></select></label>
+    <div class="exgrid" id="scLayers"></div>
+    <div class="scrow" id="scContRow"><label>Contours every <select id="scIv" class="dt"><option>0.25</option><option>0.5</option><option selected>1</option><option>2</option><option>5</option><option>10</option></select> m</label>
+      <label>bold line with height every <select id="scIdx" class="dt"><option>4</option><option selected>5</option><option>10</option></select></label></div>
+    <div class="arh">4 · On the sheet</div>
+    <div class="exgrid"><label class="archk"><input type="checkbox" id="scSun"> Sun path diagram</label><label class="archk"><input type="checkbox" id="scRose"> Wind rose</label>
+      <label class="archk"><input type="checkbox" id="scShadow"> Shadows at a date and hour</label><label class="archk"><input type="checkbox" id="scSec"> Section window</label></div>
+    <div class="note" id="scRoseNote" hidden>No wind records for this site, so there is no wind rose.</div>
+    <div class="scrow" id="scWhen" hidden><label>Date <input type="date" id="scDate" class="dt"></label><label>Hour <input type="time" id="scHour" class="dt" step="900"></label></div>
+    <div class="scrow" id="scRoseRow" hidden><label>Wind for <select id="scRoseM" class="dt"><option value="year">the whole year</option><option value="month">the month of the date</option></select></label></div>
+    <div class="scrow" id="scSecRow" hidden><label>Section <select id="scSecSrc" class="dt"></select></label>
+      <label>its scale 1: <select id="scSecScale" class="dt"><option>100</option><option>200</option><option>250</option><option selected>500</option><option>1000</option><option>2500</option></select></label></div>
+    <label class="exrow">Title <input id="scTitle" class="dt" maxlength="120"></label><label class="exrow">Drawn by <input id="scAuthor" class="dt" maxlength="80"></label>
+    <div class="arh">5 · Sheet preview</div>
+    <div class="note">Drag the plan to move it. Drag a diagram or the section window to place it; drag a diagram’s blue corner to change its size.</div>
+    <canvas id="scPv" aria-label="Sheet preview"></canvas>
+    <div class="note" id="scWarn" role="status"></div>
+    <div class="arh">6 · Files</div>
+    <div class="exgrid"><label class="archk"><input type="checkbox" id="scPdf" checked> PDF (to print)</label><label class="archk"><input type="checkbox" id="scDxf"> DXF (lines, real coordinates)</label></div>
+    <label class="exrow" id="scCrsRow" hidden>DXF coordinates <select id="scCrs" class="dt"></select></label>
+    <button class="b primary" id="scGo">Export</button>
+    <div class="note" id="scMsg" role="status"></div>
+  </div>
+</div>
 <div class="card" id="exCard" hidden>
   <div class="sech"><b>Export</b><span style="margin-left:auto"></span><button class="b" id="exClose" aria-label="Close export">✕</button></div>
   <div class="cardb">
@@ -1411,7 +1453,7 @@ $('fbOpen').onclick=fbOpen;$('fbOpen2').onclick=fbOpen;
 
 /* =====================  UPDATE NOTICE  ===================== */
 // every published version carries its number here and in version.json next to the page; when they differ, offer the update
-const APP_VERSION='2026.12.19.2';let updSeen=null,updLaterUntil=0;
+const APP_VERSION='2026.12.19.3';let updSeen=null,updLaterUntil=0;
 async function checkUpdate(){if(!/^https?:/.test(location.protocol))return;if(!S&&$('picker').hidden){setTimeout(checkUpdate,15000);return;}
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=await r.json();
     if(!v.version||v.version<=APP_VERSION||(updSeen===v.version&&Date.now()<updLaterUntil))return;
@@ -3576,6 +3618,406 @@ async function shBack(){const h=location.hash||'',q=new URLSearchParams(location
   if(!err&&u&&!found&&!S){$('sRes').innerHTML='<div class="note">'+esc('Signed in as '+(u.email||'you')+' in this browser, but the project is saved in the browser where you made it. Go back there and type the code from the email instead of pressing the link.')+'</div>';return;}
   const m=err?'The sign-in link did not work ('+err+'). Send a new one.':u?'Signed in as '+(u.email||'you')+'. Press '+(shInfo.slug?'Update the page':'Publish')+' to put the page online.':'Sign-in did not finish. Send a new link.';
   if(S){shOpen();$('shPubMsg').textContent=m;}else $('sRes').innerHTML='<div class="note">'+esc(m)+'</div>';}
+
+/* =====================  EXPORT TO SCALE: a flat plan seen from above, on a sheet at a true scale (PDF and/or DXF)  ===================== */
+const SC_PAPER={A4:[297,210],A3:[420,297],A2:[594,420],A1:[841,594],A0:[1189,841]},SC_SCALES=[100,200,250,500,1000,2500];
+const SC_SLOPE=[2,5,10,15,25,33],SC_SLC=['#2e7d32','#9ccc65','#e6ee9c','#ffee58','#ffb300','#f4511e','#8e24aa'];
+const SC_LAYERS=[['aer','Aerial photo'],['cont','Contour lines'],['bld','Buildings'],['road','Roads'],['water','Water'],['tree','Trees'],['soil','Soil types'],['slope','Slope map'],['prop','Proposal'],['secl','Section lines']];
+const SC_PT={building:'PROPOSAL_BUILDINGS',green:'PROPOSAL_GREEN',water:'PROPOSAL_WATER',plaza:'PROPOSAL_PLAZAS',ground:'PROPOSAL_GROUND',path:'PROPOSAL_PATHS',tree:'PROPOSAL_TREES',wall:'PROPOSAL_WALLS',stair:'PROPOSAL_STAIRS'};
+const SC_ACI={PLAN_FRAME:7,CONTOURS_MINOR:42,CONTOURS_INDEX:32,CONTOUR_LABELS:32,BUILDINGS:9,BUILDINGS_REMOVED:1,ROADS:8,ROADS_REMOVED:1,WATER:150,TREES:94,TREES_REMOVED:1,SOIL:34,SOIL_LABELS:34,
+  PROPOSAL_BUILDINGS:30,PROPOSAL_GREEN:3,PROPOSAL_WATER:150,PROPOSAL_PLAZAS:9,PROPOSAL_GROUND:33,PROPOSAL_PATHS:41,PROPOSAL_TREES:94,PROPOSAL_WALLS:250,PROPOSAL_STAIRS:250,SECTION_LINES:1,SECTION_LABELS:1};
+let sc=null,scCache=null,scCont=null,scRaf=0,scDrag=null,scPvS=1;
+
+function scNew(){const p=$('projName').value.trim()||S.name||'Site';
+  return {site:S,paper:'A3',orient:'L',scale:500,cx:0,cy:0,rot:0,prop:props.length?propCur:-1,L:{aer:!!S.aer,cont:true,bld:true,road:true,water:true,tree:true,soil:false,slope:false,prop:true,secl:true},
+    iv:1,idx:5,sun:false,rose:false,roseM:'year',shadow:false,date:swDate,hour:swHour,sec:false,secSrc:'',secScale:500,title:p,author:(typeof shInfo!=='undefined'&&shInfo.author)||'',pdf:true,dxf:false,crs:'',pos:{}};}
+// the sheet: paper size, margins, the map window, mm of paper per metre of ground
+function scLay(){const [a,b]=SC_PAPER[sc.paper],W=sc.orient==='L'?a:b,H=sc.orient==='L'?b:a,m=Math.min(W,H)<250?8:10,f=Math.max(.8,Math.min(2.2,Math.sqrt(W*H/(420*297))));
+  return {W,H,m,f,map:{x:m,y:m,w:W-2*m,h:H-2*m},k:1000/sc.scale};}
+// ground (x, y in metres) -> sheet (mm, y down). The sheet's top points to azimuth sc.rot (degrees clockwise from north)
+function scT(lay){const c=Math.cos(sc.rot*rad),s=Math.sin(sc.rot*rad),{map,k}=lay,ox=map.x+map.w/2,oy=map.y+map.h/2;
+  return (x,y)=>{const dx=x-sc.cx,dy=y-sc.cy;return [ox+(dx*c-dy*s)*k,oy-(dx*s+dy*c)*k];};}
+function scInv(lay){const c=Math.cos(sc.rot*rad),s=Math.sin(sc.rot*rad),{map,k}=lay,ox=map.x+map.w/2,oy=map.y+map.h/2;
+  return q=>{const u=(q[0]-ox)/k,v=-(q[1]-oy)/k;return [sc.cx+u*c+v*s,sc.cy-u*s+v*c];};}
+// the ground the sheet shows, as 4 corners in metres, and its bounding box
+function scFrame(lay){const inv=scInv(lay),{map}=lay;return [[map.x,map.y],[map.x+map.w,map.y],[map.x+map.w,map.y+map.h],[map.x,map.y+map.h]].map(inv);}
+function scBox(P,pad=0){let x0=1e18,y0=1e18,x1=-1e18,y1=-1e18;for(const q of P){if(q[0]<x0)x0=q[0];if(q[0]>x1)x1=q[0];if(q[1]<y0)y0=q[1];if(q[1]>y1)y1=q[1];}return [x0-pad,y0-pad,x1+pad,y1+pad];}
+const scHit=(a,b)=>a[0]<=b[2]&&a[2]>=b[0]&&a[1]<=b[3]&&a[3]>=b[1];
+// 2x3 affine maps: [a,b,c,d,e,f] means X=a*u+c*v+e, Y=b*u+d*v+f (the order the canvas uses)
+const scMul=(M,N)=>[M[0]*N[0]+M[2]*N[1],M[1]*N[0]+M[3]*N[1],M[0]*N[2]+M[2]*N[3],M[1]*N[2]+M[3]*N[3],M[0]*N[4]+M[2]*N[5]+M[4],M[1]*N[4]+M[3]*N[5]+M[5]];
+function scSheetA(lay){const T=scT(lay),o=T(0,0),ex=T(1,0),ey=T(0,1);return [ex[0]-o[0],ex[1]-o[1],ey[0]-o[0],ey[1]-o[1],o[0],o[1]];}
+// the aerial photo's pixels -> ground metres (from 3 known points)
+function scAerA(){const M=S.aer,ip=(la,lo)=>[lon2x(lo,M.z)-M.px0,lat2y(la,M.z)-M.py0],p0=ip(S.lat0,S.lon0),p1=ip(S.lat0,S.lon1),p2=ip(S.lat1,S.lon0),w0=S.ll2xy(S.lat0,S.lon0),w1=S.ll2xy(S.lat0,S.lon1),w2=S.ll2xy(S.lat1,S.lon0);
+  const du=p1[0]-p0[0],dv=p2[1]-p0[1],a=(w1[0]-w0[0])/du,b=(w1[1]-w0[1])/du,c=(w2[0]-w0[0])/dv,d=(w2[1]-w0[1])/dv;return [a,b,c,d,w0[0]-a*p0[0]-c*p0[1],w0[1]-b*p0[0]-d*p0[1]];}
+
+/* ---------- clipping (to the map window, in sheet mm) ---------- */
+function scClipL(P,r){const out=[],x0=r.x,y0=r.y,x1=r.x+r.w,y1=r.y+r.h;let cur=null;
+  for(let i=0;i<P.length-1;i++){const ax=P[i][0],ay=P[i][1],dx=P[i+1][0]-ax,dy=P[i+1][1]-ay;let t0=0,t1=1,ok=true;
+    for(const [p,q] of [[-dx,ax-x0],[dx,x1-ax],[-dy,ay-y0],[dy,y1-ay]]){if(p===0){if(q<0){ok=false;break;}continue;}const t=q/p;if(p<0){if(t>t1){ok=false;break;}if(t>t0)t0=t;}else{if(t<t0){ok=false;break;}if(t<t1)t1=t;}}
+    if(!ok){cur=null;continue;}const A=[ax+dx*t0,ay+dy*t0],B=[ax+dx*t1,ay+dy*t1];if(!cur||t0>0){cur=[A];out.push(cur);}cur.push(B);if(t1<1)cur=null;}
+  return out.filter(l=>l.length>1);}
+function scClipP(P,r){let out=P;const edges=[[q=>q[0]>=r.x,(a,b)=>{const t=(r.x-a[0])/(b[0]-a[0]);return [r.x,a[1]+(b[1]-a[1])*t];}],[q=>q[0]<=r.x+r.w,(a,b)=>{const t=(r.x+r.w-a[0])/(b[0]-a[0]);return [r.x+r.w,a[1]+(b[1]-a[1])*t];}],
+    [q=>q[1]>=r.y,(a,b)=>{const t=(r.y-a[1])/(b[1]-a[1]);return [a[0]+(b[0]-a[0])*t,r.y];}],[q=>q[1]<=r.y+r.h,(a,b)=>{const t=(r.y+r.h-a[1])/(b[1]-a[1]);return [a[0]+(b[0]-a[0])*t,r.y+r.h];}]];
+  for(const [inside,cut] of edges){const inp=out;out=[];if(!inp.length)break;for(let i=0;i<inp.length;i++){const a=inp[(i+inp.length-1)%inp.length],b=inp[i];
+      if(inside(b)){if(!inside(a))out.push(cut(a,b));out.push(b);}else if(inside(a))out.push(cut(a,b));}}
+  return out;}
+
+/* ---------- what the plan shows, worked out once for the chosen proposal ---------- */
+function scWith(fn){const pc=propCur,pv=propView;if(sc.prop<0||!props[sc.prop])propView='existing';else{propCur=sc.prop;propView='proposed';}
+  try{terrSync();return fn();}finally{propCur=pc;propView=pv;terrSync();}}
+function scWorld(){const soilKey=S.soil?(S.soil.src==='il'?(S.soil.feats||[]).length:(S.soil.cells||[]).length):0;
+  const key=JSON.stringify([sc.prop,props[sc.prop]?JSON.stringify([props[sc.prop].objs,props[sc.prop].demo,props[sc.prop].roadCut,props[sc.prop].demoT]):0,sc.shadow&&[sc.date,sc.hour],sc.sec&&[sc.secSrc],soilKey,savedSecs.length,secReady()&&secPts.length]);
+  if(scCache&&scCache.key===key)return scCache;
+  const w=scWith(()=>{const p=propOn(),o={G:{E:S.E,NX:S.NX,NY:S.NY,step:S.step}};
+    o.bld=S.bld.map((b,i)=>({P:b.p,h:bHeight(b),gone:bldGone(i),bx:scBox(b.p)}));
+    o.pb=p?p.objs.filter(q=>q.type==='building'&&q.P.length>2).map(q=>({P:q.P,h:+q.h||defs.building.h,bx:scBox(q.P)})):[];
+    const R=roadsCut(S.roads||[],p&&p.roadCut);o.roads=R.roads.map(r=>({p:r.p,c:r.c,bx:scBox(r.p)}));o.roadsGone=(R.gone||[]).map(r=>({p:r.p,c:r.c,bx:scBox(r.p)}));
+    o.water=(S.water||[]).map(q=>({p:q.p,line:q.line,bx:scBox(q.p)}));
+    o.trees=(S.trees||[]).map((q,i)=>({x:q.x,y:q.y,r:q.r,h:q.h,gone:!!(p&&treeGone(i))}));
+    o.obj=p?p.objs.map(q=>q.type==='wall'?Object.assign({},q,{P:wallLine(q)}):q.type==='stair'&&q.P.length>1?Object.assign({},q,{pl:stairPlan(q)}):q):[];
+    o.secs=scSecList();o.prof=null;
+    if(sc.sec){const s=o.secs.find(q=>q.id===sc.secSrc)||o.secs[0];if(s){o.prof=scProfile(s,o);o.prof.letter=s.letter;o.prof.name=s.name;}}
+    if(sc.shadow){o.sun=solarPos(sc.date,sc.hour);o.shad=o.sun.el>.5?scShadows(o,o.sun):[];}
+    o.slope=scSlopeCv(o.G);o.name=p?p.name:'Existing site';return o;});
+  w.key=key;scCont=null;return scCache=w;}
+function scSecList(){const out=[],cur=secReady()?secPts.map(q=>[+q[0],+q[1]]):null,curS=cur&&savedSecs.find(s=>secSame(s.pts,cur));
+  if(cur&&!curS)out.push({id:'cur',name:'',pts:cur,on:true});
+  for(const s of savedSecs)out.push({id:s.id,name:s.name||'',pts:s.pts.map(q=>[+q[0],+q[1]]),on:!!s.on||s===curS});
+  out.forEach((s,i)=>s.letter=String.fromCharCode(65+i%26));return out;}
+// the ground along a section, and what stands on it
+function scProfile(s,o){const P=s.pts,seg=[];let L=0;for(let i=0;i<P.length-1;i++){const l=Math.hypot(P[i+1][0]-P[i][0],P[i+1][1]-P[i][1]);if(l<1e-6)continue;seg.push({c0:L,l,a:P[i],ux:(P[i+1][0]-P[i][0])/l,uy:(P[i+1][1]-P[i][1])/l});L+=l;}
+  const at=d=>{let g=seg[seg.length-1];for(const q of seg)if(d<=q.c0+q.l){g=q;break;}const t=Math.max(0,Math.min(g.l,d-g.c0));return [g.a[0]+g.ux*t,g.a[1]+g.uy*t];};
+  const n=Math.min(2000,Math.max(60,Math.ceil(L))),ds=[],z=[],z0=[],pts=[];let diff=false;
+  for(let i=0;i<=n;i++){const d=L*i/n,q=at(d);ds.push(d);pts.push(q);z.push(elev(q[0],q[1]));const b=gridBase?sampleG(gridBase,q[0],q[1]):z[i];z0.push(b);if(Math.abs(b-z[i])>.05)diff=true;}
+  const bx=scBox(P,1),bl=[],runs=(poly,lo,top,kind)=>{let s0=null;for(let i=0;i<=n;i++){const inn=ptInPoly(pts[i][0],pts[i][1],poly);if(inn&&s0===null)s0=ds[i];if((!inn||i===n)&&s0!==null){bl.push({s0,s1:inn?ds[i]:ds[Math.max(0,i-1)],lo,top,kind});s0=null;}}};
+  for(const b of o.bld){if(!scHit(b.bx,bx))continue;const g=bTop(b.P,b.h);runs(b.P,g.lo,g.top,b.gone?'gone':'bld');}
+  for(const b of o.pb){if(!scHit(b.bx,bx))continue;const g=bTop(b.P,b.h);runs(b.P,g.lo,g.top,'prop');}
+  const tr=[],tree=(x,y,r,th,kind)=>{for(const g of seg){const d=(x-g.a[0])*g.ux+(y-g.a[1])*g.uy,off=Math.abs(-(x-g.a[0])*g.uy+(y-g.a[1])*g.ux);if(d<-r||d>g.l+r||off>=r)continue;tr.push({s:g.c0+d,w:Math.sqrt(r*r-off*off),th,z:elev(x,y),kind});break;}};
+  for(const t of o.trees)if(!t.gone&&t.x>=bx[0]-t.r&&t.x<=bx[2]+t.r&&t.y>=bx[1]-t.r&&t.y<=bx[3]+t.r)tree(t.x,t.y,t.r,t.h||7,'tree');
+  for(const q of o.obj)if(q.type==='tree'&&q.P.length)tree(q.P[0][0],q.P[0][1],q.r||defs.tree.r,q.th||defs.tree.th,'prop');
+  return {L,ds,z,z0:diff?z0:null,bl,tr};}
+// shadows on flat ground: each building's footprint swept away from the sun (pieces drawn together as one shape)
+function scShadows(o,sun){const t=1/Math.tan(Math.max(.5,sun.el)*rad),sx=-Math.sin(sun.az*rad),sy=-Math.cos(sun.az*rad),out=[];
+  const sign=P=>{let a=0;for(let i=0;i<P.length;i++){const p=P[i],q=P[(i+1)%P.length];a+=p[0]*q[1]-q[0]*p[1];}return a;},ccw2=P=>sign(P)<0?P.slice().reverse():P;
+  const add=(P,h)=>{const d=Math.min(600,h*t),dx=sx*d,dy=sy*d,F=ccw2(P),M=F.map(q=>[q[0]+dx,q[1]+dy]),pieces=[F,M];
+    for(let i=0;i<F.length;i++){const a=F[i],b=F[(i+1)%F.length];pieces.push(ccw2([a,b,[b[0]+dx,b[1]+dy],[a[0]+dx,a[1]+dy]]));}
+    out.push({R:pieces,bx:scBox(F.concat(M))});};
+  for(const b of o.bld)if(!b.gone)add(b.P,b.h);for(const b of o.pb)add(b.P,b.h);
+  const circ=(x,y,r)=>Array.from({length:16},(_,i)=>[x+r*Math.cos(i/16*6.2832),y+r*Math.sin(i/16*6.2832)]);
+  for(const q of o.trees)if(!q.gone){const d=Math.min(300,(q.h||7)*.75*t);out.push({R:[circ(q.x+sx*d,q.y+sy*d,q.r)],bx:[q.x-q.r-d,q.y-q.r-d,q.x+q.r+d,q.y+q.r+d]});}
+  for(const q of o.obj)if(q.type==='tree'&&q.P.length){const r=q.r||defs.tree.r,d=Math.min(300,(q.th||defs.tree.th)*.75*t),x=q.P[0][0],y=q.P[0][1];out.push({R:[circ(x+sx*d,y+sy*d,r)],bx:[x-r-d,y-r-d,x+r+d,y+r+d]});}
+  return out;}
+// slope classes as a small picture, one pixel per terrain point
+function scSlopeCv(G){const {E,NX,NY,step}=G,cv=document.createElement('canvas');cv.width=NX;cv.height=NY;const g=cv.getContext('2d');if(!g||!g.createImageData)return null;
+  const im=g.createImageData(NX,NY);if(!im||!im.data)return null;const cols=SC_SLC.map(h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)]),Z=(i,j)=>E[Math.min(NY-1,Math.max(0,j))*NX+Math.min(NX-1,Math.max(0,i))];
+  for(let j=0;j<NY;j++)for(let i=0;i<NX;i++){const gx=(Z(i+1,j)-Z(i-1,j))/((i>0&&i<NX-1?2:1)*step),gy=(Z(i,j+1)-Z(i,j-1))/((j>0&&j<NY-1?2:1)*step),sl=Math.hypot(gx,gy)*100;
+    let c=SC_SLOPE.findIndex(v=>sl<v);if(c<0)c=SC_SLOPE.length;const p=((NY-1-j)*NX+i)*4;im.data[p]=cols[c][0];im.data[p+1]=cols[c][1];im.data[p+2]=cols[c][2];im.data[p+3]=255;}
+  g.putImageData(im,0,0);const W=S.W,HH=S.H||S.W;return {cv,A:[step,0,0,-step,-W/2-step/2,HH/2+step/2]};}
+// contour lines of the chosen interval, joined into long lines and smoothed once
+function scContours(G,iv,idx,bx){const {E,NX,NY,step}=G,W=S.W,HH=S.H||S.W,i0=Math.max(0,Math.floor((bx[0]+W/2)/step)),i1=Math.min(NX-1,Math.ceil((bx[2]+W/2)/step)),j0=Math.max(0,Math.floor((bx[1]+HH/2)/step)),j1=Math.min(NY-1,Math.ceil((bx[3]+HH/2)/step));
+  const lv=new Map();let count=0;
+  for(let j=j0;j<j1&&count<=2.5e6;j++)for(let i=i0;i<i1;i++){const k=j*NX+i,v=[E[k],E[k+1],E[k+NX+1],E[k+NX]],lo=Math.min(...v),hi=Math.max(...v);
+    for(let n=Math.ceil(lo/iv);n*iv<=hi;n++){const L=n*iv,ids=[],ed=[[0,1,k*2],[1,2,(k+1)*2+1],[3,2,(k+NX)*2],[0,3,k*2+1]];   // bottom, right, top, left edges (edge id: 2*point + 0 for the edge east of it, +1 for north)
+      for(const [a,b,id] of ed)if((v[a]<L)!==(v[b]<L))ids.push(id);if(ids.length<2)continue;if(!lv.has(n))lv.set(n,[]);const S2=lv.get(n);for(let q=0;q+1<ids.length;q+=2){S2.push(ids[q],ids[q+1]);count++;}}
+    if(count>2.5e6)break;}
+  const pos=(id,L)=>{const p=id>>1,i=p%NX,j=(p-i)/NX,x0=-W/2+i*step,y0=-HH/2+j*step,va=E[p];if(id&1){const vb=E[p+NX],t=(L-va)/(vb-va);return [x0,y0+t*step];}const vb=E[p+1],t=(L-va)/(vb-va);return [x0+t*step,y0];};
+  const out=[];
+  for(const [n,S2] of lv){const L=n*iv,at=new Map(),m=S2.length/2,used=new Uint8Array(m);for(let s=0;s<m;s++)for(const e of [S2[2*s],S2[2*s+1]]){const a=at.get(e);if(a)a.push(s);else at.set(e,[s]);}
+    const next=e=>{for(const s of at.get(e)||[])if(!used[s]){used[s]=1;return S2[2*s]===e?S2[2*s+1]:S2[2*s];}return null;};
+    for(let s=0;s<m;s++){if(used[s])continue;used[s]=1;const line=[S2[2*s],S2[2*s+1]];let q;while((q=next(line[line.length-1]))!==null)line.push(q);while((q=next(line[0]))!==null)line.unshift(q);
+      const closed=line.length>3&&line[0]===line[line.length-1];let P=line.map(e=>pos(e,L));
+      if(P.length>2){const Q=closed?[]:[P[0]];for(let i=0;i<P.length-1;i++){const a=P[i],b=P[i+1];Q.push([a[0]*.75+b[0]*.25,a[1]*.75+b[1]*.25],[a[0]*.25+b[0]*.75,a[1]*.25+b[1]*.75]);}if(closed)Q.push(Q[0]);else Q.push(P[P.length-1]);P=Q;}
+      out.push({lv:Math.round(L*1000)/1000,idx:((n%idx)+idx)%idx===0,P,closed});}}
+  return out;}
+
+/* ---------- the sheet, as a list of things to draw (paper mm, y down) ---------- */
+function scSheet(w,lay,fast){const L=sc.L,out=[],{map,k,f}=lay,T=scT(lay),X=P=>P.map(q=>T(q[0],q[1])),fr=scFrame(lay),fb=scBox(fr,5),R2=Object.assign({},map,{x:map.x-5,y:map.y-5,w:map.w+10,h:map.h+10}),leg=[],aer=L.aer&&S.aer;
+  const add=o=>{out.push(o);return o;},pl=(P,o)=>{const parts=o.cl?[scClipP(X(P),R2)].filter(q=>q.length>2):scClipL(X(P),R2);if(!parts.length)return null;return add(Object.assign({t:'P',R:parts,map:true},o));},
+    tx=(x,y,s,sz,o)=>add(Object.assign({t:'T',x,y,s:String(s),sz,col:'#222',al:'l'},o||{})),box=(x,y,w0,h0,o)=>add(Object.assign({t:'P',R:[[[x,y],[x+w0,y],[x+w0,y+h0],[x,y+h0]]],cl:true},o)),
+    circ=(x,y,r,n=20)=>Array.from({length:n},(_,i)=>[x+r*Math.cos(i/n*6.2832),y+r*Math.sin(i/n*6.2832)]),lg=(kind,o,label)=>{if(!leg.some(e=>e.label===label))leg.push(Object.assign({kind,label},o));};
+  add({t:'P',R:[[[map.x,map.y],[map.x+map.w,map.y],[map.x+map.w,map.y+map.h],[map.x,map.y+map.h]]],cl:true,fill:'#ffffff',map:true,bg:true});
+  if(aer)add({t:'R',cv:S.aer.cv,A:scMul(scSheetA(lay),scAerA()),alpha:1,map:true,smooth:true});
+  if(L.slope&&w.slope){add({t:'R',cv:w.slope.cv,A:scMul(scSheetA(lay),w.slope.A),alpha:aer?.55:.8,map:true,smooth:false});
+    SC_SLC.forEach((c,i)=>lg('fill',{fill:c,fa:aer?.55:.8},i<SC_SLOPE.length?'Slope '+(i?SC_SLOPE[i-1]:0)+'–'+SC_SLOPE[i]+'%':'Slope over '+SC_SLOPE[i-1]+'%'));}
+  // soil
+  if(L.soil&&S.soil){if(S.soil.src==='il'){const seen=new Map();for(const ft of S.soil.feats||[]){const c=ilColor(ft.a.SUG);for(const ring of ft.rings){if(!scHit(scBox(ring),fb))continue;pl(ring,{cl:true,fill:c,fa:.45,st:'#ffffff',lw:.25,L:'SOIL'});}seen.set(ft.a.SUG,{c,d:ilDesc(ft.a.DESCRIBE)});
+        const R=ft.rings[0],b0=scBox(R),fi=scBox(fr),bb=[Math.max(b0[0],fi[0]),Math.max(b0[1],fi[1]),Math.min(b0[2],fi[2]),Math.min(b0[3],fi[3])];let best=null;   // a point inside both the soil shape and the sheet, nearest the middle of that overlap
+        if(bb[0]<bb[2]&&bb[1]<bb[3]){let bd=1e18;const mx=(bb[0]+bb[2])/2,my=(bb[1]+bb[3])/2;for(let gy=0;gy<9;gy++)for(let gx=0;gx<9;gx++){const x=bb[0]+(gx+.5)/9*(bb[2]-bb[0]),y=bb[1]+(gy+.5)/9*(bb[3]-bb[1]),q=T(x,y);if(q[0]<map.x+4||q[0]>map.x+map.w-4||q[1]<map.y+4||q[1]>map.y+map.h-4)continue;const dd=(x-mx)**2+(y-my)**2;if(dd<bd&&ptInPoly(x,y,R)&&!ft.rings.slice(1).some(h=>ptInPoly(x,y,h))){bd=dd;best=[x,y];}}}
+        if(best){const q=T(best[0],best[1]);if(q[0]>map.x&&q[0]<map.x+map.w&&q[1]>map.y&&q[1]<map.y+map.h)tx(q[0],q[1],ft.a.SUG,2.6*f,{al:'c',bold:true,col:'#2a1b10',halo:'#ffffff',map:true,L:'SOIL_LABELS'});}}
+      for(const [code,v] of seen)lg('fill',{fill:v.c,fa:.45},'Soil '+code+(v.d?' · '+String(v.d).slice(0,42):''));}
+    else{const n=S.soil.n,cell=S.size/n;for(const c of S.soil.cells||[]){const P=[[c.x-cell/2,c.y-cell/2],[c.x+cell/2,c.y-cell/2],[c.x+cell/2,c.y+cell/2],[c.x-cell/2,c.y+cell/2]];if(!scHit(scBox(P),fb))continue;
+        pl(P,{cl:true,fill:c.ok?SOILC[c.top]:'#cfcfcf',fa:.45,st:'#ffffff',lw:.25,L:'SOIL'});if(c.ok){const q=T(c.x,c.y);tx(q[0],q[1],c.top,2.6*f,{al:'c',bold:true,col:'#2a1b10',halo:'#ffffff',map:true,L:'SOIL_LABELS'});lg('fill',{fill:SOILC[c.top],fa:.45},'Soil: '+c.top);}}}}
+  // contours (worked out for a box a little larger than the sheet, again when the sheet moves out of it)
+  if(L.cont){const ck=sc.iv+'|'+sc.idx+'|'+w.key;if(!scCont||scCont.k!==ck||!(fb[0]>=scCont.bx[0]&&fb[1]>=scCont.bx[1]&&fb[2]<=scCont.bx[2]&&fb[3]<=scCont.bx[3])){const cw=(fb[2]-fb[0])*.25,ch=(fb[3]-fb[1])*.25,bx=[fb[0]-cw,fb[1]-ch,fb[2]+cw,fb[3]+ch];scCont={k:ck,bx,c:scContours(w.G,sc.iv,sc.idx,bx)};}
+    const mn=aer?'#ffffff':'#b08f69',mj=aer?'#ffe08a':'#7a5636',labs=[];
+    for(const c of scCont.c){if(fast&&!c.idx)continue;const it=pl(c.P,{st:c.idx?mj:mn,sa:aer?.8:1,lw:c.idx?.3:.13,L:c.idx?'CONTOURS_INDEX':'CONTOURS_MINOR',z:c.lv});if(it&&c.idx)labs.push([it,c.lv]);}
+    lg('line',{st:mn,lw:.13,bg:aer},'Contour line every '+(+sc.iv)+' m');lg('line',{st:mj,lw:.3,bg:aer},'Index contour every '+(+(sc.iv*sc.idx).toFixed(2))+' m, with its height');
+    // labels along the bold lines, one every ~110 mm of line, kept upright
+    if(!fast)for(const [it,lv] of labs)for(const P of it.R){let run=0,next=35*f;for(let i=0;i<P.length-1;i++){const a=P[i],b=P[i+1],l=Math.hypot(b[0]-a[0],b[1]-a[1]);run+=l;if(run<next||l<.01)continue;next=run+110*f;
+        const mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;if(mx<map.x+3||mx>map.x+map.w-3||my<map.y+3||my>map.y+map.h-3)continue;let ang=-Math.atan2(b[1]-a[1],b[0]-a[0])/rad;if(ang>90)ang-=180;if(ang<-90)ang+=180;
+        tx(mx,my+.8*f,fmt(lv,lv%1?2:0),2.1*f,{al:'c',rot:ang,col:aer?'#ffffff':'#5a3e24',halo:aer?'#5a4a30':'#ffffff',map:true,L:'CONTOUR_LABELS'});}}}
+  // water, roads
+  if(L.water){for(const q of w.water){if(!scHit(q.bx,fb))continue;if(q.line)pl(q.p,{st:'#4f8fb0',lw:.5,L:'WATER'});else pl(q.p,{cl:true,fill:'#a8cfdd',fa:aer?.6:1,st:'#4f8fb0',lw:.2,L:'WATER'});}if(w.water.some(q=>scHit(q.bx,fb)))lg('fill',{fill:'#a8cfdd',st:'#4f8fb0'},'Water');}
+  if(L.road){const RW={main:7,street:5,path:2.2};for(const r of w.roads){if(!scHit(r.bx,fb))continue;const wd=(RW[r.c]||5)*k;
+      if(r.c==='path')pl(r.p,{st:'#9a7d55',lw:Math.max(.25,wd*.35),dash:[1.2,.8],L:'ROADS'});else{pl(r.p,{st:'#8c877d',lw:wd+.3,sa:aer?.7:1,cap:'butt'});pl(r.p,{st:'#f4f2ed',lw:wd,sa:aer?.7:1,cap:'butt',L:'ROADS'});}}
+    for(const r of w.roadsGone){if(!scHit(r.bx,fb))continue;pl(r.p,{st:'#d0342c',lw:.4,dash:[1.5,1],L:'ROADS_REMOVED'});}
+    if(w.roads.some(r=>scHit(r.bx,fb)))lg('road',{st:'#8c877d',fill:'#f4f2ed'},'Road');if(w.roadsGone.some(r=>scHit(r.bx,fb)))lg('line',{st:'#d0342c',lw:.4,dash:[1.5,1]},'Road removed in the proposal');}
+  // shadows
+  if(sc.shadow&&w.shad&&w.shad.length){const R=[];for(const s of w.shad){if(!scHit(s.bx,fb))continue;for(const P of s.R){const c=scClipP(X(P),R2);if(c.length>2)R.push(c);}}if(R.length){add({t:'P',R,cl:true,fill:'#283050',fa:.3,map:true});lg('fill',{fill:'#283050',fa:.3},'Shadow, '+scWhen()+' (flat ground)');}}
+  // proposal areas and paths under the buildings
+  const pr=L.prop?w.obj:[];const DO={plaza:0,green:1,water:2,ground:3,path:4};
+  for(const o of pr.filter(q=>q.type in DO&&q.P.length>1).sort((a,b)=>DO[a.type]-DO[b.type])){const col=o.col||OT[o.type].col;
+    if(o.type==='path'){const it=pl(o.P,{st:col,lw:Math.max(.3,(+o.w||3)*k),L:SC_PT.path});if(it){pl(o.P,{st:'#6b5a3e',lw:.12,dash:[1,1]});lg('line',{st:col,lw:1.2},'Proposed path');}}
+    else{if(pl(o.P,{cl:true,fill:col,fa:.85,st:'#3d3d3d',lw:.18,L:SC_PT[o.type]}))lg('fill',{fill:col,fa:.85,st:'#3d3d3d'},OT[o.type].l+' (proposed)');}}
+  // buildings
+  if(L.bld){let any=false,gone=false;for(const b of w.bld){if(!scHit(b.bx,fb))continue;if(b.gone){if(pl(b.P,{cl:true,st:'#d0342c',lw:.35,dash:[1.2,.8],L:'BUILDINGS_REMOVED'}))gone=true;}else if(pl(b.P,{cl:true,fill:'#d8d4cc',fa:aer?.75:1,st:'#3a3a3a',lw:.25,L:'BUILDINGS'}))any=true;}
+    if(any)lg('fill',{fill:'#d8d4cc',st:'#3a3a3a'},'Building');if(gone)lg('line',{st:'#d0342c',lw:.35,dash:[1.2,.8]},'Building removed in the proposal');}
+  for(const b of L.prop?w.pb:[]){if(!scHit(b.bx,fb))continue;if(pl(b.P,{cl:true,fill:OT.building.col,fa:.95,st:'#5a3a10',lw:.35,L:SC_PT.building}))lg('fill',{fill:OT.building.col,st:'#5a3a10'},'Proposed building');}
+  // walls and stairs
+  for(const o of pr){if(o.type==='wall'&&o.P&&o.P.length>1){if(pl(o.P,{st:'#555049',lw:Math.max(.35,(+o.th||.3)*k),L:SC_PT.wall}))lg('line',{st:'#555049',lw:.6},'Proposed wall');}
+    if(o.type==='stair'&&o.pl){const s=o.pl,u=s.u,n=[-u[1],u[0]],hw=s.w/2,len=Math.max(s.L,s.need),pt=(d,side)=>[s.a[0]+u[0]*d+n[0]*hw*side,s.a[1]+u[1]*d+n[1]*hw*side];
+      if(pl([pt(0,1),pt(len,1),pt(len,-1),pt(0,-1)],{cl:true,fill:'#efe9df',st:'#555049',lw:.25,L:SC_PT.stair})){for(const st of s.steps)pl([pt(st.s0,1),pt(st.s0,-1)],{st:'#555049',lw:.13,L:SC_PT.stair});lg('fill',{fill:'#efe9df',st:'#555049'},'Proposed stairs');}}}
+  // trees
+  if(L.tree){let any=false,gone=false;for(const q of w.trees){if(q.x<fb[0]-q.r||q.x>fb[2]+q.r||q.y<fb[1]-q.r||q.y>fb[3]+q.r)continue;
+      if(q.gone){pl(circ(q.x,q.y,q.r,16),{cl:true,st:'#d0342c',lw:.25,dash:[.8,.6],L:'TREES_REMOVED'});gone=true;}else{pl(circ(q.x,q.y,q.r,16),{cl:true,fill:'#7fa36a',fa:.75,st:'#4b6b3b',lw:.18,L:'TREES'});any=true;}}
+    if(any)lg('circle',{fill:'#7fa36a',st:'#4b6b3b'},'Tree');if(gone)lg('circle',{st:'#d0342c',dash:[.8,.6]},'Tree removed in the proposal');}
+  for(const o of pr)if(o.type==='tree'&&o.P.length){const r=+o.r||defs.tree.r;if(pl(circ(o.P[0][0],o.P[0][1],r,16),{cl:true,fill:o.col||OT.tree.col,fa:.85,st:'#2f4a22',lw:.25,L:SC_PT.tree}))lg('circle',{fill:OT.tree.col,st:'#2f4a22'},'Proposed tree');}
+  // section lines with their letters
+  if(L.secl)for(const s of w.secs){if(!s.on)continue;const it=pl(s.pts,{st:'#c0392b',lw:.5,dash:[6,1.2,1,1.2],L:'SECTION_LINES'});if(!it)continue;lg('line',{st:'#c0392b',lw:.5,dash:[6,1.2,1,1.2]},'Section line');
+    const a=T(s.pts[0][0],s.pts[0][1]),b=T(s.pts[s.pts.length-1][0],s.pts[s.pts.length-1][1]);for(const [q,t] of [[a,s.letter],[b,s.letter+"'"]])if(q[0]>map.x&&q[0]<map.x+map.w&&q[1]>map.y&&q[1]<map.y+map.h){add({t:'P',R:[circ(q[0],q[1],2.2*f,18)],cl:true,fill:'#ffffff',st:'#c0392b',lw:.35,map:true});tx(q[0],q[1]+1*f,t,2.8*f,{al:'c',bold:true,col:'#c0392b',map:true,L:'SECTION_LABELS'});}}
+  // the frame of the map
+  add({t:'P',R:[[[map.x,map.y],[map.x+map.w,map.y],[map.x+map.w,map.y+map.h],[map.x,map.y+map.h]]],cl:true,st:'#222222',lw:.5});
+  scFurniture(out,lay,w,leg);
+  return out;}
+const scWhen=()=>{const [Y,M,D]=sc.date.split('-').map(Number);return D+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][M-1]+' '+Y+' at '+hhmm(sc.hour);};
+function scNice(v){const p=10**Math.floor(Math.log10(v)),m=v/p;return (m<1.5?1:m<2.2?2:m<3.5?2.5:m<7.5?5:10)*p;}
+// north arrow, scale bar, legend, title block, and the charts the user can move
+function scFurniture(out,lay,w,leg){const {map,k,f,W,H}=lay,add=o=>{out.push(o);return o;},tx=(x,y,s,sz,o)=>add(Object.assign({t:'T',x,y,s:String(s),sz,col:'#222',al:'l'},o||{})),
+    rect=(x,y,w0,h0,o)=>add(Object.assign({t:'P',R:[[[x,y],[x+w0,y],[x+w0,y+h0],[x,y+h0]]],cl:true},o));
+  // north arrow and scale bar, bottom left
+  const nx=map.x+9*f,ny=map.y+map.h-15*f,an=-sc.rot*rad,dx=Math.sin(an),dy=-Math.cos(an),ln=7*f,px=-dy,py=dx;
+  rect(map.x+2*f,map.y+map.h-27*f,Math.min(map.w*.45,92*f),25*f,{fill:'#ffffff',fa:.95,st:null});
+  add({t:'P',R:[[[nx+dx*ln,ny+dy*ln],[nx-dx*ln*.6+px*2.6*f,ny-dy*ln*.6+py*2.6*f],[nx-dx*ln*.25,ny-dy*ln*.25]]],cl:true,fill:'#222222',st:'#222222',lw:.2});
+  add({t:'P',R:[[[nx+dx*ln,ny+dy*ln],[nx-dx*ln*.6-px*2.6*f,ny-dy*ln*.6-py*2.6*f],[nx-dx*ln*.25,ny-dy*ln*.25]]],cl:true,fill:'#ffffff',st:'#222222',lw:.2});
+  tx(nx+dx*(ln+3.2*f),ny+dy*(ln+3.2*f)+1.3*f,'N',3.4*f,{al:'c',bold:true});
+  const want=48*f/k,len=scNice(want),bw=len*k,bx0=map.x+19*f,by0=map.y+map.h-15*f;for(let i=0;i<4;i++)rect(bx0+bw*i/4,by0,bw/4,1.6*f,{fill:i%2?'#ffffff':'#222222',st:'#222222',lw:.2});
+  for(const [i,t] of [[0,'0'],[2,fmt(len/2,len/2%1?1:0)],[4,fmt(len,len%1?1:0)+' m']])tx(bx0+bw*i/4,by0-1.2*f,t,2.2*f,{al:'c'});
+  tx(bx0,by0+5.6*f,'Scale 1:'+sc.scale+' on '+sc.paper+' · print at 100%',2.3*f,{bold:true});
+  if(sc.shadow&&w.sun)tx(bx0,by0+9.2*f,w.sun.el>.5?'Sun '+scWhen()+': from the '+dirName(w.sun.az)+' ('+fmt(w.sun.az)+'°), '+fmt(w.sun.el)+'° high':'At '+scWhen()+' the sun is below the horizon: no shadows',2*f);
+  // title block, bottom right
+  const tw=Math.min(map.w*.42,125*f),th=31*f,tx0=map.x+map.w-tw,ty0=map.y+map.h-th;rect(tx0,ty0,tw,th,{fill:'#ffffff',st:'#222222',lw:.35});
+  add({t:'P',R:[[[tx0,ty0+11*f],[tx0+tw,ty0+11*f]],[[tx0,ty0+23.5*f],[tx0+tw,ty0+23.5*f]]],st:'#222222',lw:.2});
+  tx(tx0+2.5*f,ty0+7.2*f,sc.title||'Site plan',4.6*f,{bold:true,fit:tw-5*f});
+  tx(tx0+2.5*f,ty0+15.4*f,(sc.prop>=0&&props[sc.prop]?'Proposal: ':'')+w.name,2.7*f,{fit:tw-5*f});
+  tx(tx0+2.5*f,ty0+20.4*f,'1:'+sc.scale+' · '+sc.paper+' '+(sc.orient==='L'?'landscape':'portrait')+' · '+new Date().toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})+(sc.author?' · '+sc.author:''),2.3*f,{fit:tw-5*f});
+  tx(tx0+2.5*f,ty0+27*f,'Terrain: AWS Terrain Tiles · Buildings, roads: © OpenStreetMap contributors'+(sc.L.aer&&S.aer?' · Aerial: Esri World Imagery':''),1.6*f,{fit:tw-5*f,col:'#555'});
+  tx(tx0+2.5*f,ty0+29.6*f,(sc.L.soil&&S.soil?(S.soil.src==='il'?'Soil: Israel soil map · ':'Soil: SoilGrids (ISRIC) · '):'')+'Made with Site Model Builder',1.6*f,{fit:tw-5*f,col:'#555'});
+  // legend above the title block
+  if(leg.length){const rh=4.1*f,cols=leg.length>9?2:1,cw=tw/cols,rows=Math.ceil(leg.length/cols),lh=rows*rh+7*f,ly=ty0-lh-2*f;rect(tx0,ly,tw,lh,{fill:'#ffffff',st:'#222222',lw:.25});tx(tx0+2.5*f,ly+4.4*f,'Legend',2.6*f,{bold:true});
+    leg.forEach((e,i)=>{const c=Math.floor(i/rows),r=i%rows,x=tx0+2.5*f+c*cw,y=ly+6.5*f+r*rh,sw=6*f,sh=2.6*f;
+      if(e.kind==='fill')rect(x,y,sw,sh,{fill:e.fill,fa:e.fa||1,st:e.st||null,lw:.2});
+      else if(e.kind==='circle')add({t:'P',R:[Array.from({length:14},(_,j)=>[x+sw/2+sh/2*Math.cos(j/14*6.2832),y+sh/2+sh/2*Math.sin(j/14*6.2832)])],cl:true,fill:e.fill||null,fa:.8,st:e.st,lw:.2,dash:e.dash||null});
+      else if(e.kind==='road'){add({t:'P',R:[[[x,y+sh/2],[x+sw,y+sh/2]]],st:e.st,lw:2.2*f,cap:'butt'});add({t:'P',R:[[[x,y+sh/2],[x+sw,y+sh/2]]],st:e.fill,lw:1.6*f,cap:'butt'});}
+      else{if(e.bg)rect(x,y,sw,sh,{fill:'#8a8574'});add({t:'P',R:[[[x,y+sh/2],[x+sw,y+sh/2]]],st:e.st,lw:Math.min(1.2,e.lw||.3),dash:e.dash||null});}
+      tx(x+sw+1.8*f,y+sh-.2*f,e.label,2*f,{fit:cw-sw-6*f});});}
+  // the charts
+  for(const id of ['sun','rose','sec']){const g=scItem(id,lay,w);if(!g)continue;if(id==='sun')scSunChart(out,g,lay);else if(id==='rose')scRoseChart(out,g,lay);else scSecChart(out,g,lay,w);}}
+// where a movable chart sits on the sheet (and its size)
+function scItem(id,lay,w){const {map,f}=lay;if(id==='sun'&&!sc.sun)return null;if(id==='rose'&&!sc.rose)return null;if(id==='sec'&&!(sc.sec&&w&&w.prof))return null;
+  const P=sc.pos[id]||{},d=id==='sun'?{w:52*f,x:map.x+map.w-56*f,y:map.y+4*f}:id==='rose'?{w:46*f,x:map.x+map.w-50*f,y:map.y+(sc.sun?((sc.pos.sun&&sc.pos.sun.w)||52*f)+18*f:4*f)}:{x:map.x+4*f,y:map.y+4*f};
+  const g=Object.assign({},d,P);if(id==='sec'){const s=scSecSize(w.prof,lay);g.w=s.w;g.h=s.h;}else{g.w=Math.max(25*f,Math.min(Math.min(map.w,map.h)*.7,g.w));g.h=id==='sun'?g.w+7*f:g.w+11*f;}
+  g.x=Math.max(map.x,Math.min(map.x+map.w-g.w,g.x));g.y=Math.max(map.y,Math.min(map.y+map.h-g.h,g.y));g.id=id;return g;}
+function scChartBox(out,g,title,lay){const f=lay.f;out.push({t:'P',R:[[[g.x,g.y],[g.x+g.w,g.y],[g.x+g.w,g.y+g.h],[g.x,g.y+g.h]]],cl:true,fill:'#ffffff',fa:.94,st:'#333333',lw:.25,chart:g.id});
+  out.push({t:'T',x:g.x+2.2*f,y:g.y+4.2*f,s:title,sz:2.5*f,col:'#222',al:'l',bold:true,fit:g.w-4*f});}
+function scSunChart(out,g,lay){const f=lay.f,R=g.w/2-6*f,cx=g.x+g.w/2,cy=g.y+7*f+g.w/2,add=o=>out.push(o),Y=+sc.date.slice(0,4)||2026,rr=el=>R*(90-el)/90,pt=(az,el)=>[cx+rr(el)*Math.sin(az*rad),cy-rr(el)*Math.cos(az*rad)];
+  scChartBox(out,g,'Sun path · '+fmt(Math.abs(S.lat),1)+'°'+(S.lat>=0?'N':'S'),lay);
+  for(const el of [0,30,60])add({t:'P',R:[Array.from({length:48},(_,i)=>[cx+rr(el)*Math.cos(i/48*6.2832),cy+rr(el)*Math.sin(i/48*6.2832)])],cl:true,st:el?'#c8c3b8':'#555555',lw:el?.15:.25});
+  for(let a=0;a<360;a+=30)add({t:'P',R:[[pt(a,0),pt(a,90)]],st:'#e0dcd2',lw:.12});
+  for(const [t,a] of [['N',0],['E',90],['S',180],['W',270]]){const q=pt(a,-9);add({t:'T',x:q[0],y:q[1]+1*f,s:t,sz:2.3*f,col:'#333',al:'c',bold:true});}
+  for(const el of [30,60]){const q=pt(0,el);add({t:'T',x:q[0]+.8*f,y:q[1]-.6*f,s:el+'°',sz:1.6*f,col:'#888',al:'l'});}
+  const path=ds=>{const P=[];for(let h=0;h<=24;h+=.25){const s=solarPos(ds,h);if(s.el>0)P.push(pt(s.az,s.el));}return P;};
+  const days=[[Y+'-06-21','21 Jun','#e08a00'],[Y+'-03-20','20 Mar · 22 Sep','#b0874a'],[Y+'-12-21','21 Dec','#5a7fa8']];
+  for(const [ds,lab,col] of days.filter(d=>d[0].slice(5)!==sc.date.slice(5))){const P=path(ds);if(P.length>1){add({t:'P',R:[P],st:col,lw:.35});const nn=solarPos(ds,12+((S.lon-15*tzOffset(ds))/-15)),q=pt(nn.az,nn.el);add({t:'T',x:q[0],y:q[1]+2.6*f,s:lab,sz:1.7*f,col,al:'c',halo:'#ffffff'});}}
+  const P=path(sc.date);if(P.length>1){add({t:'P',R:[P],st:'#d0342c',lw:.45});for(let h=4;h<=20;h+=2){const s=solarPos(sc.date,h);if(s.el<=0)continue;const q=pt(s.az,s.el);add({t:'P',R:[Array.from({length:10},(_,i)=>[q[0]+.55*f*Math.cos(i/10*6.2832),q[1]+.55*f*Math.sin(i/10*6.2832)])],cl:true,fill:'#d0342c'});add({t:'T',x:q[0],y:q[1]+2.4*f,s:String(h),sz:1.5*f,col:'#a02a20',al:'c'});}}
+  const s=solarPos(sc.date,sc.hour);if(s.el>0){const q=pt(s.az,s.el);add({t:'P',R:[Array.from({length:16},(_,i)=>[q[0]+1.4*f*Math.cos(i/16*6.2832),q[1]+1.4*f*Math.sin(i/16*6.2832)])],cl:true,fill:'#ffb300',st:'#8a5a00',lw:.25});}
+  add({t:'T',x:g.x+2.2*f,y:g.y+g.h-1.8*f,s:'Red: '+scWhen().replace(' at ',', sun at '),sz:1.7*f,col:'#a02a20',al:'l',fit:g.w-4*f});}
+function scRoseData(){if(!S.wind)return null;const months=sc.roseM==='month'?[+sc.date.slice(5,7)-1]:[...Array(12).keys()],f=Array(16).fill(0),sp=Array(16).fill(0);let n=0;
+  for(const m of months)for(const b of S.wind[m]){n++;for(let k=0;k<16;k++){f[k]+=b.f[k];sp[k]+=b.s[k]*b.f[k];}}return {f:f.map(v=>v/n),s:sp.map((v,k)=>f[k]?v/f[k]:0)};}
+function scRoseChart(out,g,lay){const f=lay.f,b=scRoseData(),cx=g.x+g.w/2,cy=g.y+6.5*f+g.w/2,R=g.w/2-6*f,add=o=>out.push(o),M=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  scChartBox(out,g,'Wind · '+(sc.roseM==='month'?M[+sc.date.slice(5,7)-1]:'whole year'),lay);
+  for(const r of [.33,.66,1])add({t:'P',R:[Array.from({length:48},(_,i)=>[cx+R*r*Math.cos(i/48*6.2832),cy+R*r*Math.sin(i/48*6.2832)])],cl:true,st:'#d8d4ca',lw:.15});
+  if(b){const mx=Math.max(...b.f)||1;for(let k=0;k<16;k++){const r=R*Math.sqrt(b.f[k]/mx);if(r<.3)continue;const a0=(k*22.5-9)*rad,a1=(k*22.5+9)*rad,P=[[cx,cy]];for(let i=0;i<=6;i++){const a=a0+(a1-a0)*i/6;P.push([cx+Math.sin(a)*r,cy-Math.cos(a)*r]);}
+      const s=b.s[k];add({t:'P',R:[P],cl:true,fill:s>=5?'#123f7a':s>=3.5?'#2c6aa8':s>=2?'#6a9fd1':'#a9c8e8',st:'#ffffff',lw:.15});}
+    const top=b.f.indexOf(Math.max(...b.f));add({t:'T',x:g.x+g.w-2.2*f,y:g.y+4.2*f,s:'most from '+DIR16[top],sz:1.8*f,col:'#555',al:'r'});}
+  else add({t:'T',x:cx,y:cy,s:'No wind records for this site',sz:2*f,col:'#555',al:'c'});
+  for(const [t,a] of [['N',0],['E',90],['S',180],['W',270]])add({t:'T',x:cx+Math.sin(a*rad)*(R+3.2*f),y:cy-Math.cos(a*rad)*(R+3.2*f)+.9*f,s:t,sz:2.1*f,col:'#333',al:'c',bold:true});
+  const ky=g.y+g.h-3.2*f;let kx=g.x+2.2*f;add({t:'T',x:kx,y:ky+1.6*f,s:'m/s',sz:1.6*f,col:'#555',al:'l'});kx+=6*f;
+  for(const [c,t] of [['#a9c8e8','<2'],['#6a9fd1','2–3.5'],['#2c6aa8','3.5–5'],['#123f7a','>5']]){out.push({t:'P',R:[[[kx,ky],[kx+3*f,ky],[kx+3*f,ky+2*f],[kx,ky+2*f]]],cl:true,fill:c});add({t:'T',x:kx+3.6*f,y:ky+1.7*f,s:t,sz:1.6*f,col:'#555',al:'l'});kx+=(t.length+5)*1.05*f;}}
+function scSecSize(p,lay){const f=lay.f,k=1000/sc.secScale,zs=p.z.concat(p.z0||[],p.bl.map(b=>b.top),p.tr.map(t=>t.z+t.th)),zmin=Math.min(...p.z,...(p.z0||[])),zmax=Math.max(...zs),dz=scNice(Math.max(.5,(zmax-zmin)/5)),base=Math.floor(zmin/dz)*dz-dz,top=Math.ceil(zmax/dz)*dz;
+  return {w:p.L*k+20*f,h:(top-base)*k+15*f,k,base,top,dz};}
+function scSecChart(out,g,lay,w){const f=lay.f,p=w.prof,s=scSecSize(p,lay),x0=g.x+15*f,yb=g.y+g.h-6*f,X=d=>x0+d*s.k,Y=z=>yb-(z-s.base)*s.k,add=o=>out.push(o);
+  scChartBox(out,g,'Section '+p.letter+'–'+p.letter+"'"+(p.name?' · '+p.name:'')+' · 1:'+sc.secScale,lay);
+  for(let z=s.base;z<=s.top+1e-6;z+=s.dz){add({t:'P',R:[[[x0-1*f,Y(z)],[X(p.L),Y(z)]]],st:'#e3dfd6',lw:.12});add({t:'T',x:x0-1.6*f,y:Y(z)+.7*f,s:'+'+fmt(z,s.dz<1?1:0),sz:1.7*f,col:'#666',al:'r'});}
+  const G=p.ds.map((d,i)=>[X(d),Y(p.z[i])]);add({t:'P',R:[[[X(0),Y(s.base)]].concat(G,[[X(p.L),Y(s.base)]])],cl:true,fill:'#e9dcc5',st:null});add({t:'P',R:[G],st:'#5a4630',lw:.35});
+  if(p.z0)add({t:'P',R:[p.ds.map((d,i)=>[X(d),Y(p.z0[i])])],st:'#777777',lw:.25,dash:[1,.8]});
+  for(const b of p.bl){const c=b.kind==='prop'?OT.building.col:b.kind==='gone'?null:'#d8d4cc';add({t:'P',R:[[[X(b.s0),Y(b.lo)],[X(b.s1),Y(b.lo)],[X(b.s1),Y(b.top)],[X(b.s0),Y(b.top)]]],cl:true,fill:c,st:b.kind==='gone'?'#d0342c':'#333333',lw:.25,dash:b.kind==='gone'?[1.2,.8]:null});}
+  for(const t of p.tr){const cr=Math.max(t.w,.8),cz=t.z+t.th-cr;add({t:'P',R:[[[X(t.s),Y(t.z)],[X(t.s),Y(cz)]]],st:'#5a4630',lw:.25});add({t:'P',R:[Array.from({length:16},(_,i)=>[X(t.s+cr*Math.cos(i/16*6.2832)),Y(cz+cr*Math.sin(i/16*6.2832))])],cl:true,fill:t.kind==='prop'?OT.tree.col:'#7fa36a',fa:.8,st:'#4b6b3b',lw:.15});}
+  add({t:'T',x:X(0),y:yb+3.8*f,s:p.letter,sz:2.4*f,col:'#c0392b',al:'c',bold:true});add({t:'T',x:X(p.L),y:yb+3.8*f,s:p.letter+"'",sz:2.4*f,col:'#c0392b',al:'c',bold:true});
+  add({t:'T',x:(X(0)+X(p.L))/2,y:yb+3.8*f,s:fmt(p.L)+' m · heights true to scale'+(p.z0?' · dashed: ground today':''),sz:1.7*f,col:'#555',al:'c'});}
+
+/* ---------- drawing the list on a canvas (the preview), and as PDF and DXF ---------- */
+let scMc=null;const scFont=(sz,b)=>(b?'bold ':'')+sz+'px Helvetica, Arial, sans-serif';
+function scTW(s,sz,b){if(!scMc)scMc=document.createElement('canvas').getContext('2d');if(!scMc||!scMc.measureText)return s.length*sz*.5;scMc.font=scFont(100,b);const m=scMc.measureText(s);return (m&&m.width?m.width:s.length*50)/100*sz;}
+function scFitSz(o){if(!o.fit)return o.sz;const w=scTW(o.s,o.sz,o.bold);return w>o.fit?o.sz*o.fit/w:o.sz;}
+function scRender(g,list,lay,s){g.save();g.setTransform(s,0,0,s,0,0);g.fillStyle='#ffffff';g.fillRect(0,0,lay.W,lay.H);let clip=false;const m=lay.map;
+  for(const it of list){if(!!it.map!==clip){if(clip)g.restore();else{g.save();g.beginPath();g.rect(m.x,m.y,m.w,m.h);g.clip();}clip=!!it.map;}
+    if(it.t==='R'){g.save();g.globalAlpha=it.alpha;g.imageSmoothingEnabled=it.smooth!==false;g.transform(...it.A);try{g.drawImage(it.cv,0,0);}catch(e){}g.restore();continue;}
+    if(it.t==='P'){g.beginPath();for(const P of it.R){P.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));if(it.cl)g.closePath();}
+      if(it.cl&&it.fill){g.globalAlpha=it.fa==null?1:it.fa;g.fillStyle=it.fill;g.fill('nonzero');}
+      if(it.st){g.globalAlpha=it.sa==null?1:it.sa;g.strokeStyle=it.st;g.lineWidth=it.lw||.2;g.lineCap=it.cap||'round';g.lineJoin='round';if(g.setLineDash)g.setLineDash(it.dash||[]);g.stroke();if(g.setLineDash)g.setLineDash([]);}
+      g.globalAlpha=1;continue;}
+    if(it.t==='T'){const sz=scFitSz(it);g.save();g.translate(it.x,it.y);if(it.rot)g.rotate(-it.rot*rad);g.font=scFont(sz,it.bold);g.textAlign=it.al==='c'?'center':it.al==='r'?'right':'left';g.textBaseline='alphabetic';
+      if(it.halo){g.lineWidth=sz*.28;g.strokeStyle=it.halo;g.lineJoin='round';g.strokeText(it.s,0,0);}g.fillStyle=it.col||'#222';g.fillText(it.s,0,0);g.restore();}}
+  if(clip)g.restore();g.restore();}
+// letters a PDF's built-in Helvetica can write; anything else (Hebrew, for one) goes in as a small picture
+const SC_WIN={'\u2013':150,'\u2014':151,'\u2018':145,'\u2019':146,'\u201c':147,'\u201d':148,'\u2022':149,'\u2026':133,'\u20ac':128};
+function scWin(s){let o='';for(const ch of s){const c=ch.codePointAt(0);let b=c<256&&!(c>=127&&c<160)?c:SC_WIN[ch];if(b==null)return null;o+=b===40||b===41||b===92?'\\'+String.fromCharCode(b):b<32||b>126?'\\'+b.toString(8).padStart(3,'0'):String.fromCharCode(b);}return o;}
+const scB64=d=>{const s=atob(d.split(',')[1]||''),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u;};
+async function scZ(str){if(typeof CompressionStream==='undefined')return null;try{const b=await new Response(new Blob([str]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer();return new Uint8Array(b);}catch(e){return null;}}
+// dots per inch for the photo layer: sharp enough for its detail, small enough for a phone
+function scDpi(lay,list){const R=list.filter(i=>i.t==='R');if(!R.length)return 0;let dpi=R.some(i=>i.smooth)?300:150;
+  if(S.aer&&R.some(i=>i.cv===S.aer.cv)){const mpp=40075016*Math.cos(S.lat*rad)/(256*2**S.aer.z),lim=2.2*25.4/(lay.k*mpp);dpi=Math.max(110,Math.min(dpi,lim));}
+  const px=(d)=>lay.map.w/25.4*d*lay.map.h/25.4*d;while(px(dpi)>14e6&&dpi>60)dpi*=.9;return Math.round(dpi);}
+async function scPdf(list,lay){const pt=v=>+(v*72/25.4).toFixed(3),H=lay.H,objs=[],imgs=[],gs=new Map(),hex=c=>{let h=String(c||'#000').replace('#','');if(h.length===3)h=h.replace(/./g,'$&$&');return [0,2,4].map(i=>(parseInt(h.slice(i,i+2),16)/255).toFixed(3)).join(' ');};
+  const c=[],gsn=(fa,sa)=>{const k=(fa==null?1:fa)+'|'+(sa==null?1:sa);if(!gs.has(k))gs.set(k,'G'+gs.size);return '/'+gs.get(k)+' gs';},P=q=>pt(q[0])+' '+pt(H-q[1]);
+  // the photo layers, flattened into one picture under the drawing
+  const dpi=scDpi(lay,list),m=lay.map;if(dpi){const s=dpi/25.4,cv=document.createElement('canvas');cv.width=Math.max(1,Math.round(m.w*s));cv.height=Math.max(1,Math.round(m.h*s));const g=cv.getContext('2d');
+    g.fillStyle='#ffffff';g.fillRect(0,0,cv.width,cv.height);for(const it of list){if(it.t!=='R')continue;g.save();g.setTransform(...scMul([s,0,0,s,-m.x*s,-m.y*s],it.A));g.globalAlpha=it.alpha;g.imageSmoothingEnabled=it.smooth!==false;try{g.drawImage(it.cv,0,0);}catch(e){}g.restore();}
+    imgs.push({w:cv.width,h:cv.height,data:scB64(cv.toDataURL('image/jpeg',.86))});c.push('q '+pt(m.w)+' 0 0 '+pt(m.h)+' '+pt(m.x)+' '+pt(H-m.y-m.h)+' cm /Im0 Do Q');}
+  let clip=false;
+  for(const it of list){if(it.t==='R'||(it.bg&&dpi))continue;if(!!it.map!==clip){c.push(clip?'Q':'q '+pt(m.x)+' '+pt(H-m.y-m.h)+' '+pt(m.w)+' '+pt(m.h)+' re W n');clip=!!it.map;}
+    if(it.t==='P'){const path=it.R.map(R=>R.map((q,i)=>P(q)+(i?' l':' m')).join(' ')+(it.cl?' h':'')).join(' '),fill=it.cl&&it.fill,st=it.st;if(!fill&&!st)continue;
+      c.push(gsn(fill?it.fa:1,st?it.sa:1)+(fill?' '+hex(it.fill)+' rg':'')+(st?' '+hex(st)+' RG '+pt(it.lw||.2)+' w '+(it.cap==='butt'?0:1)+' J 1 j ['+(it.dash||[]).map(pt).join(' ')+'] 0 d':'')+' '+path+' '+(fill&&st?'B':fill?'f':'S'));continue;}
+    if(it.t==='T'){const sz=scFitSz(it),w=scTW(it.s,sz,it.bold),a=(it.rot||0)*rad,ca=Math.cos(a),sa=Math.sin(a),off=it.al==='c'?w/2:it.al==='r'?w:0,x=it.x-off*ca,y=it.y+off*sa,enc=scWin(it.s);
+      if(enc!==null){const tm=ca.toFixed(4)+' '+sa.toFixed(4)+' '+(-sa).toFixed(4)+' '+ca.toFixed(4)+' '+P([x,y])+' Tm',f=it.bold?'/F2 ':'/F1 ';
+        if(it.halo)c.push(gsn(1,1)+' BT '+f+pt(sz)+' Tf '+tm+' 1 Tr '+hex(it.halo)+' RG '+pt(sz*.28)+' w 1 j ('+enc+') Tj ET');
+        c.push(gsn(1,1)+' BT '+f+pt(sz)+' Tf '+tm+' 0 Tr '+hex(it.col)+' rg ('+enc+') Tj ET');}
+      else{// a picture of the words, on white
+        const r=12,cv=document.createElement('canvas'),g=cv.getContext('2d');if(!g)continue;g.font=scFont(sz*r,it.bold);const tw=Math.max(1,(g.measureText&&g.measureText(it.s).width)||w*r);cv.width=Math.ceil(tw+sz*r*.4);cv.height=Math.ceil(sz*r*1.35);
+        g.fillStyle='#ffffff';g.fillRect(0,0,cv.width,cv.height);g.font=scFont(sz*r,it.bold);g.fillStyle=it.col||'#222';g.textBaseline='alphabetic';g.direction='auto';g.fillText(it.s,sz*r*.2,sz*r*1.05);
+        const n=imgs.length;imgs.push({w:cv.width,h:cv.height,data:scB64(cv.toDataURL('image/jpeg',.92))});const iw=cv.width/r,ih=cv.height/r,ox=it.al==='c'?iw/2:it.al==='r'?iw:0;
+        c.push(gsn(1,1)+' q '+ca.toFixed(4)+' '+sa.toFixed(4)+' '+(-sa).toFixed(4)+' '+ca.toFixed(4)+' '+P([it.x,it.y])+' cm '+pt(iw)+' 0 0 '+pt(ih)+' '+pt(-ox)+' '+pt(-sz*.3)+' cm /Im'+n+' Do Q');}}}
+  if(clip)c.push('Q');
+  const content=c.join('\n'),z=await scZ(content);
+  // objects: 1 catalog, 2 pages, 3 page, 4 content, 5-6 fonts, 7 info, then the pictures
+  const enc=s=>{const u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i)&255;return u;};
+  objs.push(enc('<< /Type /Catalog /Pages 2 0 R >>'),enc('<< /Type /Pages /Kids [3 0 R] /Count 1 >>'));
+  const xo=imgs.map((_,i)=>'/Im'+i+' '+(8+i)+' 0 R').join(' '),eg=[...gs].map(([k,n])=>{const [fa,sa]=k.split('|');return '/'+n+' << /Type /ExtGState /ca '+fa+' /CA '+sa+' >>';}).join(' ');
+  objs.push(enc('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+pt(lay.W)+' '+pt(lay.H)+'] /Contents 4 0 R /Resources << /Font << /F1 5 0 R /F2 6 0 R >> /ExtGState << '+eg+' >>'+(xo?' /XObject << '+xo+' >>':'')+' >> >>'));
+  const body=z||enc(content);objs.push([enc('<< /Length '+body.length+(z?' /Filter /FlateDecode':'')+' >>\nstream\n'),body,enc('\nendstream')]);
+  objs.push(enc('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>'),enc('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>'));
+  const ttl=scWin(sc.title||'Site plan')||'Site plan';objs.push(enc('<< /Title ('+ttl+') /Creator (Site Model Builder) /Producer (Site Model Builder '+APP_VERSION+') >>'));
+  for(const im of imgs)objs.push([enc('<< /Type /XObject /Subtype /Image /Width '+im.w+' /Height '+im.h+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+im.data.length+' >>\nstream\n'),im.data,enc('\nendstream')]);
+  const parts=[enc('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n')];let off=parts[0].length;const xr=[];
+  objs.forEach((o,i)=>{xr.push(off);const head=enc((i+1)+' 0 obj\n'),tail=enc('\nendobj\n'),arr=[head].concat(Array.isArray(o)?o:[o],[tail]);for(const a of arr){parts.push(a);off+=a.length;}});
+  const xref='xref\n0 '+(objs.length+1)+'\n0000000000 65535 f \n'+xr.map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('');
+  parts.push(enc(xref+'trailer\n<< /Size '+(objs.length+1)+' /Root 1 0 R /Info 7 0 R >>\nstartxref\n'+off+'\n%%EOF\n'));
+  return new Blob(parts,{type:'application/pdf'});}
+// the lines of the plan as a DXF drawing in real coordinates (metres), one layer per kind of thing
+async function scDxf(list,lay){let c=exCrsList.find(x=>x.id===sc.crs)||null,conv=null,note='';try{conv=await exConv(c);}catch(e){conv=null;note='coordinate library did not load, so the drawing uses local metres (site centre = 0, 0)';c=null;}
+  const F=exToCrs(conv),inv=scInv(lay),r=lay.map,o=[],used=new Set(['PLAN_FRAME']),w=(...a)=>{for(const x of a)o.push(String(x));},ents=[],num=v=>exNum(v),toW=q=>F(...inv(q));
+  const pl=(L,P,closed,z)=>{used.add(L);ents.push(['0','POLYLINE','8',L,'66','1','10','0','20','0','30',num(z||0),'70',closed?'1':'0']);for(const q of P){const p=toW(q);ents.push(['0','VERTEX','8',L,'10',num(p[0]),'20',num(p[1]),'30',num(z||0)]);}ents.push(['0','SEQEND','8',L]);};
+  for(const it of list){if(!it.L||!it.map)continue;
+    if(it.t==='P')for(const P of it.R){if(it.cl){const q=scClipP(P,r);if(q.length>2)pl(it.L,q,true,it.z);}else for(const q of scClipL(P,r))pl(it.L,q,false,it.z);}
+    else if(it.t==='T'){if(it.x<r.x||it.x>r.x+r.w||it.y<r.y||it.y>r.y+r.h)continue;used.add(it.L);const p=toW([it.x,it.y]),h=scFitSz(it)/lay.k*.72,al=it.al==='c'?1:it.al==='r'?2:0,s=[...it.s].map(ch=>{const cc=ch.codePointAt(0);return cc<128?ch:'\\U+'+cc.toString(16).toUpperCase().padStart(4,'0');}).join('');
+      const e=['0','TEXT','8',it.L,'10',num(p[0]),'20',num(p[1]),'30','0','40',num(h),'1',s,'50',num(((it.rot||0)-sc.rot+360)%360)];if(al)e.push('72',String(al),'11',num(p[0]),'21',num(p[1]),'31','0');ents.push(e);}}
+  pl('PLAN_FRAME',[[r.x,r.y],[r.x+r.w,r.y],[r.x+r.w,r.y+r.h],[r.x,r.y+r.h]],true,0);
+  w('999','Site Model Builder plan export: 1:'+sc.scale+' '+sc.paper+(c?' · '+c.name:' · local metres, site centre = 0, 0')+' · units: metres');
+  w('0','SECTION','2','HEADER','9','$ACADVER','1','AC1009','0','ENDSEC','0','SECTION','2','TABLES','0','TABLE','2','LTYPE','70','1','0','LTYPE','2','CONTINUOUS','70','0','3','Solid line','72','65','73','0','40','0.0','0','ENDTAB','0','TABLE','2','LAYER','70',used.size);
+  for(const l of used)w('0','LAYER','2',l,'70','0','62',SC_ACI[l]||7,'6','CONTINUOUS');w('0','ENDTAB','0','ENDSEC','0','SECTION','2','ENTITIES');for(const e of ents)w(...e);w('0','ENDSEC','0','EOF');
+  return {text:o.join('\n'),crs:c,note};}
+
+/* ---------- the window ---------- */
+function scOpen(){if(!S)return;if(!sc||sc.site!==S)sc=scNew();scCache=null;scCont=null;exFillCrs();
+  const keep=sc.crs;$('scCrs').innerHTML=exCrsList.filter(c=>c.id!=='epsg').map(c=>'<option value="'+c.id+'">'+esc(c.name)+'</option>').join('');$('scCrs').value=exCrsList.some(c=>c.id===keep)?keep:$('exCrs').value!=='epsg'?$('exCrs').value:'local';
+  $('scProp').innerHTML='<option value="-1">Existing site (no proposal)</option>'+props.map((p,i)=>'<option value="'+i+'">'+esc(p.name)+'</option>').join('');if(sc.prop>=props.length)sc.prop=props.length?propCur:-1;
+  $('scSecSrc').innerHTML=scSecList().map(s=>'<option value="'+s.id+'">'+s.letter+'–'+s.letter+"' "+esc(s.name||(s.id==='cur'?'(the section on screen)':''))+'</option>').join('');
+  if(!$('scSecSrc').options.length)$('scSecSrc').innerHTML='<option value="">No section yet: draw one with Section</option>';
+  $('scLayers').innerHTML=SC_LAYERS.map(([k,l])=>'<label class="archk"><input type="checkbox" data-l="'+k+'"'+(sc.L[k]?' checked':'')+'> '+l+'</label>').join('');
+  $('scLayers').querySelectorAll('input').forEach(i=>{i.onchange=()=>{sc.L[i.dataset.l]=i.checked;if(i.dataset.l==='soil'&&i.checked&&!(S.soil&&S.soil.done)){$('tSoil').checked=true;$('tSoil').onchange();}scDraw();};});
+  const v=(id,x)=>{$(id).value=x;};v('scPaper',sc.paper);v('scOrient',sc.orient);v('scScale',SC_SCALES.includes(sc.scale)?sc.scale:'c');$('scScaleC').hidden=SC_SCALES.includes(sc.scale);v('scScaleC',sc.scale);
+  v('scRot',sc.rot);v('scRotN',sc.rot);v('scProp',sc.prop);v('scIv',sc.iv);v('scIdx',sc.idx);v('scDate',sc.date);v('scHour',hhmm(sc.hour));v('scRoseM',sc.roseM);v('scSecScale',sc.secScale);v('scTitle',sc.title);v('scAuthor',sc.author);
+  if(sc.secSrc)v('scSecSrc',sc.secSrc);sc.secSrc=$('scSecSrc').value;
+  for(const [id,k] of [['scSun','sun'],['scRose','rose'],['scShadow','shadow'],['scSec','sec'],['scPdf','pdf'],['scDxf','dxf']])$(id).checked=!!sc[k];
+  $('scCard').hidden=false;$('exCard').hidden=true;$('shCard').hidden=true;$('scMsg').textContent='';scUi();scDraw();}
+function scUi(){$('scWhen').hidden=!(sc.sun||sc.shadow||(sc.rose&&sc.roseM==='month'));$('scRoseRow').hidden=!sc.rose;$('scSecRow').hidden=!sc.sec;$('scCrsRow').hidden=!sc.dxf;$('scContRow').hidden=!sc.L.cont;
+  $('scRose').disabled=!S.wind;$('scRoseNote').hidden=!!S.wind;}
+function scRead(){const n=(id,d)=>{const x=parseFloat($(id).value);return isFinite(x)?x:d;};sc.paper=$('scPaper').value;sc.orient=$('scOrient').value;
+  if($('scScale').value==='c'){$('scScaleC').hidden=false;const x=Math.round(n('scScaleC',sc.scale));if(x>=10&&x<=100000)sc.scale=x;}else{$('scScaleC').hidden=true;sc.scale=+$('scScale').value;}
+  sc.prop=+$('scProp').value;sc.iv=n('scIv',1);sc.idx=n('scIdx',5);sc.date=$('scDate').value||sc.date;const hm=($('scHour').value||'').split(':');if(hm.length>1)sc.hour=Math.min(24,Math.max(0,+hm[0]+(+hm[1]||0)/60));
+  sc.roseM=$('scRoseM').value;sc.secSrc=$('scSecSrc').value;sc.secScale=Math.max(10,n('scSecScale',500));sc.title=$('scTitle').value;sc.author=$('scAuthor').value;
+  for(const [id,k] of [['scSun','sun'],['scRose','rose'],['scShadow','shadow'],['scSec','sec'],['scPdf','pdf'],['scDxf','dxf']])sc[k]=$(id).checked;sc.crs=$('scCrs').value;scUi();}
+function scQueue(){if(scRaf)return;scRaf=requestAnimationFrame(()=>{scRaf=0;scDraw();});}
+let scLastList=null;
+function scDraw(){if(!sc||$('scCard').hidden&&!scDraw.force)return;const lay=scLay(),w=scWorld(),fast=!!(scDrag||scOvDown),list=scSheet(w,lay,fast);scLastList={list,lay,w};
+  const cv=$('scPv'),cw=Math.max(200,(cv.clientWidth||cv.parentNode.clientWidth||560)),dpr=Math.min(2,window.devicePixelRatio||1);scPvS=cw/lay.W;cv.width=Math.round(cw*dpr);cv.height=Math.round(lay.H*scPvS*dpr);cv.style.height=Math.round(lay.H*scPvS)+'px';
+  const g=cv.getContext('2d');if(g&&g.setTransform){scRender(g,list,lay,scPvS*dpr);g.save();g.setTransform(scPvS*dpr,0,0,scPvS*dpr,0,0);g.strokeStyle='#2c6aa8';g.lineWidth=.6;if(g.setLineDash)g.setLineDash([2,1.5]);
+    for(const id of ['sun','rose','sec']){const b=scItem(id,lay,w);if(!b)continue;g.strokeRect(b.x,b.y,b.w,b.h);if(id!=='sec'){g.fillStyle='#2c6aa8';g.fillRect(b.x+b.w-4,b.y+b.h-4,4,4);}}g.restore();}
+  scOverview(lay);scWarn(lay,w);}
+function scOverview(lay){const cv=$('scOv'),N=Math.max(120,Math.round(cv.clientWidth||220)),dpr=Math.min(2,window.devicePixelRatio||1);cv.width=cv.height=Math.round(N*dpr);const g=cv.getContext('2d');if(!g||!g.setTransform)return;
+  const W=S.W,s=N*dpr/W,A=[s,0,0,-s,N*dpr/2,N*dpr/2];g.setTransform(1,0,0,1,0,0);g.fillStyle='#f2f0ea';g.fillRect(0,0,cv.width,cv.height);
+  if(S.aer){g.save();g.setTransform(...scMul(A,scAerA()));try{g.drawImage(S.aer.cv,0,0);}catch(e){}g.restore();}
+  g.setTransform(...A);g.lineWidth=1/s;g.strokeStyle='#5a5a5a';for(const b of S.bld||[]){g.beginPath();b.p.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.closePath();g.stroke();}
+  const fr=scFrame(lay);g.beginPath();fr.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.closePath();g.fillStyle='rgba(232,80,26,.14)';g.fill();g.lineWidth=2.5/s;g.strokeStyle='#e8501a';g.stroke();
+  const top=[(fr[0][0]+fr[1][0])/2,(fr[0][1]+fr[1][1])/2];g.beginPath();g.arc(top[0],top[1],5/s,0,7);g.fillStyle='#e8501a';g.fill();g.setTransform(1,0,0,1,0,0);}
+function scWarn(lay,w){const fr=scFrame(lay),h=S.W/2,out=[],gw=lay.map.w/lay.k,gh=lay.map.h/lay.k;
+  const fits=(s,pp)=>{const [a,b]=SC_PAPER[pp],m=Math.min(a,b)<250?8:10,k=1000/s;return Math.max(a,b)-2*m>=S.W*k&&Math.min(a,b)-2*m>=S.W*k;};
+  if(gw<S.W||gh<S.W){const s1=SC_SCALES.find(s=>fits(s,sc.paper)),p1=Object.keys(SC_PAPER).find(pp=>fits(sc.scale,pp));
+    out.push('At 1:'+sc.scale+' on '+sc.paper+' the sheet shows '+fmt(gw)+' × '+fmt(gh)+' m of ground, and the site is '+fmt(S.W)+' × '+fmt(S.W)+' m. Move the frame to choose the part you want'+(s1||p1?', or fit the whole site with '+[s1?'1:'+s1+' on '+sc.paper:'',p1?sc.paper!==p1?'1:'+sc.scale+' on '+p1:'':''].filter(Boolean).join(' or '):'')+'.');}
+  if(fr.some(q=>Math.abs(q[0])>h+.5||Math.abs(q[1])>h+.5))out.push('Part of the sheet is outside the site, so it stays empty.');
+  if(sc.sec&&w.prof){const s=scSecSize(w.prof,lay);if(s.w>lay.map.w||s.h>lay.map.h){const keep=sc.secScale,ok=SC_SCALES.find(x=>{sc.secScale=x;const q=scSecSize(w.prof,lay);return q.w<=lay.map.w&&q.h<=lay.map.h;});sc.secScale=keep;
+    out.push('The section window is '+fmt(s.w)+' × '+fmt(s.h)+' mm at 1:'+keep+', larger than the sheet.'+(ok?' At 1:'+ok+' it fits.':' Choose a larger sheet.'));}}
+  if(sc.sec&&!w.prof)out.push('There is no section yet. Draw one with Section (Analysis), then it can go on the sheet.');
+  if(sc.L.cont&&sc.iv<1)out.push('The terrain data is a grid every '+fmt(S.step||6)+' m, accurate to about 1–2 m. Contours closer than 1 m are drawn from it, but they are estimates.');
+  if(sc.L.soil&&!S.soil)out.push('The soil map is loading. It appears when it is ready.');
+  $('scWarn').textContent=out.join(' ');}
+// a point on the preview in sheet mm
+const scPvPt=e=>{const r=$('scPv').getBoundingClientRect();return [(e.clientX-r.left)/scPvS,(e.clientY-r.top)/scPvS];};
+$('scPv').addEventListener('pointerdown',e=>{if(!sc||!scLastList)return;const p=scPvPt(e),{lay,w}=scLastList;let hit=null;
+  for(const id of ['sec','rose','sun']){const b=scItem(id,lay,w);if(!b)continue;if(id!=='sec'&&p[0]>=b.x+b.w-5&&p[0]<=b.x+b.w+1&&p[1]>=b.y+b.h-5&&p[1]<=b.y+b.h+1){hit={id,mode:'size',b,p};break;}
+    if(p[0]>=b.x&&p[0]<=b.x+b.w&&p[1]>=b.y&&p[1]<=b.y+b.h){hit={id,mode:'move',b,p};break;}}
+  if(!hit){const m=lay.map;if(p[0]<m.x||p[0]>m.x+m.w||p[1]<m.y||p[1]>m.y+m.h)return;hit={mode:'pan',p,cx:sc.cx,cy:sc.cy};}
+  scDrag=hit;try{$('scPv').setPointerCapture(e.pointerId);}catch(er){}e.preventDefault();});
+$('scPv').addEventListener('pointermove',e=>{if(!scDrag)return;const p=scPvPt(e),d=scDrag,dx=p[0]-d.p[0],dy=p[1]-d.p[1];
+  if(d.mode==='pan'){const lay=scLay(),c=Math.cos(sc.rot*rad),s=Math.sin(sc.rot*rad),u=-dx/lay.k,v=dy/lay.k;sc.cx=d.cx+u*c+v*s;sc.cy=d.cy-u*s+v*c;}
+  else if(d.mode==='move')sc.pos[d.id]=Object.assign({},sc.pos[d.id]||{},{x:d.b.x+dx,y:d.b.y+dy,w:d.b.w});
+  else sc.pos[d.id]=Object.assign({},sc.pos[d.id]||{},{x:d.b.x,y:d.b.y,w:Math.max(10,d.b.w+Math.max(dx,dy))});
+  scQueue();});
+['pointerup','pointercancel'].forEach(t=>$('scPv').addEventListener(t,()=>{if(scDrag){scDrag=null;scQueue();}}));   // while dragging the plan shows only the bold contours; the rest comes back on release
+// the overview: press or drag to move the frame there
+const scOvPt=e=>{const r=$('scOv').getBoundingClientRect(),s=r.width/S.W;return [(e.clientX-r.left)/s-S.W/2,S.W/2-(e.clientY-r.top)/s];};
+let scOvDown=false;$('scOv').addEventListener('pointerdown',e=>{if(!sc)return;scOvDown=true;try{$('scOv').setPointerCapture(e.pointerId);}catch(er){}const q=scOvPt(e);sc.cx=q[0];sc.cy=q[1];scQueue();e.preventDefault();});
+$('scOv').addEventListener('pointermove',e=>{if(!scOvDown)return;const q=scOvPt(e);sc.cx=q[0];sc.cy=q[1];scQueue();});
+['pointerup','pointercancel'].forEach(t=>$('scOv').addEventListener(t,()=>{if(scOvDown){scOvDown=false;scQueue();}}));
+$('scRot').oninput=()=>{sc.rot=+$('scRot').value;$('scRotN').value=sc.rot;scQueue();};
+$('scRotN').onchange=()=>{let r=parseFloat($('scRotN').value)||0;r=((r+180)%360+360)%360-180;sc.rot=r;$('scRot').value=r;$('scRotN').value=r;scDraw();};
+$('scFit').onclick=()=>{sc.cx=0;sc.cy=0;sc.rot=0;$('scRot').value=0;$('scRotN').value=0;scDraw();};
+['scPaper','scOrient','scScale','scScaleC','scProp','scIv','scIdx','scDate','scHour','scRoseM','scSecSrc','scSecScale','scTitle','scAuthor','scSun','scRose','scShadow','scSec','scPdf','scDxf','scCrs'].forEach(id=>$(id).addEventListener('change',()=>{scRead();scDraw();}));
+['scTitle','scAuthor'].forEach(id=>$(id).addEventListener('input',()=>{scRead();scQueue();}));
+$('scOpen').onclick=scOpen;$('scClose').onclick=()=>{$('scCard').hidden=true;};
+addEventListener('resize',()=>{if(sc&&!$('scCard').hidden)scQueue();});
+async function scExport(){if(!sc)return;scRead();const msg=t=>{$('scMsg').textContent=t;};if(!sc.pdf&&!sc.dxf){msg('Tick PDF, DXF or both.');return;}
+  $('scGo').disabled=true;msg('Making the sheet…');
+  try{const lay=scLay(),w=scWorld(),list=scSheet(w,lay),base=((sc.title||S.name||'site').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-')||'site')+'-plan-1-'+sc.scale+'-'+sc.paper,files=[];let note='';
+    if(sc.pdf){const b=await scPdf(list,lay);files.push({name:base+'.pdf',data:new Uint8Array(await b.arrayBuffer()),blob:b});}
+    if(sc.dxf){const d=await scDxf(list,lay);note=d.note;files.push({name:base+'.dxf',data:d.text,blob:new Blob([d.text],{type:'application/dxf'})});}
+    if(files.length===1)saveBlob(files[0].name,files[0].blob);else saveBlob(base+'.zip',await makeZip(files.map(f=>({name:f.name,data:f.data}))));
+    const kb=files.reduce((s,f)=>s+(f.blob.size||0),0)/1048576;
+    msg('Saved '+files.map(f=>f.name).join(' and ')+(files.length>1?' (in one zip)':'')+' · '+kb.toFixed(1)+' MB.'+(sc.pdf?' Print the PDF at 100% (actual size) to keep the scale.':'')+(sc.dxf?' The DXF has lines only (no photo, slope map or shadows), in metres'+(note?'; '+note:'')+'.':''));}
+  catch(e){msg('Could not make the sheet: '+(e.message||e));}
+  $('scGo').disabled=false;}
+$('scGo').onclick=scExport;
+{const _op=openProject;openProject=async function(d){const r=await _op(d);sc=null;scCache=null;if($('scCard'))$('scCard').hidden=true;return r;};}
 
 /* =====================  VIEW-ONLY PAGE: ?view=<link id>, or a downloaded page with the project inside  ===================== */
 async function viewRow(slug,cols){const r=await fetch(SB_URL+'/rest/v1/published?slug=eq.'+encodeURIComponent(slug)+'&select='+cols,{headers:{apikey:SB_KEY,Accept:'application/json'},cache:'no-store'});
