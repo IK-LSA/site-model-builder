@@ -370,10 +370,11 @@ body.vmode #mdList b{cursor:default}
   <div class="cardb">
     <div class="note">A flat plan seen from above, on a sheet at a true scale. Print the PDF at 100% (actual size), not “fit to page”.</div>
     <div class="arh">1 · Sheet and scale</div>
-    <div class="scrow"><label>Sheet <select id="scPaper" class="dt"><option>A4</option><option selected>A3</option><option>A2</option><option>A1</option><option>A0</option></select></label>
+    <div class="scrow"><label>Sheet <select id="scPaper" class="dt"><option>A4</option><option selected>A3</option><option>A2</option><option>A1</option><option>A0</option><option value="C">Custom size…</option></select></label>
       <label><select id="scOrient" class="dt" aria-label="Orientation"><option value="L">Landscape</option><option value="P">Portrait</option></select></label>
       <label>Scale 1: <select id="scScale" class="dt"><option>100</option><option>200</option><option>250</option><option selected>500</option><option>1000</option><option>2500</option><option value="c">Other…</option></select></label>
       <input id="scScaleC" class="dt" inputmode="numeric" placeholder="e.g. 750" aria-label="Other scale, 1:" hidden style="width:90px"></div>
+    <div class="scrow" id="scCustRow" hidden><label>Width <input id="scCW" class="dt" inputmode="numeric" style="width:76px" aria-label="Sheet width in mm"> mm</label><label>Height <input id="scCH" class="dt" inputmode="numeric" style="width:76px" aria-label="Sheet height in mm"> mm</label><span class="note">50 to 5000 mm</span></div>
     <div class="arh">2 · Where on the site</div>
     <div class="note">The orange frame is the sheet. Press or drag on the small map to move it; turn it with the slider. You can also drag the plan in the preview below.</div>
     <canvas id="scOv" aria-label="Site with the sheet frame"></canvas>
@@ -393,8 +394,9 @@ body.vmode #mdList b{cursor:default}
       <label>its scale 1: <select id="scSecScale" class="dt"><option>100</option><option>200</option><option>250</option><option selected>500</option><option>1000</option><option>2500</option></select></label></div>
     <label class="exrow">Title <input id="scTitle" class="dt" maxlength="120"></label><label class="exrow">Drawn by <input id="scAuthor" class="dt" maxlength="80"></label>
     <div class="arh">5 · Sheet preview</div>
-    <div class="note">Drag the plan to move it. Drag a diagram or the section window to place it; drag a diagram’s blue corner to change its size.</div>
+    <div class="note">Drag the plan to move it. Drag a diagram or the section window to place it. To change a diagram’s size, drag its blue corner, pinch it with two fingers, or tap it and use the slider below.</div>
     <canvas id="scPv" aria-label="Sheet preview"></canvas>
+    <div class="scrow" id="scSelRow" hidden><b id="scSelT"></b><input type="range" id="scSelSz" min="25" max="200" step="1" aria-label="Size on the sheet, mm" style="flex:1;min-width:120px"><span class="note" id="scSelV"></span><span class="note" id="scSelNote" hidden>Its size follows its scale (above).</span><button class="b" id="scSelX" aria-label="Done">✓</button></div>
     <div class="note" id="scWarn" role="status"></div>
     <div class="arh">6 · Files</div>
     <div class="exgrid"><label class="archk"><input type="checkbox" id="scPdf" checked> PDF (to print)</label><label class="archk"><input type="checkbox" id="scDxf"> DXF (lines, real coordinates)</label></div>
@@ -1453,7 +1455,7 @@ $('fbOpen').onclick=fbOpen;$('fbOpen2').onclick=fbOpen;
 
 /* =====================  UPDATE NOTICE  ===================== */
 // every published version carries its number here and in version.json next to the page; when they differ, offer the update
-const APP_VERSION='2026.12.19.3';let updSeen=null,updLaterUntil=0;
+const APP_VERSION='2026.12.19.5';let updSeen=null,updLaterUntil=0;
 async function checkUpdate(){if(!/^https?:/.test(location.protocol))return;if(!S&&$('picker').hidden){setTimeout(checkUpdate,15000);return;}
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=await r.json();
     if(!v.version||v.version<=APP_VERSION||(updSeen===v.version&&Date.now()<updLaterUntil))return;
@@ -3630,9 +3632,10 @@ let sc=null,scCache=null,scCont=null,scRaf=0,scDrag=null,scPvS=1;
 
 function scNew(){const p=$('projName').value.trim()||S.name||'Site';
   return {site:S,paper:'A3',orient:'L',scale:500,cx:0,cy:0,rot:0,prop:props.length?propCur:-1,L:{aer:!!S.aer,cont:true,bld:true,road:true,water:true,tree:true,soil:false,slope:false,prop:true,secl:true},
-    iv:1,idx:5,sun:false,rose:false,roseM:'year',shadow:false,date:swDate,hour:swHour,sec:false,secSrc:'',secScale:500,title:p,author:(typeof shInfo!=='undefined'&&shInfo.author)||'',pdf:true,dxf:false,crs:'',pos:{}};}
+    cw:600,ch:400,iv:1,idx:5,sun:false,rose:false,roseM:'year',shadow:false,date:swDate,hour:swHour,sec:false,secSrc:'',secScale:500,title:p,author:(typeof shInfo!=='undefined'&&shInfo.author)||'',pdf:true,dxf:false,crs:'',pos:{}};}
 // the sheet: paper size, margins, the map window, mm of paper per metre of ground
-function scLay(){const [a,b]=SC_PAPER[sc.paper],W=sc.orient==='L'?a:b,H=sc.orient==='L'?b:a,m=Math.min(W,H)<250?8:10,f=Math.max(.8,Math.min(2.2,Math.sqrt(W*H/(420*297))));
+const scPName=()=>sc.paper==='C'?fmt(sc.cw)+' × '+fmt(sc.ch)+' mm':sc.paper;
+function scLay(){const C=sc.paper==='C',[a,b]=C?[sc.cw,sc.ch]:SC_PAPER[sc.paper],W=C?a:sc.orient==='L'?a:b,H=C?b:sc.orient==='L'?b:a,m=Math.min(W,H)<250?8:10,f=Math.max(.8,Math.min(2.2,Math.sqrt(W*H/(420*297))));
   return {W,H,m,f,map:{x:m,y:m,w:W-2*m,h:H-2*m},k:1000/sc.scale};}
 // ground (x, y in metres) -> sheet (mm, y down). The sheet's top points to azimuth sc.rot (degrees clockwise from north)
 function scT(lay){const c=Math.cos(sc.rot*rad),s=Math.sin(sc.rot*rad),{map,k}=lay,ox=map.x+map.w/2,oy=map.y+map.h/2;
@@ -3802,14 +3805,14 @@ function scFurniture(out,lay,w,leg){const {map,k,f,W,H}=lay,add=o=>{out.push(o);
   tx(nx+dx*(ln+3.2*f),ny+dy*(ln+3.2*f)+1.3*f,'N',3.4*f,{al:'c',bold:true});
   const want=48*f/k,len=scNice(want),bw=len*k,bx0=map.x+19*f,by0=map.y+map.h-15*f;for(let i=0;i<4;i++)rect(bx0+bw*i/4,by0,bw/4,1.6*f,{fill:i%2?'#ffffff':'#222222',st:'#222222',lw:.2});
   for(const [i,t] of [[0,'0'],[2,fmt(len/2,len/2%1?1:0)],[4,fmt(len,len%1?1:0)+' m']])tx(bx0+bw*i/4,by0-1.2*f,t,2.2*f,{al:'c'});
-  tx(bx0,by0+5.6*f,'Scale 1:'+sc.scale+' on '+sc.paper+' · print at 100%',2.3*f,{bold:true});
+  tx(bx0,by0+5.6*f,'Scale 1:'+sc.scale+' on '+scPName()+' · print at 100%',2.3*f,{bold:true});
   if(sc.shadow&&w.sun)tx(bx0,by0+9.2*f,w.sun.el>.5?'Sun '+scWhen()+': from the '+dirName(w.sun.az)+' ('+fmt(w.sun.az)+'°), '+fmt(w.sun.el)+'° high':'At '+scWhen()+' the sun is below the horizon: no shadows',2*f);
   // title block, bottom right
   const tw=Math.min(map.w*.42,125*f),th=31*f,tx0=map.x+map.w-tw,ty0=map.y+map.h-th;rect(tx0,ty0,tw,th,{fill:'#ffffff',st:'#222222',lw:.35});
   add({t:'P',R:[[[tx0,ty0+11*f],[tx0+tw,ty0+11*f]],[[tx0,ty0+23.5*f],[tx0+tw,ty0+23.5*f]]],st:'#222222',lw:.2});
   tx(tx0+2.5*f,ty0+7.2*f,sc.title||'Site plan',4.6*f,{bold:true,fit:tw-5*f});
   tx(tx0+2.5*f,ty0+15.4*f,(sc.prop>=0&&props[sc.prop]?'Proposal: ':'')+w.name,2.7*f,{fit:tw-5*f});
-  tx(tx0+2.5*f,ty0+20.4*f,'1:'+sc.scale+' · '+sc.paper+' '+(sc.orient==='L'?'landscape':'portrait')+' · '+new Date().toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})+(sc.author?' · '+sc.author:''),2.3*f,{fit:tw-5*f});
+  tx(tx0+2.5*f,ty0+20.4*f,'1:'+sc.scale+' · '+(sc.paper==='C'?scPName():sc.paper+' '+(sc.orient==='L'?'landscape':'portrait'))+' · '+new Date().toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})+(sc.author?' · '+sc.author:''),2.3*f,{fit:tw-5*f});
   tx(tx0+2.5*f,ty0+27*f,'Terrain: AWS Terrain Tiles · Buildings, roads: © OpenStreetMap contributors'+(sc.L.aer&&S.aer?' · Aerial: Esri World Imagery':''),1.6*f,{fit:tw-5*f,col:'#555'});
   tx(tx0+2.5*f,ty0+29.6*f,(sc.L.soil&&S.soil?(S.soil.src==='il'?'Soil: Israel soil map · ':'Soil: SoilGrids (ISRIC) · '):'')+'Made with Site Model Builder',1.6*f,{fit:tw-5*f,col:'#555'});
   // legend above the title block
@@ -3932,7 +3935,7 @@ async function scDxf(list,lay){let c=exCrsList.find(x=>x.id===sc.crs)||null,conv
     else if(it.t==='T'){if(it.x<r.x||it.x>r.x+r.w||it.y<r.y||it.y>r.y+r.h)continue;used.add(it.L);const p=toW([it.x,it.y]),h=scFitSz(it)/lay.k*.72,al=it.al==='c'?1:it.al==='r'?2:0,s=[...it.s].map(ch=>{const cc=ch.codePointAt(0);return cc<128?ch:'\\U+'+cc.toString(16).toUpperCase().padStart(4,'0');}).join('');
       const e=['0','TEXT','8',it.L,'10',num(p[0]),'20',num(p[1]),'30','0','40',num(h),'1',s,'50',num(((it.rot||0)-sc.rot+360)%360)];if(al)e.push('72',String(al),'11',num(p[0]),'21',num(p[1]),'31','0');ents.push(e);}}
   pl('PLAN_FRAME',[[r.x,r.y],[r.x+r.w,r.y],[r.x+r.w,r.y+r.h],[r.x,r.y+r.h]],true,0);
-  w('999','Site Model Builder plan export: 1:'+sc.scale+' '+sc.paper+(c?' · '+c.name:' · local metres, site centre = 0, 0')+' · units: metres');
+  w('999','Site Model Builder plan export: 1:'+sc.scale+' '+scPName()+(c?' · '+c.name:' · local metres, site centre = 0, 0')+' · units: metres');
   w('0','SECTION','2','HEADER','9','$ACADVER','1','AC1009','0','ENDSEC','0','SECTION','2','TABLES','0','TABLE','2','LTYPE','70','1','0','LTYPE','2','CONTINUOUS','70','0','3','Solid line','72','65','73','0','40','0.0','0','ENDTAB','0','TABLE','2','LAYER','70',used.size);
   for(const l of used)w('0','LAYER','2',l,'70','0','62',SC_ACI[l]||7,'6','CONTINUOUS');w('0','ENDTAB','0','ENDSEC','0','SECTION','2','ENTITIES');for(const e of ents)w(...e);w('0','ENDSEC','0','EOF');
   return {text:o.join('\n'),crs:c,note};}
@@ -3945,14 +3948,14 @@ function scOpen(){if(!S)return;if(!sc||sc.site!==S)sc=scNew();scCache=null;scCon
   if(!$('scSecSrc').options.length)$('scSecSrc').innerHTML='<option value="">No section yet: draw one with Section</option>';
   $('scLayers').innerHTML=SC_LAYERS.map(([k,l])=>'<label class="archk"><input type="checkbox" data-l="'+k+'"'+(sc.L[k]?' checked':'')+'> '+l+'</label>').join('');
   $('scLayers').querySelectorAll('input').forEach(i=>{i.onchange=()=>{sc.L[i.dataset.l]=i.checked;if(i.dataset.l==='soil'&&i.checked&&!(S.soil&&S.soil.done)){$('tSoil').checked=true;$('tSoil').onchange();}scDraw();};});
-  const v=(id,x)=>{$(id).value=x;};v('scPaper',sc.paper);v('scOrient',sc.orient);v('scScale',SC_SCALES.includes(sc.scale)?sc.scale:'c');$('scScaleC').hidden=SC_SCALES.includes(sc.scale);v('scScaleC',sc.scale);
+  const v=(id,x)=>{$(id).value=x;};v('scPaper',sc.paper);v('scOrient',sc.orient);v('scCW',sc.cw);v('scCH',sc.ch);v('scScale',SC_SCALES.includes(sc.scale)?sc.scale:'c');$('scScaleC').hidden=SC_SCALES.includes(sc.scale);v('scScaleC',sc.scale);
   v('scRot',sc.rot);v('scRotN',sc.rot);v('scProp',sc.prop);v('scIv',sc.iv);v('scIdx',sc.idx);v('scDate',sc.date);v('scHour',hhmm(sc.hour));v('scRoseM',sc.roseM);v('scSecScale',sc.secScale);v('scTitle',sc.title);v('scAuthor',sc.author);
   if(sc.secSrc)v('scSecSrc',sc.secSrc);sc.secSrc=$('scSecSrc').value;
   for(const [id,k] of [['scSun','sun'],['scRose','rose'],['scShadow','shadow'],['scSec','sec'],['scPdf','pdf'],['scDxf','dxf']])$(id).checked=!!sc[k];
   $('scCard').hidden=false;$('exCard').hidden=true;$('shCard').hidden=true;$('scMsg').textContent='';scUi();scDraw();}
-function scUi(){$('scWhen').hidden=!(sc.sun||sc.shadow||(sc.rose&&sc.roseM==='month'));$('scRoseRow').hidden=!sc.rose;$('scSecRow').hidden=!sc.sec;$('scCrsRow').hidden=!sc.dxf;$('scContRow').hidden=!sc.L.cont;
+function scUi(){$('scCustRow').hidden=sc.paper!=='C';$('scOrient').hidden=sc.paper==='C';$('scWhen').hidden=!(sc.sun||sc.shadow||(sc.rose&&sc.roseM==='month'));$('scRoseRow').hidden=!sc.rose;$('scSecRow').hidden=!sc.sec;$('scCrsRow').hidden=!sc.dxf;$('scContRow').hidden=!sc.L.cont;
   $('scRose').disabled=!S.wind;$('scRoseNote').hidden=!!S.wind;}
-function scRead(){const n=(id,d)=>{const x=parseFloat($(id).value);return isFinite(x)?x:d;};sc.paper=$('scPaper').value;sc.orient=$('scOrient').value;
+function scRead(){const n=(id,d)=>{const x=parseFloat($(id).value);return isFinite(x)?x:d;};sc.paper=$('scPaper').value;sc.orient=$('scOrient').value;{const cw=Math.round(n('scCW',sc.cw)),ch=Math.round(n('scCH',sc.ch));if(cw>=50&&cw<=5000)sc.cw=cw;if(ch>=50&&ch<=5000)sc.ch=ch;}
   if($('scScale').value==='c'){$('scScaleC').hidden=false;const x=Math.round(n('scScaleC',sc.scale));if(x>=10&&x<=100000)sc.scale=x;}else{$('scScaleC').hidden=true;sc.scale=+$('scScale').value;}
   sc.prop=+$('scProp').value;sc.iv=n('scIv',1);sc.idx=n('scIdx',5);sc.date=$('scDate').value||sc.date;const hm=($('scHour').value||'').split(':');if(hm.length>1)sc.hour=Math.min(24,Math.max(0,+hm[0]+(+hm[1]||0)/60));
   sc.roseM=$('scRoseM').value;sc.secSrc=$('scSecSrc').value;sc.secScale=Math.max(10,n('scSecScale',500));sc.title=$('scTitle').value;sc.author=$('scAuthor').value;
@@ -3961,8 +3964,9 @@ function scQueue(){if(scRaf)return;scRaf=requestAnimationFrame(()=>{scRaf=0;scDr
 let scLastList=null;
 function scDraw(){if(!sc||$('scCard').hidden&&!scDraw.force)return;const lay=scLay(),w=scWorld(),fast=!!(scDrag||scOvDown),list=scSheet(w,lay,fast);scLastList={list,lay,w};
   const cv=$('scPv'),cw=Math.max(200,(cv.clientWidth||cv.parentNode.clientWidth||560)),dpr=Math.min(2,window.devicePixelRatio||1);scPvS=cw/lay.W;cv.width=Math.round(cw*dpr);cv.height=Math.round(lay.H*scPvS*dpr);cv.style.height=Math.round(lay.H*scPvS)+'px';
-  const g=cv.getContext('2d');if(g&&g.setTransform){scRender(g,list,lay,scPvS*dpr);g.save();g.setTransform(scPvS*dpr,0,0,scPvS*dpr,0,0);g.strokeStyle='#2c6aa8';g.lineWidth=.6;if(g.setLineDash)g.setLineDash([2,1.5]);
-    for(const id of ['sun','rose','sec']){const b=scItem(id,lay,w);if(!b)continue;g.strokeRect(b.x,b.y,b.w,b.h);if(id!=='sec'){g.fillStyle='#2c6aa8';g.fillRect(b.x+b.w-4,b.y+b.h-4,4,4);}}g.restore();}
+  const g=cv.getContext('2d');if(g&&g.setTransform){scRender(g,list,lay,scPvS*dpr);g.save();g.setTransform(scPvS*dpr,0,0,scPvS*dpr,0,0);g.strokeStyle='#2c6aa8';if(g.setLineDash)g.setLineDash([scPx(5),scPx(4)]);
+    for(const id of ['sun','rose','sec']){const b=scItem(id,lay,w);if(!b)continue;g.lineWidth=scPx(id===scSel?2.5:1.2);g.strokeRect(b.x,b.y,b.w,b.h);if(id!=='sec'){const hs=scPx(14);g.fillStyle='#2c6aa8';g.fillRect(b.x+b.w-hs,b.y+b.h-hs,hs,hs);g.fillStyle='#ffffff';g.fillRect(b.x+b.w-hs*.62,b.y+b.h-hs*.62,hs*.34,hs*.34);}}g.restore();}
+  if(scSel&&!scItem(scSel,lay,w))scSel=null;scSelUi();
   scOverview(lay);scWarn(lay,w);}
 function scOverview(lay){const cv=$('scOv'),N=Math.max(120,Math.round(cv.clientWidth||220)),dpr=Math.min(2,window.devicePixelRatio||1);cv.width=cv.height=Math.round(N*dpr);const g=cv.getContext('2d');if(!g||!g.setTransform)return;
   const W=S.W,s=N*dpr/W,A=[s,0,0,-s,N*dpr/2,N*dpr/2];g.setTransform(1,0,0,1,0,0);g.fillStyle='#f2f0ea';g.fillRect(0,0,cv.width,cv.height);
@@ -3971,9 +3975,9 @@ function scOverview(lay){const cv=$('scOv'),N=Math.max(120,Math.round(cv.clientW
   const fr=scFrame(lay);g.beginPath();fr.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.closePath();g.fillStyle='rgba(232,80,26,.14)';g.fill();g.lineWidth=2.5/s;g.strokeStyle='#e8501a';g.stroke();
   const top=[(fr[0][0]+fr[1][0])/2,(fr[0][1]+fr[1][1])/2];g.beginPath();g.arc(top[0],top[1],5/s,0,7);g.fillStyle='#e8501a';g.fill();g.setTransform(1,0,0,1,0,0);}
 function scWarn(lay,w){const fr=scFrame(lay),h=S.W/2,out=[],gw=lay.map.w/lay.k,gh=lay.map.h/lay.k;
-  const fits=(s,pp)=>{const [a,b]=SC_PAPER[pp],m=Math.min(a,b)<250?8:10,k=1000/s;return Math.max(a,b)-2*m>=S.W*k&&Math.min(a,b)-2*m>=S.W*k;};
+  const fits=(s,pp)=>{const [a,b]=pp==='C'?[sc.cw,sc.ch]:SC_PAPER[pp],m=Math.min(a,b)<250?8:10,k=1000/s;return Math.max(a,b)-2*m>=S.W*k&&Math.min(a,b)-2*m>=S.W*k;};
   if(gw<S.W||gh<S.W){const s1=SC_SCALES.find(s=>fits(s,sc.paper)),p1=Object.keys(SC_PAPER).find(pp=>fits(sc.scale,pp));
-    out.push('At 1:'+sc.scale+' on '+sc.paper+' the sheet shows '+fmt(gw)+' × '+fmt(gh)+' m of ground, and the site is '+fmt(S.W)+' × '+fmt(S.W)+' m. Move the frame to choose the part you want'+(s1||p1?', or fit the whole site with '+[s1?'1:'+s1+' on '+sc.paper:'',p1?sc.paper!==p1?'1:'+sc.scale+' on '+p1:'':''].filter(Boolean).join(' or '):'')+'.');}
+    out.push('At 1:'+sc.scale+' on '+scPName()+' the sheet shows '+fmt(gw)+' × '+fmt(gh)+' m of ground, and the site is '+fmt(S.W)+' × '+fmt(S.W)+' m. Move the frame to choose the part you want'+(s1||p1?', or fit the whole site with '+[s1?'1:'+s1+' on '+scPName():'',p1&&sc.paper!==p1?'1:'+sc.scale+' on '+p1:''].filter(Boolean).join(' or '):'')+'.');}
   if(fr.some(q=>Math.abs(q[0])>h+.5||Math.abs(q[1])>h+.5))out.push('Part of the sheet is outside the site, so it stays empty.');
   if(sc.sec&&w.prof){const s=scSecSize(w.prof,lay);if(s.w>lay.map.w||s.h>lay.map.h){const keep=sc.secScale,ok=SC_SCALES.find(x=>{sc.secScale=x;const q=scSecSize(w.prof,lay);return q.w<=lay.map.w&&q.h<=lay.map.h;});sc.secScale=keep;
     out.push('The section window is '+fmt(s.w)+' × '+fmt(s.h)+' mm at 1:'+keep+', larger than the sheet.'+(ok?' At 1:'+ok+' it fits.':' Choose a larger sheet.'));}}
@@ -3981,19 +3985,33 @@ function scWarn(lay,w){const fr=scFrame(lay),h=S.W/2,out=[],gw=lay.map.w/lay.k,g
   if(sc.L.cont&&sc.iv<1)out.push('The terrain data is a grid every '+fmt(S.step||6)+' m, accurate to about 1–2 m. Contours closer than 1 m are drawn from it, but they are estimates.');
   if(sc.L.soil&&!S.soil)out.push('The soil map is loading. It appears when it is ready.');
   $('scWarn').textContent=out.join(' ');}
-// a point on the preview in sheet mm
+// a point on the preview in sheet mm; touch targets are measured on the screen, so they stay big enough on a phone
 const scPvPt=e=>{const r=$('scPv').getBoundingClientRect();return [(e.clientX-r.left)/scPvS,(e.clientY-r.top)/scPvS];};
-$('scPv').addEventListener('pointerdown',e=>{if(!sc||!scLastList)return;const p=scPvPt(e),{lay,w}=scLastList;let hit=null;
-  for(const id of ['sec','rose','sun']){const b=scItem(id,lay,w);if(!b)continue;if(id!=='sec'&&p[0]>=b.x+b.w-5&&p[0]<=b.x+b.w+1&&p[1]>=b.y+b.h-5&&p[1]<=b.y+b.h+1){hit={id,mode:'size',b,p};break;}
-    if(p[0]>=b.x&&p[0]<=b.x+b.w&&p[1]>=b.y&&p[1]<=b.y+b.h){hit={id,mode:'move',b,p};break;}}
-  if(!hit){const m=lay.map;if(p[0]<m.x||p[0]>m.x+m.w||p[1]<m.y||p[1]>m.y+m.h)return;hit={mode:'pan',p,cx:sc.cx,cy:sc.cy};}
-  scDrag=hit;try{$('scPv').setPointerCapture(e.pointerId);}catch(er){}e.preventDefault();});
-$('scPv').addEventListener('pointermove',e=>{if(!scDrag)return;const p=scPvPt(e),d=scDrag,dx=p[0]-d.p[0],dy=p[1]-d.p[1];
+const scPx=px=>px/Math.max(.05,scPvS),scPts=new Map();let scSel=null;
+function scHitAt(p,lay,w,touch){const hs=scPx(touch?30:16);
+  for(const id of ['sec','rose','sun']){const b=scItem(id,lay,w);if(!b)continue;
+    if(id!=='sec'&&p[0]>=b.x+b.w-hs&&p[0]<=b.x+b.w+hs*.6&&p[1]>=b.y+b.h-hs&&p[1]<=b.y+b.h+hs*.6)return {id,mode:'size',b,p};
+    if(p[0]>=b.x&&p[0]<=b.x+b.w&&p[1]>=b.y&&p[1]<=b.y+b.h)return {id,mode:'move',b,p};}
+  return null;}
+// the chosen diagram gets a size slider under the preview (easier than a corner on a small screen)
+function scSelUi(){const lay=scLastList&&scLastList.lay,w=scLastList&&scLastList.w,b=scSel&&lay?scItem(scSel,lay,w):null;$('scSelRow').hidden=!b;if(!b)return;
+  $('scSelT').textContent={sun:'Sun path diagram',rose:'Wind rose',sec:'Section window'}[scSel];const sz=scSel!=='sec';$('scSelSz').hidden=!sz;$('scSelNote').hidden=sz;
+  if(sz){const mx=Math.round(Math.min(lay.map.w,lay.map.h)*.7),mn=Math.round(25*lay.f);$('scSelSz').min=mn;$('scSelSz').max=mx;$('scSelSz').value=Math.round(b.w);$('scSelV').textContent=Math.round(b.w)+' mm';}else $('scSelV').textContent='';}
+$('scPv').addEventListener('pointerdown',e=>{if(!sc||!scLastList)return;const p=scPvPt(e),{lay,w}=scLastList;scPts.set(e.pointerId,p);try{$('scPv').setPointerCapture(e.pointerId);}catch(er){}e.preventDefault();
+  if(scPts.size===2){const id=scDrag&&scDrag.id||scSel,b=id&&id!=='sec'?scItem(id,lay,w):null;if(b){const [a,c]=[...scPts.values()];scDrag={mode:'pinch',id,b,d0:Math.max(1e-6,Math.hypot(a[0]-c[0],a[1]-c[1]))};scSel=id;}else scDrag=null;scSelUi();return;}
+  if(scPts.size>2)return;const hit=scHitAt(p,lay,w,e.pointerType==='touch'||e.pointerType==='pen');
+  if(hit){scSel=hit.id;scDrag=hit;}else{const m=lay.map;if(p[0]<m.x||p[0]>m.x+m.w||p[1]<m.y||p[1]>m.y+m.h)return;scDrag={mode:'pan',p,cx:sc.cx,cy:sc.cy};}
+  scSelUi();});
+$('scPv').addEventListener('pointermove',e=>{if(!scDrag||!scPts.has(e.pointerId))return;e.preventDefault();const p=scPvPt(e),d=scDrag;scPts.set(e.pointerId,p);
+  if(d.mode==='pinch'){if(scPts.size<2)return;const [a,c]=[...scPts.values()],k=Math.hypot(a[0]-c[0],a[1]-c[1])/d.d0;sc.pos[d.id]=Object.assign({},sc.pos[d.id]||{},{x:d.b.x,y:d.b.y,w:Math.max(10,d.b.w*k)});scQueue();return;}
+  const dx=p[0]-d.p[0],dy=p[1]-d.p[1];
   if(d.mode==='pan'){const lay=scLay(),c=Math.cos(sc.rot*rad),s=Math.sin(sc.rot*rad),u=-dx/lay.k,v=dy/lay.k;sc.cx=d.cx+u*c+v*s;sc.cy=d.cy-u*s+v*c;}
   else if(d.mode==='move')sc.pos[d.id]=Object.assign({},sc.pos[d.id]||{},{x:d.b.x+dx,y:d.b.y+dy,w:d.b.w});
   else sc.pos[d.id]=Object.assign({},sc.pos[d.id]||{},{x:d.b.x,y:d.b.y,w:Math.max(10,d.b.w+Math.max(dx,dy))});
   scQueue();});
-['pointerup','pointercancel'].forEach(t=>$('scPv').addEventListener(t,()=>{if(scDrag){scDrag=null;scQueue();}}));   // while dragging the plan shows only the bold contours; the rest comes back on release
+['pointerup','pointercancel'].forEach(t=>$('scPv').addEventListener(t,e=>{scPts.delete(e.pointerId);if(scPts.size)return;if(scDrag){scDrag=null;scQueue();}}));   // while dragging the plan shows only the bold contours; the rest comes back on release
+$('scSelSz').oninput=()=>{if(!scSel||scSel==='sec'||!scLastList)return;const b=scItem(scSel,scLay(),scLastList.w);if(!b)return;sc.pos[scSel]=Object.assign({},sc.pos[scSel]||{},{x:b.x,y:b.y,w:+$('scSelSz').value});$('scSelV').textContent=$('scSelSz').value+' mm';scQueue();};
+$('scSelX').onclick=()=>{scSel=null;scSelUi();scDraw();};
 // the overview: press or drag to move the frame there
 const scOvPt=e=>{const r=$('scOv').getBoundingClientRect(),s=r.width/S.W;return [(e.clientX-r.left)/s-S.W/2,S.W/2-(e.clientY-r.top)/s];};
 let scOvDown=false;$('scOv').addEventListener('pointerdown',e=>{if(!sc)return;scOvDown=true;try{$('scOv').setPointerCapture(e.pointerId);}catch(er){}const q=scOvPt(e);sc.cx=q[0];sc.cy=q[1];scQueue();e.preventDefault();});
@@ -4002,13 +4020,13 @@ $('scOv').addEventListener('pointermove',e=>{if(!scOvDown)return;const q=scOvPt(
 $('scRot').oninput=()=>{sc.rot=+$('scRot').value;$('scRotN').value=sc.rot;scQueue();};
 $('scRotN').onchange=()=>{let r=parseFloat($('scRotN').value)||0;r=((r+180)%360+360)%360-180;sc.rot=r;$('scRot').value=r;$('scRotN').value=r;scDraw();};
 $('scFit').onclick=()=>{sc.cx=0;sc.cy=0;sc.rot=0;$('scRot').value=0;$('scRotN').value=0;scDraw();};
-['scPaper','scOrient','scScale','scScaleC','scProp','scIv','scIdx','scDate','scHour','scRoseM','scSecSrc','scSecScale','scTitle','scAuthor','scSun','scRose','scShadow','scSec','scPdf','scDxf','scCrs'].forEach(id=>$(id).addEventListener('change',()=>{scRead();scDraw();}));
+['scPaper','scOrient','scCW','scCH','scScale','scScaleC','scProp','scIv','scIdx','scDate','scHour','scRoseM','scSecSrc','scSecScale','scTitle','scAuthor','scSun','scRose','scShadow','scSec','scPdf','scDxf','scCrs'].forEach(id=>$(id).addEventListener('change',()=>{scRead();scDraw();}));
 ['scTitle','scAuthor'].forEach(id=>$(id).addEventListener('input',()=>{scRead();scQueue();}));
 $('scOpen').onclick=scOpen;$('scClose').onclick=()=>{$('scCard').hidden=true;};
 addEventListener('resize',()=>{if(sc&&!$('scCard').hidden)scQueue();});
 async function scExport(){if(!sc)return;scRead();const msg=t=>{$('scMsg').textContent=t;};if(!sc.pdf&&!sc.dxf){msg('Tick PDF, DXF or both.');return;}
   $('scGo').disabled=true;msg('Making the sheet…');
-  try{const lay=scLay(),w=scWorld(),list=scSheet(w,lay),base=((sc.title||S.name||'site').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-')||'site')+'-plan-1-'+sc.scale+'-'+sc.paper,files=[];let note='';
+  try{const lay=scLay(),w=scWorld(),list=scSheet(w,lay),base=((sc.title||S.name||'site').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-')||'site')+'-plan-1-'+sc.scale+'-'+(sc.paper==='C'?sc.cw+'x'+sc.ch+'mm':sc.paper),files=[];let note='';
     if(sc.pdf){const b=await scPdf(list,lay);files.push({name:base+'.pdf',data:new Uint8Array(await b.arrayBuffer()),blob:b});}
     if(sc.dxf){const d=await scDxf(list,lay);note=d.note;files.push({name:base+'.dxf',data:d.text,blob:new Blob([d.text],{type:'application/dxf'})});}
     if(files.length===1)saveBlob(files[0].name,files[0].blob);else saveBlob(base+'.zip',await makeZip(files.map(f=>({name:f.name,data:f.data}))));
