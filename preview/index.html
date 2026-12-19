@@ -209,6 +209,7 @@ body.marking #stage canvas{cursor:crosshair}body.oversun #stage canvas{cursor:gr
 .vonly{display:none}body.vmode .vonly{display:block}
 body.vmode .vhide,body.vmode #updBox,body.vmode #osmWarn,body.vmode #secSave,body.vmode #viewSave,body.vmode #dsStart,body.vmode #chToggle,body.vmode #ssList .b[aria-label],body.vmode #viewList .b[aria-label],body.vmode #mdList .b{display:none!important}
 body.vmode #mdList b{cursor:default}
+body.vmin .pb>.grp:not(#vBox){display:none!important}
 </style>
 </head>
 <body>
@@ -243,7 +244,12 @@ body.vmode #mdList b{cursor:default}
     <button class="b" id="collapse" aria-label="Collapse panel" style="height:28px;width:28px;padding:0">–</button>
   </div>
   <div class="pb">
-    <div id="vHead" hidden><div class="vby" id="vBy"></div><div class="note" id="vDesc"></div><div class="note" id="vVer"></div><div class="note">View only: turn and zoom the model, switch layers and proposals, open saved sections, and use sun, wind, rain, slope and sections. Nothing you do here changes the project.</div><div class="note" id="vOnline" hidden></div></div>
+    <div id="vHead" hidden><div class="vby" id="vBy"></div><div class="note" id="vDesc"></div><div class="note" id="vVer"></div><div class="note" id="vNote">View only: turn and zoom the model, switch layers and proposals, open saved sections, and use sun, wind, rain, slope and sections. Nothing you do here changes the project.</div><div class="note" id="vOnline" hidden></div></div>
+    <div class="grp vonly" id="vBox" hidden>
+      <div class="seg three"><button class="b" id="vReset">Start view</button><button class="b" id="vShot">Screenshot</button><button class="b" id="vRec">● Record video</button></div><div class="note" id="vRecMsg"></div>
+      <div class="toggles"><label><input type="checkbox" id="vSun"> Sun &amp; shadows</label><label><input type="checkbox" id="vWind"> Wind</label><label><input type="checkbox" id="vRain"> Rain</label></div>
+      <div id="vPropsBox" hidden><div class="sshd">Proposals</div><div class="seg" id="vProps"></div></div>
+      <div id="vSecsBox" hidden><div class="sshd">Sections</div><div class="ovl" id="vSecs"></div></div></div>
     <div class="grp"><div class="gl">Project<span class="qm" tabindex="0" role="button" aria-label="What is this?">?<span class="tip" role="tooltip">Save everything you did here (site, plans, AI layers, sections, areas, sun settings, saved views) in this browser, or as a file you can open on another computer or send to a teammate. Screenshot saves the model as a picture, without the panels. New project starts an empty project, on the same site or a new one.</span></span></div>
       <input id="projName" class="dt vhide" placeholder="Project name">
       <div class="seg three vhide"><button class="b primary" id="projSave">Save</button><button class="b" id="projFile">Save as file</button><button class="b" id="newSite">New project</button></div>
@@ -342,12 +348,18 @@ body.vmode #mdList b{cursor:default}
 <div class="card" id="shCard" hidden>
   <div class="sech"><b>Share a view-only page</b><span style="margin-left:auto"></span><button class="b" id="shClose" aria-label="Close sharing">✕</button></div>
   <div class="cardb">
-    <div class="note">People with the page can turn the model, switch layers and proposals, open saved sections, and use sun, wind, rain, slope and sections. They cannot change anything.</div>
+    <div class="note">People with the page see only what you choose below. They cannot change anything.</div>
     <div class="arh">1 · Page header</div>
     <input id="shName" class="dt" placeholder="Project name" maxlength="200" aria-label="Project name">
     <input id="shAuthor" class="dt" placeholder="Author (your name)" maxlength="200" aria-label="Author">
     <textarea id="shDesc" class="dt" rows="3" placeholder="Short description" maxlength="2000" aria-label="Description"></textarea>
-    <div class="arh">2 · A link that stays the same</div>
+    <div class="arh">2 · What to share</div>
+    <div class="note">The page opens as you see it now: the view you look from, the layers, the sun time and the rain month. People can turn and zoom the model, take a screenshot or a video, show the sections you share, and turn sun, wind and rain on and off. Nothing else.</div>
+    <div class="sshd">Layers</div><div class="exgrid" id="shWhatL"></div>
+    <div class="sshd">Proposals (share two or more and they get a switch)</div><div class="exgrid" id="shWhatP"></div>
+    <div class="sshd">Sections</div><div class="exgrid" id="shWhatS"></div>
+    <div class="note" id="shWhatMsg" role="status"></div>
+    <div class="arh">3 · A link that stays the same</div>
     <div id="shInBox" style="display:grid;gap:6px"><div class="note">Sign in with your email to publish. We email you a code to type here; no password.</div>
       <div class="row"><input id="shEmail" class="dt" type="email" inputmode="email" placeholder="you@example.com" autocomplete="email" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send" aria-label="Your email"><button class="b" id="shSend">Email me a code</button></div>
       <div class="row" id="shCodeRow" hidden><input id="shCode" class="dt" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="Code from the email" enterkeyhint="go" aria-label="Code from the email"><button class="b primary" id="shVerify">Sign in</button></div></div>
@@ -356,12 +368,15 @@ body.vmode #mdList b{cursor:default}
     <button class="b primary" id="shPub">Publish</button>
     <div class="note" id="shVer"></div>
     <div class="row" id="shLinkRow" hidden><input id="shLink" class="dt" readonly aria-label="Link to the page"><button class="b" id="shCopy">Copy</button><button class="b" id="shGo">Open</button></div>
+    <div id="shQr" hidden style="display:grid;gap:6px;justify-items:start"><canvas id="shQrPv" style="width:150px;height:auto;border:1px solid var(--line);border-radius:4px;background:#fff" aria-label="QR code of the link"></canvas>
+      <div class="scrow"><label><input type="checkbox" id="shQrName" checked> Project name under the code</label><label>Size <select id="shQrSize" class="dt"><option value="600">600 px (small)</option><option value="1200" selected>1200 px (to print)</option><option value="2400">2400 px (large print)</option></select></label></div>
+      <button class="b" id="shQrDl">Download the QR code (PNG)</button><div class="note" id="shQrMsg" role="status"></div></div>
     <div class="note" id="shPubMsg" role="status"></div>
     <div class="note">The page loads the aerial photo live. Update puts your latest changes on the same link; people who have the page open see a note that a newer version is out.</div>
-    <div class="arh">3 · One file, works without internet</div>
+    <div class="arh">4 · One file, works without internet</div>
     <button class="b" id="shDl">Download the page (.html)</button>
     <div class="note" id="shDlMsg" role="status"></div>
-    <div class="note">Everything is inside it, aerial photo and terrain too, so it is larger. To keep working on it, open it here with "Open a project file".</div>
+    <div class="note">Everything you chose to share is inside it, aerial photo and terrain too, so it is larger.</div>
   </div>
 </div>
 <div class="card" id="vNew" hidden role="status"><span id="vNewT">A newer version of this page was published.</span><button class="b primary" id="vNewGo">Show it</button><button class="b" id="vNewX" aria-label="Hide this message">✕</button></div>
@@ -1455,7 +1470,7 @@ $('fbOpen').onclick=fbOpen;$('fbOpen2').onclick=fbOpen;
 
 /* =====================  UPDATE NOTICE  ===================== */
 // every published version carries its number here and in version.json next to the page; when they differ, offer the update
-const APP_VERSION='2026.12.19.5';let updSeen=null,updLaterUntil=0;
+const APP_VERSION='2026.12.19.7';let updSeen=null,updLaterUntil=0;
 async function checkUpdate(){if(!/^https?:/.test(location.protocol))return;if(!S&&$('picker').hidden){setTimeout(checkUpdate,15000);return;}
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=await r.json();
     if(!v.version||v.version<=APP_VERSION||(updSeen===v.version&&Date.now()<updLaterUntil))return;
@@ -3509,13 +3524,35 @@ async function shAuthSync(){let u=null;$('shAuthMsg').textContent='';
   try{u=await sbUser();}catch(e){$('shAuthMsg').textContent='Could not reach the sign-in service ('+(e.message||e)+'). Check the internet connection and try again.';}
   $('shInBox').hidden=!!u;$('shOutBox').hidden=!u;if(u)$('shWho').textContent='Signed in as '+(u.email||'you')+'.';shSync(u);return u;}
 function shOpen(){if(!S)return;$('shCard').hidden=false;$('exCard').hidden=true;
-  $('shName').value=$('projName').value.trim()||S.name;$('shAuthor').value=shInfo.author||'';$('shDesc').value=shInfo.desc||'';$('shPubMsg').textContent='';$('shDlMsg').textContent='';shSync();shAuthSync();}
+  $('shName').value=$('projName').value.trim()||S.name;$('shAuthor').value=shInfo.author||'';$('shDesc').value=shInfo.desc||'';$('shPubMsg').textContent='';$('shDlMsg').textContent='';shWhatUi();shSync();shAuthSync();}
 $('shOpen').onclick=shOpen;$('shClose').onclick=()=>{$('shCard').hidden=true;};
 $('shName').oninput=()=>{$('projName').value=$('shName').value;};
 $('shAuthor').oninput=()=>{shInfo.author=$('shAuthor').value.slice(0,200);};
 $('shDesc').oninput=()=>{shInfo.desc=$('shDesc').value.slice(0,2000);};
 $('shCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('shLink').value);$('shCopy').textContent='Copied ✓';}catch(e){$('shLink').select();$('shCopy').textContent='Press Ctrl+C';}setTimeout(()=>{$('shCopy').textContent='Copy';},1600);};
 $('shGo').onclick=()=>{if(shInfo.slug)window.open(shLink(shInfo.slug),'_blank','noopener');};
+/* ---------- a QR code of the page's link, to download as a picture (made here, nothing is sent anywhere) ---------- */
+const QR_JS='https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js',QR_JS2='https://unpkg.com/qrcode-generator@1.4.4/qrcode.js';
+async function qrLib(){if(window.qrcode)return window.qrcode;try{await shLimit(exLoad(QR_JS),15000,'loading the QR maker');}catch(e){await shLimit(exLoad(QR_JS2),15000,'loading the QR maker');}
+  if(!window.qrcode)throw new Error('the QR maker did not load');return window.qrcode;}
+// the picture: the code with its white margin, and the project name under it if asked for
+async function qrCanvas(text,px,name){const Q=await qrLib(),q=Q(0,'M');q.addData(text);q.make();const n=q.getModuleCount(),quiet=4,cell=Math.max(1,Math.floor(px/(n+2*quiet))),side=cell*(n+2*quiet);
+  const lab=name?String(name).trim().slice(0,80):'',fh=lab?Math.round(side*.075):0,pad=lab?Math.round(fh*.9):0,cv=document.createElement('canvas');cv.width=side;cv.height=side+(lab?fh+pad:0);
+  const g=cv.getContext('2d');g.fillStyle='#ffffff';g.fillRect(0,0,cv.width,cv.height);g.fillStyle='#000000';
+  for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))g.fillRect((c+quiet)*cell,(r+quiet)*cell,cell,cell);
+  if(lab){let sz=fh;g.font='600 '+sz+'px Barlow, Helvetica, Arial, sans-serif';const mw=side-2*quiet*cell;while(sz>8&&g.measureText&&g.measureText(lab).width>mw){sz-=1;g.font='600 '+sz+'px Barlow, Helvetica, Arial, sans-serif';}
+    g.textAlign='center';g.textBaseline='alphabetic';g.direction='auto';g.fillStyle='#1a1a1a';g.fillText(lab,side/2,side+Math.round(fh*.55));}
+  return {cv,n,cell};}
+async function qrShow(){const box=$('shQr');if(!shInfo.slug){box.hidden=true;return;}box.hidden=false;const msg=$('shQrMsg');
+  try{const {cv}=await qrCanvas(shLink(shInfo.slug),360,$('shQrName').checked?($('shName').value.trim()||$('projName').value.trim()||S&&S.name):'');const p=$('shQrPv'),g=p.getContext('2d');
+    p.width=cv.width;p.height=cv.height;if(g&&g.drawImage)g.drawImage(cv,0,0);msg.textContent='Scan it with a phone camera to open the page.';}
+  catch(e){msg.textContent='Could not make the QR code: '+(e.message||e)+'. Check the internet connection and try again.';}}
+$('shQrDl').onclick=async()=>{if(!shInfo.slug)return;const msg=$('shQrMsg'),px=+$('shQrSize').value||1200,nm=$('shName').value.trim()||$('projName').value.trim()||(S&&S.name)||'page';
+  try{const {cv}=await qrCanvas(shLink(shInfo.slug),px,$('shQrName').checked?nm:''),b=await new Promise(ok=>cv.toBlob(ok,'image/png'));
+    saveBlob((nm.replace(/[\\/:*?"<>|]+/g,'').trim().replace(/\s+/g,'-')||'page')+'-qr.png',b);msg.textContent='Saved a '+cv.width+' × '+cv.height+' px picture of the QR code.';}
+  catch(e){msg.textContent='Could not make the QR code: '+(e.message||e)+'.';}};
+$('shQrName').onchange=qrShow;
+{const _ss=shSync;shSync=function(u){_ss(u);qrShow();};}
 let shWantPub=false,shSentTo='';
 async function shSendCode(em){const msg=t=>shSay('shAuthMsg',t);
   if(!shEmailOk(em)){msg(em?'"'+em+'" does not look like an email address. Check it and try again.':'Type your email address in the box above.');$('shEmail').focus();return false;}
@@ -3553,7 +3590,7 @@ async function shPublish(){if(!S)return;const msg=t=>shSay('shPubMsg',t),btn=$('
   btn.disabled=true;let path=null,c=null;
   try{msg('Preparing the project…');
     if($('shName').value.trim())$('projName').value=$('shName').value.trim();
-    const d=serialize(),json=JSON.stringify(shLight(d)),gz=await shGzip(json),body=gz||new Blob([json],{type:'application/json'});
+    const d=shFilter(serialize()),json=JSON.stringify(shLight(d)),gz=await shGzip(json),body=gz||new Blob([json],{type:'application/json'});
     if(body.size>SH_MAX)throw new Error('the project is '+shMB(body.size)+' and a page can hold 15 MB. Plans and 3D models take the most room.');
     c=await sbClient();let row=null;
     if(shInfo.slug&&shInfo.owner===u.id){const r=await c.from('published').select('slug,version,path,owner').eq('slug',shInfo.slug).maybeSingle();if(r.error)throw r.error;if(r.data&&r.data.owner===u.id)row=r.data;}
@@ -3589,7 +3626,7 @@ async function shBuildHtml(d){let html=await (await fetch(location.pathname,{cac
   return {html,miss};}
 async function shDownload(){if(!S)return;const msg=t=>{$('shDlMsg').textContent=t;};$('shDl').disabled=true;msg('Building the file…');
   try{if($('shName').value.trim())$('projName').value=$('shName').value.trim();
-    const d=serialize();d.share=Object.assign({},d.share,{url:shInfo.slug?shLink(shInfo.slug):null});
+    const d=shFilter(serialize());d.share=Object.assign({},d.share,{url:shInfo.slug?shLink(shInfo.slug):null});
     const {html,miss}=await shBuildHtml(d),b=new Blob([html],{type:'text/html'});
     saveBlob(((d.name||'site').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-')||'site')+'-view.html',b);
     msg('Saved ('+shMB(b.size)+'). It opens in any browser, also without internet. To change it, open it here with "Open a project file".'+(miss.length?' Without internet it still needs: '+miss.join(', ')+'.':''));}
@@ -4071,10 +4108,60 @@ async function viewBoot(){const emb=document.getElementById('smbEmbed'),slug=new
     const s=d.share||{};
     VIEW.version=row?row.version:(s.ver||null);VIEW.at=row?row.updated_at:(d.saved||s.at);
     VIEW.head=row?{name:row.name,author:row.author,desc:row.description}:{name:d.name,author:s.author,desc:s.desc,url:s.url};
-    await openProject(d);viewHead();setTimeout(()=>{$('loader').hidden=true;},400);
+    await openProject(d);viewHead();if(d.share&&d.share.v>=2){viewMini(d);$('vNote').textContent='View only. Nothing you do here changes the project.';}setTimeout(()=>{$('loader').hidden=true;},400);
     if(VIEW.slug){setInterval(viewPoll,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)viewPoll();});}}
   catch(e){$('ldList').innerHTML='<b>This page could not be opened</b><div class="note">'+esc(e.message||String(e))+'</div>';}
   return true;}
+/* ---------- what to share: only what the owner ticks goes into the page, as it is set now ---------- */
+const SH_LAYERS=[['tAer','Aerial photo'],['tCont','Contours'],['tBld','Buildings'],['tTree','Trees'],['tRoad','Roads'],['tLab','Labels'],['tElev','Elevation colours'],['tSoil','Soil types'],['tMdl','3D models'],['plans','Your plans and drawings']];
+let shPick=null;
+function shWhatUi(){if(!S)return;const on=id=>id==='plans'?(overlays.some(o=>o.on)||dxfDocs.some(D=>D.on)||aiLayers.some(L=>L.on)):!!($(id)&&$(id).checked);
+  const keep=shPick&&shPick.site===S?shPick:null;shPick={site:S,L:{},props:{},secs:{}};
+  $('shWhatL').innerHTML=SH_LAYERS.map(([id,l])=>{const c=keep?keep.L[id]:on(id);shPick.L[id]=c;return '<label class="archk"><input type="checkbox" data-w="L" data-k="'+id+'"'+(c?' checked':'')+'> '+l+'</label>';}).join('');
+  const P=[[-1,'Existing site (no proposal)']].concat(props.map((p,i)=>[i,p.name]));
+  $('shWhatP').innerHTML=P.map(([i,n])=>{const c=keep&&(i in keep.props)?keep.props[i]:(props.length?(propView==='existing'?i===-1:i===propCur):i===-1);shPick.props[i]=c;return '<label class="archk"><input type="checkbox" data-w="props" data-k="'+i+'"'+(c?' checked':'')+'> '+esc(n)+'</label>';}).join('');
+  const SS=savedSecs.map(s=>[s.id,s.name]);if(secReady()&&!savedSecs.some(s=>secSame(s.pts,secPts)))SS.unshift(['cur','The section on screen']);
+  $('shWhatS').innerHTML=SS.length?SS.map(([id,n])=>{const s=savedSecs.find(q=>q.id===id),c=keep&&(id in keep.secs)?keep.secs[id]:(id==='cur'||(s&&s.on));shPick.secs[id]=c;return '<label class="archk"><input type="checkbox" data-w="secs" data-k="'+esc(id)+'"'+(c?' checked':'')+'> '+esc(n)+'</label>';}).join(''):'<div class="note">No saved sections.</div>';
+  $('shCard').querySelectorAll('[data-w]').forEach(i=>{i.onchange=()=>{shPick[i.dataset.w][i.dataset.k]=i.checked;shWhatNote();};});shWhatNote();}
+function shWhatNote(){const n=Object.values(shPick.props).filter(Boolean).length;$('shWhatMsg').textContent=n?'':'Tick at least one: the existing site or a proposal.';$('shPub').disabled=!n;$('shDl').disabled=!n;}
+// the project, cut down to what was ticked (the copy only: the project itself stays as it is)
+function shFilter(d){if(!shPick||shPick.site!==S)shWhatUi();const L=shPick.L,o=JSON.parse(JSON.stringify(Object.assign({},d,{site:Object.assign({},d.site)})));
+  const ids=o.ui&&o.ui.ids||{};for(const [id] of SH_LAYERS)if(id!=='plans')ids[id]=!!L[id];if(o.ui)o.ui.ids=ids;
+  if(!L.tAer){o.aer=null;o.aerLive=false;}if(!L.tBld)o.site.bld=[];if(!L.tTree)o.site.trees=[];if(!L.tRoad)o.site.roads=[];if(!L.tSoil)o.site.soil=null;if(!L.tMdl)o.models=[];
+  if(!L.plans){o.overlays=[];o.dxf=[];o.ai=[];}
+  o.area=null;o.views=[];
+  // proposals: only the ticked ones; the one on screen opens first
+  const pick=Object.keys(shPick.props).filter(k=>shPick.props[k]).map(Number),idx=pick.filter(i=>i>=0),ex=pick.includes(-1),des=o.design||{props:[]};
+  const cur=idx.includes(propCur)&&propView!=='existing'?propCur:idx[0];o.design={props:idx.map(i=>des.props[i]),cur:Math.max(0,idx.indexOf(cur)),view:!idx.length||(ex&&(propView==='existing'||!idx.includes(propCur)))?'existing':'proposed'};
+  // sections: only the ticked ones; the one on screen becomes a saved one
+  const ss=(o.sections||[]).filter(s=>shPick.secs[s.id]);if(shPick.secs.cur&&secReady())ss.unshift({id:'cur',name:'Section',pts:secPts.map(q=>[q[0],q[1]]),mode:secMode,vex:secVex,on:true});
+  o.sections=ss.map(s=>Object.assign({},s,{on:true}));o.section=null;o.secCur=null;
+  o.share=Object.assign({},o.share,{v:2,cam:camState(),ex,sun:$('tSun').checked,wind:$('tWind').checked,rain:$('tRain').checked&&$('rainFx').checked});
+  return o;}
+
+/* ---------- the page people open: the model and a few buttons, nothing to edit ---------- */
+function viewMini(d){const s=d.share||{},box=$('vBox');document.body.classList.add('vmin');box.hidden=false;
+  // proposals to switch between (when more than one was shared)
+  const opts=(s.ex?[{l:'Existing site',v:-1}]:[]).concat(props.map((p,i)=>({l:p.name,v:i})));
+  $('vProps').innerHTML=opts.length>1?opts.map(o=>'<button class="b" data-p="'+o.v+'">'+esc(o.l)+'</button>').join(''):'';$('vPropsBox').hidden=opts.length<2;
+  const mark=()=>$('vProps').querySelectorAll('[data-p]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.p===(propView==='existing'?-1:propCur))));
+  $('vProps').querySelectorAll('[data-p]').forEach(b=>{b.onclick=()=>{const v=+b.dataset.p;if(v<0)setPropView('existing');else{if(propView==='existing')setPropView('proposed');switchProp(v);}mark();};});mark();
+  // sections: show on the model, open the drawing
+  $('vSecs').innerHTML='';$('vSecsBox').hidden=!savedSecs.length;
+  for(const q of savedSecs){const r=document.createElement('div');r.className='srow';r.innerHTML='<input type="checkbox" aria-label="Show this section on the model"'+(q.on?' checked':'')+'><b>'+esc(q.name)+'</b><button class="b">Open</button>';
+    const [cb,ob]=[r.querySelector('input'),r.querySelector('button')];cb.onchange=()=>{q.on=cb.checked;renderSecList();ssDraw();};ob.onclick=()=>secOpen(q);$('vSecs').appendChild(r);}
+  // sun, wind and rain: on and off, as the owner set them
+  const tg=(id,on)=>{const el=$(id);el.checked=on;el.dispatchEvent(new Event('input'));el.dispatchEvent(new Event('change'));};
+  $('vSun').checked=$('tSun').checked;$('vWind').checked=$('tWind').checked;$('vRain').checked=$('tRain').checked&&$('rainFx').checked;
+  $('vSun').onchange=()=>tg('tSun',$('vSun').checked);$('vWind').onchange=()=>tg('tWind',$('vWind').checked);
+  $('vRain').onchange=()=>{$('rainFx').checked=true;tg('tRain',$('vRain').checked);rainFxSync();};
+  $('vRain').disabled=!S.rain&&!$('tRain').checked;
+  // start where the owner looked from
+  if(s.cam&&s.cam.p&&s.cam.t){VIEW.cam=s.cam;try{goView(s.cam,false);}catch(e){}}}
+$('vReset').onclick=()=>{if(VIEW&&VIEW.cam)goView(VIEW.cam);else $('resetView').click();};
+$('vShot').onclick=()=>$('shotBtn').click();$('vRec').onclick=()=>{$('recBtn').click();setTimeout(()=>{$('vRec').textContent=$('recBtn').getAttribute('aria-pressed')==='true'?'■ Stop':'● Record video';$('vRecMsg').textContent=$('recMsg').textContent;},60);};
+$('recStop').addEventListener('click',()=>setTimeout(()=>{$('vRec').textContent='● Record video';$('vRecMsg').textContent=$('recMsg').textContent;},60));
+
 $('vNewGo').onclick=()=>location.reload();$('vNewX').onclick=()=>{$('vNew').hidden=true;};
 // nothing on a view-only page changes the project
 {const _ee=enterEdit;enterEdit=function(){if(VIEW)return;return _ee.apply(this,arguments);};}
