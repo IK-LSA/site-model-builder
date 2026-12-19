@@ -198,6 +198,7 @@ body.marking #stage canvas{cursor:crosshair}body.oversun #stage canvas{cursor:gr
 .hps .warn{color:#b8860b;font-weight:600}.hps .bad{color:var(--err);font-weight:600}
 @media (min-width:1000px){.dsbar,.actbar{left:calc(50% + 172px);max-width:calc(100% - 370px)}}
 @media (max-width:600px){.dst{display:none}.dsbar{gap:4px 6px;padding:5px}.dsbar button.b{padding:4px 6px;font-size:12px}.actbar{font-size:12.5px;padding:8px 10px}#objCard,#mdlCard{top:auto;bottom:calc(78px + env(safe-area-inset-bottom,0px));max-height:34vh}}
+@media (pointer:coarse){#shCard .dt{font-size:16px}}
 #shCard{top:calc(12px + env(safe-area-inset-top,0px));right:max(12px,env(safe-area-inset-right,0px));width:min(420px,calc(100% - 24px));max-height:86vh}
 #vNew{top:calc(12px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);padding:8px 10px;gap:8px;align-items:center;max-width:calc(100% - 24px);font-size:13px}#vNew:not([hidden]){display:flex}
 #vHead{display:grid;gap:4px;padding:2px 0 8px;border-bottom:1px solid var(--line);margin-bottom:4px}#vHead .vby{font-weight:600}#vHead a{color:var(--accent)}
@@ -343,8 +344,9 @@ body.vmode #mdList b{cursor:default}
     <input id="shAuthor" class="dt" placeholder="Author (your name)" maxlength="200" aria-label="Author">
     <textarea id="shDesc" class="dt" rows="3" placeholder="Short description" maxlength="2000" aria-label="Description"></textarea>
     <div class="arh">2 · A link that stays the same</div>
-    <div id="shInBox" style="display:grid;gap:6px"><div class="note">Sign in with your email to publish. You get a sign-in link by email; no password.</div>
-      <div class="row"><input id="shEmail" class="dt" type="email" placeholder="you@example.com" autocomplete="email" aria-label="Your email"><button class="b" id="shSend">Email me a link</button></div></div>
+    <div id="shInBox" style="display:grid;gap:6px"><div class="note">Sign in with your email to publish. We email you a code to type here; no password.</div>
+      <div class="row"><input id="shEmail" class="dt" type="email" inputmode="email" placeholder="you@example.com" autocomplete="email" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send" aria-label="Your email"><button class="b" id="shSend">Email me a code</button></div>
+      <div class="row" id="shCodeRow" hidden><input id="shCode" class="dt" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="Code from the email" enterkeyhint="go" aria-label="Code from the email"><button class="b primary" id="shVerify">Sign in</button></div></div>
     <div id="shOutBox" class="row" hidden><span class="note" id="shWho" style="flex:1"></span><button class="b" id="shOut">Sign out</button></div>
     <div class="note" id="shAuthMsg" role="status"></div>
     <button class="b primary" id="shPub">Publish</button>
@@ -1409,7 +1411,7 @@ $('fbOpen').onclick=fbOpen;$('fbOpen2').onclick=fbOpen;
 
 /* =====================  UPDATE NOTICE  ===================== */
 // every published version carries its number here and in version.json next to the page; when they differ, offer the update
-const APP_VERSION='2026.12.18.4';let updSeen=null,updLaterUntil=0;
+const APP_VERSION='2026.12.19.1';let updSeen=null,updLaterUntil=0;
 async function checkUpdate(){if(!/^https?:/.test(location.protocol))return;if(!S&&$('picker').hidden){setTimeout(checkUpdate,15000);return;}
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=await r.json();
     if(!v.version||v.version<=APP_VERSION||(updSeen===v.version&&Date.now()<updLaterUntil))return;
@@ -3430,13 +3432,19 @@ $('recBtn').onclick=()=>rec?recStop():recStart();$('recStop').onclick=recStop;
 
 /* =====================  SHARE A VIEW-ONLY PAGE: a link that stays the same (Supabase) and one offline file  ===================== */
 const SB_URL='https://ntcshqbtbjctemxrbyeh.supabase.co',SB_KEY='sb_publishable_4Bpx9NeYdXX50fgprIiQkw_NaYVeBOa',SB_BUCKET='projects',SH_MAX=15*1024*1024;
-const SB_JS='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js';
+const SB_JS='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js',SB_JS2='https://unpkg.com/@supabase/supabase-js@2.120.1/dist/umd/supabase.js';
+// a promise with a time limit, so a slow network shows a message instead of "Sending…" forever
+const shLimit=(pr,ms,what)=>Promise.race([pr,new Promise((ok,no)=>setTimeout(()=>no(new Error(what+' took too long')),ms))]);
+// the email as typed, without the invisible marks a phone keyboard can add (direction marks, zero-width spaces, spaces)
+const shEmailOf=v=>String(v||'').replace(/[\u00A0\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF\s]+/g,'').replace(/\uFF20/g,'@');
+const shEmailOk=em=>/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em);
+function shSay(id,t){const el=$(id);el.textContent=t;if(t&&el.scrollIntoView)try{el.scrollIntoView({block:'nearest'});}catch(e){}}
 const AER_URL=(z,x,y)=>'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/'+z+'/'+y+'/'+x;
 let VIEW=null;   // view-only page: {slug, version, at, embedded, head}
 const shBlank=()=>({author:'',desc:'',slug:null,owner:null,ver:null,at:null});
 let shInfo=shBlank();   // header text and the page link, kept with the project
 let sbc=null;
-async function sbClient(){if(sbc)return sbc;await exLoad(SB_JS);if(!window.supabase||!window.supabase.createClient)throw new Error('the sign-in service did not load');
+async function sbClient(){if(sbc)return sbc;try{await shLimit(exLoad(SB_JS),15000,'loading the sign-in service');}catch(e){await shLimit(exLoad(SB_JS2),15000,'loading the sign-in service');}if(!window.supabase||!window.supabase.createClient)throw new Error('the sign-in service did not load');
   sbc=window.supabase.createClient(SB_URL,SB_KEY,{auth:{flowType:'implicit',persistSession:true,detectSessionInUrl:true,autoRefreshToken:true,storageKey:'smb-auth'}});return sbc;}
 async function sbUser(){const c=await sbClient();const r=await c.auth.getSession();return r&&r.data&&r.data.session?r.data.session.user:null;}
 function shSlug(){const a='abcdefghijkmnpqrstuvwxyz23456789',r=crypto.getRandomValues(new Uint8Array(12));return Array.from(r,v=>a[v%32]).join('');}
@@ -3463,18 +3471,40 @@ $('shAuthor').oninput=()=>{shInfo.author=$('shAuthor').value.slice(0,200);};
 $('shDesc').oninput=()=>{shInfo.desc=$('shDesc').value.slice(0,2000);};
 $('shCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('shLink').value);$('shCopy').textContent='Copied ✓';}catch(e){$('shLink').select();$('shCopy').textContent='Press Ctrl+C';}setTimeout(()=>{$('shCopy').textContent='Copy';},1600);};
 $('shGo').onclick=()=>{if(shInfo.slug)window.open(shLink(shInfo.slug),'_blank','noopener');};
-$('shSend').onclick=async()=>{const em=$('shEmail').value.trim(),msg=t=>{$('shAuthMsg').textContent=t;};
-  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){msg('Enter your email address.');$('shEmail').focus();return;}
-  $('shSend').disabled=true;msg('Sending…');
-  try{if(!projId)projId='p'+Date.now();await $('projSave').onclick();localStorage.setItem('smb_pubPending',projId);   // the project waits in this browser while you open the email
-    const c=await sbClient(),r=await c.auth.signInWithOtp({email:em,options:{emailRedirectTo:location.origin+location.pathname+'?pub=1',shouldCreateUser:true}});
-    if(r.error)throw r.error;msg('Sent to '+em+'. Open the email on this computer and press its link: the app opens again with this project, signed in. (The project is saved in this browser.)');}
-  catch(e){msg('Could not send the sign-in email: '+(e.message||e)+(/rate|limit|seconds/i.test(e.message||'')?' Wait a while and try again.':''));}
-  $('shSend').disabled=false;};
+let shWantPub=false,shSentTo='';
+async function shSendCode(em){const msg=t=>shSay('shAuthMsg',t);
+  if(!shEmailOk(em)){msg(em?'"'+em+'" does not look like an email address. Check it and try again.':'Type your email address in the box above.');$('shEmail').focus();return false;}
+  $('shEmail').value=em;$('shSend').disabled=true;msg('Sending…');let ok=false;
+  try{if(!projId)projId='p'+Date.now();
+    try{await shLimit($('projSave').onclick(),10000,'saving');localStorage.setItem('smb_pubPending',projId);}catch(e){}   // for the link in the email, if it is opened in this browser
+    const c=await sbClient(),r=await shLimit(c.auth.signInWithOtp({email:em,options:{emailRedirectTo:location.origin+location.pathname+'?pub=1',shouldCreateUser:true}}),25000,'sending the email');
+    if(r.error)throw r.error;shSentTo=em;ok=true;$('shCodeRow').hidden=false;$('shCode').value='';
+    msg('Sent to '+em+'. Type the code from the email here and press Sign in. (Stay on this page: on a phone the link in the email may open another browser, where this project is not saved.)');
+    try{$('shCode').focus();}catch(e){}}
+  catch(e){msg('Could not send the sign-in email: '+(e.message||e)+(/rate|limit|seconds/i.test(e.message||'')?' Wait a while and try again.':' Check the internet connection and try again.'));}
+  $('shSend').disabled=false;return ok;}
+$('shSend').onclick=()=>{shWantPub=false;shSendCode(shEmailOf($('shEmail').value));};
+$('shEmail').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('shSend').click();}};
+async function shVerifyCode(){const msg=t=>shSay('shAuthMsg',t),tok=String($('shCode').value||'').replace(/\D+/g,''),em=shSentTo||shEmailOf($('shEmail').value);
+  if(tok.length<6){msg('Type the code from the email (6 digits or more).');$('shCode').focus();return;}
+  $('shVerify').disabled=true;msg('Signing in…');
+  try{const c=await sbClient();let r=null,last=null;
+    for(const type of ['email','magiclink','signup']){   // a first sign-in sends a "confirm your signup" email; later ones a magic link
+      r=await shLimit(c.auth.verifyOtp({email:em,token:tok,type}),20000,'checking the code');if(!r.error&&r.data&&r.data.session)break;last=r.error;r=null;}
+    if(!r)throw last||new Error('the code was not accepted');
+    $('shCodeRow').hidden=true;$('shCode').value='';const u=await shAuthSync();
+    if(shWantPub&&u){shWantPub=false;await shPublish();}else msg('Signed in as '+((u&&u.email)||em)+'. Press '+(shInfo.slug?'Update the page':'Publish')+' to put the page online.');}
+  catch(e){msg('That code did not work: '+(e.message||e)+'. Check it, or press "Email me a code" for a new one.');}
+  $('shVerify').disabled=false;}
+$('shVerify').onclick=shVerifyCode;
+$('shCode').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();shVerifyCode();}};
 $('shOut').onclick=async()=>{try{const c=await sbClient();await c.auth.signOut();}catch(e){}shAuthSync();};
-async function shPublish(){if(!S)return;const msg=t=>{$('shPubMsg').textContent=t;},btn=$('shPub');let u=null;
-  try{u=await sbUser();}catch(e){msg('Could not reach the sharing service ('+(e.message||e)+').');return;}
-  if(!u){msg('Sign in first: enter your email above and open the link it sends.');$('shEmail').focus();return;}
+async function shPublish(){if(!S)return;const msg=t=>shSay('shPubMsg',t),btn=$('shPub');let u=null;
+  try{u=await sbUser();}catch(e){msg('Could not reach the sharing service ('+(e.message||e)+'). Check the internet connection and try again.');return;}
+  if(!u){const em=shEmailOf($('shEmail').value);msg('');
+    if(shEmailOk(em)){shWantPub=true;if(await shSendCode(em))msg('First sign in: type the code from the email above. The page is published right after.');}
+    else{shSay('shAuthMsg','To publish, first sign in: type your email address above and press "Email me a code".');$('shEmail').focus();}
+    return;}
   btn.disabled=true;let path=null,c=null;
   try{msg('Preparing the project…');
     if($('shName').value.trim())$('projName').value=$('shName').value.trim();
@@ -3541,7 +3571,8 @@ async function shBack(){const h=location.hash||'',q=new URLSearchParams(location
   try{u=await sbUser();}catch(e){}
   history.replaceState(null,'',location.pathname);   // take the sign-in details out of the address
   const pid=localStorage.getItem('smb_pubPending');
-  if(pid){let d=null;try{d=await idbDo('readonly',st=>st.get(pid));}catch(e){}if(d){localStorage.removeItem('smb_pubPending');await openProject(d);}}
+  let found=false;if(pid){let d=null;try{d=await idbDo('readonly',st=>st.get(pid));}catch(e){}if(d){found=true;localStorage.removeItem('smb_pubPending');await openProject(d);}}
+  if(!err&&u&&!found&&!S){$('sRes').innerHTML='<div class="note">'+esc('Signed in as '+(u.email||'you')+' in this browser, but the project is saved in the browser where you made it. Go back there and type the code from the email instead of pressing the link.')+'</div>';return;}
   const m=err?'The sign-in link did not work ('+err+'). Send a new one.':u?'Signed in as '+(u.email||'you')+'. Press '+(shInfo.slug?'Update the page':'Publish')+' to put the page online.':'Sign-in did not finish. Send a new link.';
   if(S){shOpen();$('shPubMsg').textContent=m;}else $('sRes').innerHTML='<div class="note">'+esc(m)+'</div>';}
 
